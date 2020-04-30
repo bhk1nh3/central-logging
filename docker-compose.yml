@@ -1,0 +1,21 @@
+version: '1'
+services:
+    bidos-logstash:
+        build:
+            context: cl_logstash/
+            args:
+                http_proxy: 
+                https_proxy:
+        environment:
+            - INPUT_TCP_PORT=5000
+            - INPUT_UDP_PORT=5000
+            - INPUT_HTTP_PORT=5001
+            - ELASTICSEARCH_HOST=https://8d7f9c3b9ad74ce59a119db7c01c38c8.rb-elasticsearch.de.bosch.com
+            - ELASTICSEARCH_PORT=9243
+            - ELASTICSEARCH_INSERT_USERNAME=dummy
+            - ELASTICSEARCH_INSERT_PASSWORD=dummy
+            - LOGSTASH_DEBUG=false
+        ports:
+            - "5000:5000"
+            - "5001:5001"
+            - "9600:9600"
