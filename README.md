@@ -12,13 +12,12 @@
 
 [![License: BIOSL v4](http://bios.intranet.bosch.com/bioslv4-badge.svg)](#license)
 
-Add a brief description about the contents of this repository here.
-Consider linking to existing documentation.
+This repository contains a first version of a logstash instance.
+In the current version it consumes data from a sample logfile and sends it to elasticsearch.
 
 ## Table of Contents  <!-- omit in toc -->
 
 - [Getting Started](#getting-started)
-- [Building and Testing](#building-and-testing)
 - [Contribution Guidelines](#contribution-guidelines)
 - [Configure Git and correct EOL handling](#configure-Git-and-correct-EOL-handling)
 - [Feedback](#feedback)
@@ -31,13 +30,8 @@ Consider linking to existing documentation.
 
 ## Getting Started <a name="getting-started"></a>
 
-This section should contain information on how to use the content of this
-repository. If it contains SW, consider explaining how it is installed, run or integrated.
-
-## Building and Testing <a name="building-and-testing"></a>
-
-If the repository contains SW, add instructions on how to build it from source
-and test it in this section.
+Execute ```docker-compose up -d``` in the root of this project.  
+You will need to either an environment file to overwrite placeholders in `docker-compose.yml`, or set them in the `docker-compose.yml` directly.
 
 ## Contribution Guidelines <a name="contribution-guidelines"></a>
 
@@ -61,7 +55,8 @@ to get in contact with you or provide feedback.
 
 ### Maintainers <a name="maintainers"></a>
 
-List the maintainers of this repository here. Consider linking to their Bosch Connect profile pages. Mention or link to their email as a minimum.
+* Florian Jetter (AE/PJ-SW43)
+* Hannes Wolf (AE/PJ-SW43)
 
 ### Contributors <a name="contributors"></a>
 
