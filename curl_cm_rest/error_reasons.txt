@@ -1,0 +1,25 @@
+AnalysisException
+expired due to client inactivity
+Cancelled
+File .+ has an invalid version number
+File .+ has an incompatible Parquet schema
+Session closed
+AuthorizationException
+TableNotFoundException
+Failed to get minimum memory reservation
+failed to allocate buffer
+RPC client failed to connect: Couldn't open transport for rt-
+Root cause: RemoteException: File does not exist:
+Disk I/O error: Failed to open HDFS file .+: No such file or directory
+Disk I/O error: Failed to open HDFS file .+Root cause: OutOfMemoryError: unable to create new native thread
+Session expired due to inactivity
+ImpalaRuntimeException: Error making .+ RPC to Hive Metastore:
+Memory limit exceeded
+Rejected query from pool .+ minimum memory reservation is greater than memory available to the query for buffer reservations. Memory reservation needed given the current plan: .+ Set mem_limit to at least .+ Note that changing the mem_limit may also change the plan. See the query profile for more information about the per-node memory requirements.
+Failed to create thread .+ Resource temporarily unavailable
+IllegalStateException
+Metadata for file .+ appears stale
+Invalid query option
+Syntax error in line
+Unmatched string literal
+File: .+ is of an unsupported version
