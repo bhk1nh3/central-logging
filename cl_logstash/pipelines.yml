@@ -1,3 +1,6 @@
 - pipeline.id: test-vasapi-pipeline
   path.config: "/usr/share/logstash/pipeline/test_vasapifile.conf"
   queue.type: persisted
+- pipeline.id: vasapi_stream
+  path.config: "/usr/share/logstash/pipeline/vasapi_stream.conf"
+  queue.type: persisted

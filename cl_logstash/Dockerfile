@@ -8,7 +8,10 @@ ENV ELASTICSEARCH_HOST=localhost \
     INPUT_UDP_PORT=5000 \
     INPUT_HTTP_PORT=5001 \
     LOGSTASH_DEBUG=false \
-    LOGSTASH_BASE=/usr/share/logstash
+    LOGSTASH_BASE=/usr/share/logstash \
+    TCP_INPUT_PORT=5959 \
+    VASAPI_STREAM_INDEX="vasapi_stream" \
+    VASAPI_FILE_INDEX="test_vasapi"
 
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
 RUN rm -f $LOGSTASH_BASE/pipelines.yml
