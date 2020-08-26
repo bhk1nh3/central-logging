@@ -14,6 +14,8 @@ ENV ELASTICSEARCH_HOST=localhost \
     VASAPI_STREAM_INDEX="vasapi_stream" \
     CLOUDERA_MANAGER_INDEX="cloudera_manager"
 
+USER root
+RUN yum install -y curl
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
 RUN rm -f $LOGSTASH_BASE/pipelines.yml
 RUN rm -f $LOGSTASH_BASE/config/logstash.yml
