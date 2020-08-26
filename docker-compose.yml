@@ -7,6 +7,9 @@ services:
                 http_proxy: 
                 https_proxy:
         environment:
+            - INPUT_TCP_PORT=5000
+            - INPUT_UDP_PORT=5000
+            - INPUT_HTTP_PORT=5001
             - INPUT_TCP_PORT=5959
             - ELASTICSEARCH_HOST=https://8d7f9c3b9ad74ce59a119db7c01c38c8.rb-elasticsearch.de.bosch.com
             - ELASTICSEARCH_PORT=9243
@@ -17,6 +20,8 @@ services:
             - CM_PORT=7183
             - LOGSTASH_DEBUG=false
         ports:
+            - "5000:5000"
+            - "5001:5001"
             - "9600:9600"
             - "5959:5959"
             - "7183:7183"
