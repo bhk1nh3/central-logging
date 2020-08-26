@@ -11,14 +11,14 @@ ENV ELASTICSEARCH_HOST=localhost \
     LOGSTASH_BASE=/usr/share/logstash \
     TCP_INPUT_PORT=5959 \
     VASAPI_STREAM_INDEX="vasapi_stream" \
-    VASAPI_FILE_INDEX="test_vasapi"
+    CLOUDERA_MANAGER_INDEX="cloudera_manager"
 
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
 RUN rm -f $LOGSTASH_BASE/pipelines.yml
 RUN rm -f $LOGSTASH_BASE/config/logstash.yml
-RUN mkdir $LOGSTASH_BASE/test_input
+RUN mkdir $LOGSTASH_BASE/shell_scripts
 COPY logstash.yml $LOGSTASH_BASE/config/
-COPY test_files/logVASAPI.txt $LOGSTASH_BASE/test_input/
+COPY shell_scripts/* $LOGSTASH_BASE/shell_scripts/
 COPY pipelines/ $LOGSTASH_BASE/pipeline
 COPY pipelines.yml $LOGSTASH_BASE/config/
 COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
