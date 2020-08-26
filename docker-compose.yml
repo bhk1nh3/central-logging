@@ -14,6 +14,8 @@ services:
             - ELASTICSEARCH_PORT=9243
             - ELASTICSEARCH_INSERT_USERNAME=dummy
             - ELASTICSEARCH_INSERT_PASSWORD=dummy
+            - CM_USER=dummy
+            - CM_PWD=dummy
             - LOGSTASH_DEBUG=false
         ports:
             - "5000:5000"
