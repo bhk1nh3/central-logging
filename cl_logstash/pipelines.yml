@@ -2,5 +2,5 @@
   path.config: "/usr/share/logstash/pipeline/vasapi_stream.conf"
   queue.type: persisted
 - pipeline.id: cloudera_manager
-  path.config: "/usr/share/logstash/pipeline/vasapi_stream.conf"
+  path.config: "/usr/share/logstash/pipeline/cloudera_manager.conf"
   queue.type: persisted
