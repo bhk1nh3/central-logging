@@ -4,8 +4,8 @@ services:
         build:
             context: cl_logstash/
             args:
-                http_proxy: 
-                https_proxy:
+                http_proxy: http://usr:pwd@rb-proxy-de.bosch.com:8080
+                https_proxy: https://usr:pwd@rb-proxy-de.bosch.com:8080
         environment:
             - INPUT_TCP_PORT=5000
             - INPUT_UDP_PORT=5000
