@@ -16,6 +16,10 @@ services:
             - CM_PWD=dummy
             - CM_PORT=7183
             - LOGSTASH_DEBUG=false
+            - SOLACE_HOST=https://si0vm02909.de.bosch.com
+            - SOLACE_PORT=1082
+            - SOLACE_USER=dummy
+            - SOLACE_PWD=dummy
         ports:
             - "9600:9600"
             - "5959:5959"
