@@ -20,8 +20,8 @@ ENV ELASTICSEARCH_HOST=localhost \
 USER root
 RUN yum install -y curl
 # Install jq
-yum install epel-release -y
-yum install jq -y
+RUN yum install epel-release -y
+RUN yum install jq -y
 
 # Clean base image
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
