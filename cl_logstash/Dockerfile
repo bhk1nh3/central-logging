@@ -19,10 +19,10 @@ ENV ELASTICSEARCH_HOST=localhost \
 # Setup curl
 USER root
 RUN yum install -y curl
-# Install jq
-RUN yum install epel-release -y
-RUN yum install jq -y
-
+# Install anaconda
+RUN yum install -y anaconda
+RUN conda env create -f environment.yml
+RUN echo $(which python)
 # Clean base image
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
 RUN rm -f $LOGSTASH_BASE/pipelines.yml

@@ -48,17 +48,13 @@ piggypath="/var/lib/check_mk_agent/spool"
 piggypath_tmp="/net/$(hostname)/fs0/cmk_piggyback/tmp"
 
 ####################### END Script/Paths variables #############################
-####################### BEGIN Header for host ##################################
 
-echo "<<<<$SOLACE_HOST>>>>" > $piggypath_tmp"/piggy_"$SOLACE_HOST"_"$usecase
-
-####################### END Header for host ####################################
 ####################### BEGIN solace node info #################################
 
 message_spool_primary_host=$(curl -s ${SOLACE_HOST}:${SOLACE_PORT}/SEMP --user ${SOLACE_USER}:${SOLACE_PWD} -d "<rpc><show> <message-spool></message-spool></show></rpc>")
 message_spool_primary_host_file=$piggypath_tmp/"message_spool_primary_host_file.xml"
 
-echo $message_spool_primary_host > $message_spool_primary_host_file
+echo ${message_spool_primary_host} > ${message_spool_primary_host_file}
 operational_status_primary_host=$(xmllint --xpath '//message-spool-info/operational-status/text()' $message_spool_primary_host_file)
 
 #If operational_status_primary_host="AD-Active", CMK=OK, otherwise CMK=CRIT
@@ -94,7 +90,7 @@ following_queue_uri=$( echo ${current_queue} | jq -r '.meta.paging.nextPageUri')
 
 echo '<<<queue_statistics>>>' >> $piggypath_tmp"/piggy_"$SOLACE_HOST"_"$usecase
 
-while [[(-n "$following_queue_uri") && ("$following_queue_uri" != "null")]]; do
+while [(-n "${following_queue_uri}") && ("${following_queue_uri}" != "null")]; do
 
   current_queue_name=$( echo ${current_queue} | jq -r '.data[].queueName')
 
@@ -120,8 +116,6 @@ while [[(-n "$following_queue_uri") && ("$following_queue_uri" != "null")]]; do
 
   current_queue=$(curl -s --user ${SOLACE_USER}:${SOLACE_PWD}  "$following_queue_uri")
   following_queue_uri=$( echo ${current_queue} | jq -r '.meta.paging.nextPageUri' )
-
-#  printf  "$current_queue_name $average_ingress_byte_rate_per_minute $average_ingress_rate_per_minute $average_egress_byte_rate_per_minute $average_egress_rate_per_minute $total_messages_spooled  $total_bytes_spooled ${owner:-no_owner}\n"  >> $piggypath_tmp"/piggy_"$SOLACE_HOST"_"$usecase
 
 done
 
@@ -194,7 +188,6 @@ current_topicEndpoint=$(curl -s --user ${SOLACE_USER}:${SOLACE_PWD}  ${SOLACE_HO
 following_topicEndpoint_uri=$( echo ${current_topicEndpoint} | jq -r '.meta.paging.nextPageUri')
 
 while [[(-n "$following_topicEndpoint_uri") && ("$following_topicEndpoint_uri" != "null")]]; do
-#while [[ -n "$following_topicEndpoint_uri" ]]; do
 
      current_topicEndpoint_name=$( echo ${current_topicEndpoint} | jq -r '.data[].topicEndpointName')
      respect_ttl_enabled=$( echo ${current_topicEndpoint} | jq -r '.data[].respectTtlEnabled')

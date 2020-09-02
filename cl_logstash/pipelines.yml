@@ -4,3 +4,6 @@
 - pipeline.id: cloudera_manager
   path.config: "/usr/share/logstash/pipeline/cloudera_manager.conf"
   queue.type: persisted
+- pipeline.id: solace_monitor
+  path.config: "/usr/share/logstash/pipeline/solace_monitor.sh"
+  queue.type: persisted
