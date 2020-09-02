@@ -20,9 +20,9 @@ ENV ELASTICSEARCH_HOST=localhost \
 USER root
 RUN yum install -y curl
 # Install anaconda
-RUN yum install -y anaconda
+RUN curl -O https://repo.anaconda.com/archive/Anaconda3-2020.07-Linux-x86_64.sh
+RUN bash Anaconda3-2020.07-Linux-x86_64.sh
 RUN conda env create -f environment.yml
-RUN echo $(which python)
 # Clean base image
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
 RUN rm -f $LOGSTASH_BASE/pipelines.yml
