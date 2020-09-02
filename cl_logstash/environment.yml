@@ -1,4 +1,4 @@
-name: solace_connector
+name: solace_monitor
 channels:
   - default
   - conda-forge
