@@ -40,5 +40,6 @@ COPY python_script/ $LOGSTASH_BASE/python_scripts/
 COPY pipelines/ $LOGSTASH_BASE/pipeline
 COPY pipelines.yml $LOGSTASH_BASE/config/
 COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
+ENV REQUESTS_CA_BUNDLE=$LOGSTASH_BASE/certificates/BOSCH-CA-DE_pem.cer
 # Run logstash
 CMD logstash
