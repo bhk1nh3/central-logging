@@ -79,7 +79,7 @@ def collect_queues() -> List[Dict]:
     return queue_list
 
 
-def fetch_data(name: str, item_type: str) -> Dict:
+def fetch_data(name: str, endpoint_type: str) -> Dict:
     """ Return a dict with all important informations on the queue or topic, i.e. name,
     vpn, data rates and details
 
@@ -87,7 +87,7 @@ def fetch_data(name: str, item_type: str) -> Dict:
     ----------
     name
         name of the queue or topic
-    item_type
+    endpoint_type
         item is queue if true, topic otherwise
 
     Returns
@@ -95,20 +95,21 @@ def fetch_data(name: str, item_type: str) -> Dict:
     data_dict
         flat dictionary with all important meta informations on the query
     """
-    if item_type == "queue":
+    if endpoint_type == "queue":
         rate_str = QUEUE_RATE_STR.format(name)
         details_str = QUEUE_DETAILS_STR.format(name)
-    elif item_type == "topic":
+    elif endpoint_type == "topic":
         rate_str = TOPIC_RATE_STR.format(name)
         details_str = TOPIC_DETAILS_STR.format(name)
     else:
-        raise ValueError("Only queue or topic allowed for item_type")
+        raise ValueError("Only queue or topic allowed for endpoint_type")
     rate_request = requests.get(
         f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=rate_str,
     )
     rate_xml = ET.fromstring(rate_request.text)
     data_dict = {
         "name": name,
+        "endpoint_type": endpoint_type,
         "message-vpn": rate_xml.findtext(".//message-vpn"),
     }
     for current_rate in rate_xml.findall(f".//rates//qendpt-data-rates//"):
@@ -166,8 +167,7 @@ def run() -> str:
     metadata = {
         "operational-status": get_server_status(),
         "solace_status": get_solace_status(),
-        "queues": collect_queues(),
-        "topics": collect_topics(),
+        "endpoints": collect_queues() + collect_topics(),
     }
     return json.dumps(metadata)
 
