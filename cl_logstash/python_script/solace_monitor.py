@@ -163,11 +163,12 @@ def run() -> str:
     metadata
         str with metadata in json format
     """
-    metadata = {}
-    metadata["operational-status"] = get_server_status()
-    metadata["solace_status"] = get_solace_status()
-    metadata["queues"] = collect_queues()
-    metadata["topics"] = collect_topics()
+    metadata = {
+        "operational-status": get_server_status(),
+        "solace_status": get_solace_status(),
+        "queues": collect_queues(),
+        "topics": collect_topics(),
+    }
     return json.dumps(metadata)
 
 
