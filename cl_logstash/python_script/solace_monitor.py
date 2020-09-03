@@ -3,6 +3,7 @@ the health and status of the solace server and queues
 """
 
 # standard python libraries
+import json
 import os
 from typing import List, Dict
 
@@ -167,7 +168,7 @@ def run() -> str:
     metadata["solace_status"] = get_solace_status()
     metadata["queues"] = collect_queues()
     metadata["topics"] = collect_topics()
-    return metadata
+    return json.dumps(metadata)
 
 
 if __name__ == "__main__":
