@@ -169,7 +169,7 @@ def run() -> str:
         "solace_status": get_solace_status(),
         "endpoints": collect_queues() + collect_topics(),
     }
-    return json.dumps(metadata)
+    print(json.dumps(metadata))
 
 
 if __name__ == "__main__":
