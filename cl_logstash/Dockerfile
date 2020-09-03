@@ -15,19 +15,19 @@ ENV ELASTICSEARCH_HOST=localhost \
     # SOLACE CONFIGURATION
     SOLACE_HOST=dummy\
     SOLACE_PORT=dummy\
-    SOLACE_MONITOR_SCHEDULE_INTERVAL=60
+    SOLACE_MONITOR_SCHEDULE_INTERVAL=60\
+    VIRTUAL_ENV=/opt/venv
 
 # Setup curl
 USER root
 RUN yum install -y curl
-# Install anaconda
-RUN curl -O https://repo.anaconda.com/archive/Anaconda3-2020.07-Linux-x86_64.sh
-RUN bash Anaconda3-2020.07-Linux-x86_64.sh -b
-RUN rm Anaconda3-2020.07-Linux-x86_64.sh
-ENV PATH /root/anaconda3/bin:$PATH
-COPY environment.yml environment.yml
-RUN conda env create -f environment.yml
-RUN conda activate solace_monitor
+# Setup python environment
+RUN yum install -y python3
+RUN python3 -m venv $VIRTUAL_ENV
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+RUN python -m pip install --upgrade pip
+COPY requirements.txt requirements.txt
+RUN pip install -r requirements.txt
 # Clean base image
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
 RUN rm -f $LOGSTASH_BASE/pipelines.yml
