@@ -7,17 +7,20 @@ import argparse
 import json
 import os
 from typing import List, Dict
+import xml.etree.ElementTree as ET
 
 # official python libraries
 import requests
 from requests.auth import HTTPBasicAuth
-import xml.etree.ElementTree as ET
 
 
 USER = os.environ["SOLACE_USER"]
 PWD = os.environ["SOLACE_PWD"]
 HOST = os.environ["SOLACE_HOST"]
 PORT = os.environ["SOLACE_PORT"]
+# Iterating over all VPNs should be possible.
+# We did not implement this yet to avoid additional load on the server
+VPN = os.environ["SOLACE_QUEUE"]
 
 # keywords
 ARG_KW_OUTPUT = "output"
@@ -64,8 +67,7 @@ def collect_queues() -> List[Dict]:
     queue_list
         list of flat dictionaries with meta information of all queues
     """
-    vpn = "default"
-    next_queue_uri = f"{HOST}:{PORT}/SEMP/v2/config/msgVpns/{vpn}/queues?count=1"
+    next_queue_uri = f"{HOST}:{PORT}/SEMP/v2/config/msgVpns/{VPN}/queues?count=1"
     queue_list = []
     while True:
         # fetch query
