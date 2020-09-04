@@ -3,6 +3,7 @@ the health and status of the solace server and queues
 """
 
 # standard python libraries
+import argparse
 import json
 import os
 from typing import List, Dict
@@ -17,6 +18,9 @@ USER = os.environ["SOLACE_USER"]
 PWD = os.environ["SOLACE_PWD"]
 HOST = os.environ["SOLACE_HOST"]
 PORT = os.environ["SOLACE_PORT"]
+
+# keywords
+ARG_KW_OUTPUT = "output"
 
 # magic strings
 QUEUE_RATE_STR = "<rpc semp-version='soltr/5_5'> <show> <queue> <name>{}</name> <rates></rates> </queue> </show> </rpc>"
@@ -156,21 +160,49 @@ def collect_topics() -> List[Dict]:
     return topic_list
 
 
-def run() -> str:
+def run(output: str) -> str:
     """ Extracts information from solace via SEMP interface and returns it as json str
 
-    Returns
-    -------
-    metadata
-        str with metadata in json format
+    Parameters
+    ----------
+    output
+        defines what will be printed to stdout
     """
-    metadata = {
-        "operational-status": get_server_status(),
-        "solace_status": get_solace_status(),
-        "endpoints": collect_queues() + collect_topics(),
-    }
-    print(json.dumps(metadata))
+    if output == "status":
+        print(
+            json.dumps(
+                {
+                    "operational-status": get_server_status(),
+                    "solace_status": get_solace_status(),
+                }
+            )
+        )
+    elif output == "endpoints":
+        print(json.dumps({"endpoints": collect_queues() + collect_topics()}))
+    elif output == "all":
+        metadata = {
+            "operational-status": get_server_status(),
+            "solace_status": get_solace_status(),
+            "endpoints": collect_queues() + collect_topics(),
+        }
+        print(json.dumps(metadata))
+    else:
+        raise ValueError("Parameter 'output' must be either status, endpoints or all.")
+
+
+def main():
+    """ Main entrypoint for execution
+    (Set up logging if necessary, parse CLI arguments)
+
+    Required cli arguments:
+    * Output as str, either status, endpoints or all
+    """
+    # set up argument parsing
+    cli_parser = argparse.ArgumentParser()
+    cli_parser.add_argument("--o", dest=ARG_KW_OUTPUT, required=True)
+    args = vars(cli_parser.parse_args())
+    run(args[ARG_KW_OUTPUT])
 
 
 if __name__ == "__main__":
-    run()
+    main()
