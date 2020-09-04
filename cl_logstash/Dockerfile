@@ -4,23 +4,28 @@ ENV ELASTICSEARCH_HOST=localhost \
     ELASTICSEARCH_PORT=9200 \
     ELASTICSEARCH_INSERT_USERNAME=dummy\
     ELASTICSEARCH_INSERT_PASSWORD=dummy\
-    INPUT_TCP_PORT=5000 \
-    INPUT_UDP_PORT=5000 \
-    INPUT_HTTP_PORT=5001 \
     LOGSTASH_DEBUG=false \
     LOGSTASH_BASE=/usr/share/logstash \
-    TCP_INPUT_PORT=5959 \
+    # VASAPI STREAM CONFIGURATION
+    INPUT_TCP_PORT=5959 \
     VASAPI_STREAM_INDEX="vasapi_stream" \
-    VASAPI_FILE_INDEX="test_vasapi"
+    # CLOUDERA MANAGER CONFIGURATION
+    CLOUDERA_MANAGER_INDEX="cloudera_manager" \
+    CLOUDERA_MANAGER_SCHEDULE_INTERVAL=10
 
+# Setup curl
+USER root
+RUN yum install -y curl
+# Clean base image
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
 RUN rm -f $LOGSTASH_BASE/pipelines.yml
 RUN rm -f $LOGSTASH_BASE/config/logstash.yml
-RUN mkdir $LOGSTASH_BASE/test_input
+# Copy configuration files and certificates
+RUN mkdir $LOGSTASH_BASE/shell_scripts
 COPY logstash.yml $LOGSTASH_BASE/config/
-COPY test_files/logVASAPI.txt $LOGSTASH_BASE/test_input/
+COPY shell_scripts/ $LOGSTASH_BASE/shell_scripts/
 COPY pipelines/ $LOGSTASH_BASE/pipeline
 COPY pipelines.yml $LOGSTASH_BASE/config/
 COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
-
+# Run logstash
 CMD logstash
