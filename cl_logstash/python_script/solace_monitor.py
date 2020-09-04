@@ -73,7 +73,7 @@ def collect_queues() -> List[Dict]:
         # fetch query
         response = requests.get(next_queue_uri, auth=HTTPBasicAuth(USER, PWD)).json()
         # skip entries without data or bridges
-        if response["data"] and not ("BridgeQueue" in response["data"][0]["queueName"]):
+        if response["data"] and "BridgeQueue" not in response["data"][0]["queueName"]:
             queue_dict = fetch_data(response["data"][0]["queueName"], "queue")
             queue_dict["owner"] = response["data"][0]["owner"]
             queue_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
@@ -118,7 +118,7 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
         "endpoint_type": endpoint_type,
         "message-vpn": rate_xml.findtext(".//message-vpn"),
     }
-    for current_rate in rate_xml.findall(f".//rates//qendpt-data-rates//"):
+    for current_rate in rate_xml.findall(".//rates//qendpt-data-rates//"):
         data_dict[current_rate.tag] = current_rate.text
     detail_request = requests.get(
         f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=details_str,
