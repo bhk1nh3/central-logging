@@ -26,10 +26,22 @@ VPN = os.environ["SOLACE_QUEUE"]
 ARG_KW_OUTPUT = "output"
 
 # magic strings
-QUEUE_RATE_STR = "<rpc semp-version='soltr/5_5'> <show> <queue> <name>{}</name> <rates></rates> </queue> </show> </rpc>"
-QUEUE_DETAILS_STR = "<rpc semp-version='soltr/5_5'> <show> <queue> <name>{}</name> <detail></detail> </queue> </show> </rpc>"
-TOPIC_RATE_STR = "<rpc semp-version='soltr/5_5'> <show> <topic-endpoint> <name>{}</name> <rates></rates> </topic-endpoint> </show> </rpc>"
-TOPIC_DETAILS_STR = "<rpc semp-version='soltr/5_5'> <show> <topic-endpoint> <name>{}</name> <detail></detail> </topic-endpoint> </show> </rpc>"
+QUEUE_RATE_STR = (
+    "<rpc semp-version='soltr/5_5'> <show> <queue> <name>{}"
+    "</name> <rates></rates> </queue> </show> </rpc>"
+)
+QUEUE_DETAILS_STR = (
+    "<rpc semp-version='soltr/5_5'> <show> <queue> <name>{}"
+    "</name> <detail></detail> </queue> </show> </rpc>"
+)
+TOPIC_RATE_STR = (
+    "<rpc semp-version='soltr/5_5'> <show> <topic-endpoint> <name>{}"
+    "</name> <rates></rates> </topic-endpoint> </show> </rpc>"
+)
+TOPIC_DETAILS_STR = (
+    "<rpc semp-version='soltr/5_5'> <show> <topic-endpoint> <name>{}"
+    "</name> <detail></detail> </topic-endpoint> </show> </rpc>"
+)
 
 
 def get_server_status() -> str:
@@ -55,7 +67,7 @@ def get_solace_status() -> int:
     response = requests.get(
         f"{HOST}:{PORT}/SEMP/v2/config/about/api", auth=HTTPBasicAuth(USER, PWD)
     )
-    return response.json()["meta"]["responseCode"]
+    return int(response.json()["meta"]["responseCode"])
 
 
 def collect_queues() -> List[Dict]:
@@ -119,16 +131,16 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
         "message-vpn": rate_xml.findtext(".//message-vpn"),
     }
     for current_rate in rate_xml.findall(".//rates//qendpt-data-rates//"):
-        data_dict[current_rate.tag] = current_rate.text
+        data_dict[current_rate.tag] = float(current_rate.text)
     detail_request = requests.get(
         f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=details_str,
     )
     detail_xml = ET.fromstring(detail_request.text)
-    data_dict["num_messages_spooled"] = detail_xml.findtext(
-        ".//info//num-messages-spooled"
+    data_dict["num_messages_spooled"] = int(
+        detail_xml.findtext(".//info//num-messages-spooled")
     )
-    data_dict["current-spool-usage-in-mb"] = detail_xml.findtext(
-        ".//info//current-spool-usage-in-mb"
+    data_dict["current-spool-usage-in-mb"] = float(
+        detail_xml.findtext(".//info//current-spool-usage-in-mb")
     )
     return data_dict
 
