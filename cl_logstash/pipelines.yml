@@ -1,9 +1,9 @@
 - pipeline.id: vasapi_stream
-  path.config: "/usr/share/logstash/pipeline/vasapi_stream.conf"
+  path.config: "${LOGSTASH_BASE}/pipeline/vasapi_stream.conf"
   queue.type: persisted
 - pipeline.id: cloudera_manager
-  path.config: "/usr/share/logstash/pipeline/cloudera_manager.conf"
+  path.config: "${LOGSTASH_BASE}/pipeline/cloudera_manager.conf"
   queue.type: persisted
 - pipeline.id: solace_monitor
-  path.config: "/usr/share/logstash/pipeline/solace_monitor.conf"
+  path.config: "${LOGSTASH_BASE}/pipeline/solace_monitor.conf"
   queue.type: persisted
