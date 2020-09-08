@@ -7,15 +7,27 @@ ENV ELASTICSEARCH_HOST=localhost \
     LOGSTASH_DEBUG=false \
     LOGSTASH_BASE=/usr/share/logstash \
     # VASAPI STREAM CONFIGURATION
-    INPUT_TCP_PORT=5959 \
+    VASAPI_TCP_PORT=5959 \
     VASAPI_STREAM_INDEX="vasapi_stream" \
     # CLOUDERA MANAGER CONFIGURATION
     CLOUDERA_MANAGER_INDEX="cloudera_manager" \
-    CLOUDERA_MANAGER_SCHEDULE_INTERVAL=10
+    CLOUDERA_MANAGER_SCHEDULE_INTERVAL=10 \
+    # SOLACE CONFIGURATION
+    SOLACE_HOST=dummy\
+    SOLACE_PORT=dummy\
+    SOLACE_MONITOR_SCHEDULE_INTERVAL=180\
+    VIRTUAL_ENV=/opt/venv
 
 # Setup curl
 USER root
 RUN yum install -y curl
+# Setup python environment
+RUN yum install -y python3
+RUN python3 -m venv $VIRTUAL_ENV
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+RUN python -m pip install --upgrade pip
+COPY requirements.txt requirements.txt
+RUN pip install -r requirements.txt
 # Clean base image
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
 RUN rm -f $LOGSTASH_BASE/pipelines.yml
@@ -24,8 +36,10 @@ RUN rm -f $LOGSTASH_BASE/config/logstash.yml
 RUN mkdir $LOGSTASH_BASE/shell_scripts
 COPY logstash.yml $LOGSTASH_BASE/config/
 COPY shell_scripts/ $LOGSTASH_BASE/shell_scripts/
+COPY python_script/ $LOGSTASH_BASE/python_scripts/
 COPY pipelines/ $LOGSTASH_BASE/pipeline
 COPY pipelines.yml $LOGSTASH_BASE/config/
 COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
+ENV REQUESTS_CA_BUNDLE=$LOGSTASH_BASE/certificates/BOSCH-CA-DE_pem.cer
 # Run logstash
 CMD logstash

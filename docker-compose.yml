@@ -3,11 +3,12 @@ services:
     bidos-logstash:
         build:
             context: cl_logstash/
+            # ascii percent encoding has to be used for special characters only for proxy credentials
             args:
                 http_proxy: http://usr:pwd@rb-proxy-de.bosch.com:8080
                 https_proxy: https://usr:pwd@rb-proxy-de.bosch.com:8080
         environment:
-            - INPUT_TCP_PORT=5959
+            - VASAPI_TCP_PORT=5959
             - ELASTICSEARCH_HOST=https://8d7f9c3b9ad74ce59a119db7c01c38c8.rb-elasticsearch.de.bosch.com
             - ELASTICSEARCH_PORT=9243
             - ELASTICSEARCH_INSERT_USERNAME=dummy
@@ -16,7 +17,13 @@ services:
             - CM_PWD=dummy
             - CM_PORT=7183
             - LOGSTASH_DEBUG=false
+            - SOLACE_HOST=https://si0vm02909.de.bosch.com
+            - SOLACE_PORT=1082
+            - SOLACE_USER=dummy
+            - SOLACE_PWD=dummy
+            - SOLACE_QUEUE=default
         ports:
             - "9600:9600"
             - "5959:5959"
             - "7183:7183"
+            - "1082:1082"
