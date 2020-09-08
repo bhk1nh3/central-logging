@@ -21,8 +21,10 @@ services:
             - SOLACE_USER=dummy
             - SOLACE_PWD=dummy
             - SOLACE_QUEUE=default
+            - ADAPTER_BEATS_PORT=5044
         ports:
             - "9600:9600"
             - "5959:5959"
             - "7183:7183"
             - "1082:1082"
+            - "5044:5044"
