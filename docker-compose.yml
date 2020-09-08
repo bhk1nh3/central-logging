@@ -7,7 +7,7 @@ services:
                 http_proxy: http://usr:pwd@rb-proxy-de.bosch.com:8080
                 https_proxy: https://usr:pwd@rb-proxy-de.bosch.com:8080
         environment:
-            - INPUT_TCP_PORT=5959
+            - VASAPI_TCP_PORT=5959
             - ELASTICSEARCH_HOST=https://8d7f9c3b9ad74ce59a119db7c01c38c8.rb-elasticsearch.de.bosch.com
             - ELASTICSEARCH_PORT=9243
             - ELASTICSEARCH_INSERT_USERNAME=dummy
