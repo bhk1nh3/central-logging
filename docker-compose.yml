@@ -22,8 +22,12 @@ services:
             - SOLACE_USER=dummy
             - SOLACE_PWD=dummy
             - SOLACE_QUEUE=default
+            - ADAPTER_BEATS_PORT=5044
+        # port mappings host_port:container_port
+        # 9600: logstash web api calls
+        # 5959: open for vasapi stream (tcp)
+        # 5044: open for beats input
         ports:
             - "9600:9600"
             - "5959:5959"
-            - "7183:7183"
-            - "1082:1082"
+            - "5044:5044"
