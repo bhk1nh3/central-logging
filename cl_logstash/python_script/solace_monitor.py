@@ -6,7 +6,7 @@ the health and status of the solace server and queues
 import argparse
 import json
 import os
-from typing import List, Dict
+from typing import List, Dict, Tuple
 import xml.etree.ElementTree as ET
 
 # official python libraries
@@ -44,22 +44,27 @@ TOPIC_DETAILS_STR = (
 )
 
 
-def get_server_status() -> str:
+def get_server_status() -> Tuple[str, str]:
     """ Get server response and health status.
 
      Returns
      -------
-     operational-status of SEMP server. Desired result is AD-Active
+     severity_level
+        syslog severity level
+
+        operational-status of SEMP server. Desired result is AD-Active
      """
     response = requests.get(
         f"{HOST}:{PORT}/SEMP",
         auth=HTTPBasicAuth(USER, PWD),
         data="<rpc><show> <message-spool></message-spool></show></rpc>",
     )
-    if response.status_code != 200:  # healthy connection returns status_code == 200
-        raise ValueError
+    if response.status_code == 200:  # healthy connection returns status_code == 200
+        severity_level = "info"
+    else:
+        severity_level = "err"
     root = ET.fromstring(response.content)
-    return root.findall(".//operational-status")[0].text
+    return severity_level, root.findall(".//operational-status")[0].text
 
 
 def get_solace_status() -> int:
@@ -183,10 +188,12 @@ def run(output: str) -> str:
         defines what will be printed to stdout
     """
     if output == "status":
+        server_status = get_server_status()
         print(
             json.dumps(
                 {
-                    "operational-status": get_server_status(),
+                    "severity_level": server_status[0],
+                    "operational-status": server_status[1],
                     "solace_status": get_solace_status(),
                 }
             )
@@ -194,8 +201,10 @@ def run(output: str) -> str:
     elif output == "endpoints":
         print(json.dumps({"endpoints": collect_queues() + collect_topics()}))
     elif output == "all":
+        server_status = get_server_status()
         metadata = {
-            "operational-status": get_server_status(),
+            "severity_level": server_status[0],
+            "operational-status": server_status[1],
             "solace_status": get_solace_status(),
             "endpoints": collect_queues() + collect_topics(),
         }
