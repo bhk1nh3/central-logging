@@ -60,9 +60,9 @@ def get_server_status() -> Tuple[str, str]:
         data="<rpc><show> <message-spool></message-spool></show></rpc>",
     )
     if response.status_code == 200:  # healthy connection returns status_code == 200
-        severity_level = "info"
+        severity_level = "informational"
     else:
-        severity_level = "err"
+        severity_level = "warning"
     root = ET.fromstring(response.content)
     return severity_level, root.findall(".//operational-status")[0].text
 
