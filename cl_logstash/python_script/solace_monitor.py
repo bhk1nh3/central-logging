@@ -6,7 +6,7 @@ the health and status of the solace server and queues
 import argparse
 import json
 import os
-from typing import List, Dict, Tuple
+from typing import List, Dict, Tuple, Union
 import xml.etree.ElementTree as ET
 
 # official python libraries
@@ -126,28 +126,64 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
         details_str = TOPIC_DETAILS_STR.format(name)
     else:
         raise ValueError("Only queue or topic allowed for endpoint_type")
-    rate_request = requests.get(
-        f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=rate_str,
-    )
-    rate_xml = ET.fromstring(rate_request.text)
     data_dict = {
         "name": name,
         "endpoint_type": endpoint_type,
-        "message-vpn": rate_xml.findtext(".//message-vpn"),
     }
-    for current_rate in rate_xml.findall(".//rates//qendpt-data-rates//"):
-        data_dict[current_rate.tag] = float(current_rate.text)
+    rate_request = requests.get(
+        f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=rate_str,
+    )
+    read_to_dict(ET.fromstring(rate_request.text), data_dict)
     detail_request = requests.get(
         f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=details_str,
     )
-    detail_xml = ET.fromstring(detail_request.text)
-    data_dict["num_messages_spooled"] = int(
-        detail_xml.findtext(".//info//num-messages-spooled")
-    )
-    data_dict["current-spool-usage-in-mb"] = float(
-        detail_xml.findtext(".//info//current-spool-usage-in-mb")
-    )
+    read_to_dict(ET.fromstring(detail_request.text), data_dict)
     return data_dict
+
+
+def read_to_dict(xml_junk: ET.Element, content_dict: dict) -> None:
+    """ Read content of xml into dict recursively
+
+    Parameter
+    ---------
+    xml_junk
+        single level of xml file
+    content_dict
+        dictionary in which content is stored
+    """
+    if xml_junk.text is None:
+        content_dict[xml_junk.tag] = None
+    elif "\n" not in xml_junk.text:
+        content_dict[xml_junk.tag] = infer_field_type(xml_junk.text)
+    if xml_junk.attrib:
+        for item in xml_junk.attrib.items():
+            content_dict[item[0]] = infer_field_type(item[1])
+    for xml_level in list(xml_junk):
+        read_to_dict(xml_level, content_dict)
+
+
+def infer_field_type(text: str) ->Union[int, float, str]:
+    """ Infer correct data type from string field, i.e.
+    '4' will return 4 as integer,
+    '4.5' will return 4.5 as float
+    'leeroy jenking' will return 'leeroy jenkins'
+
+    Parameter
+    ---------
+    text
+        the content of this field will be converted to numeric if possible
+
+    Returns
+    -------
+        converted field
+    """
+    try:
+        return int(text)
+    except ValueError:
+        try:
+            return float(text)
+        except ValueError:
+            return text
 
 
 def collect_topics() -> List[Dict]:
