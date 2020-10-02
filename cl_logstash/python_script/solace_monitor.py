@@ -94,6 +94,7 @@ def collect_queues() -> List[Dict]:
             queue_dict = fetch_data(response["data"][0]["queueName"], "queue")
             queue_dict["owner"] = response["data"][0]["owner"]
             queue_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
+            print(json.dumps(queue_dict))
             queue_list.append(queue_dict)
         try:
             next_queue_uri = response["meta"]["paging"]["nextPageUri"]
@@ -103,7 +104,7 @@ def collect_queues() -> List[Dict]:
 
 
 def fetch_data(name: str, endpoint_type: str) -> Dict:
-    """ Return a dict with all important informations on the queue or topic, i.e. name,
+    """ Return a dict with all important information on the queue or topic, i.e. name,
     vpn, data rates and details
 
     Parameters
@@ -126,40 +127,31 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
         details_str = TOPIC_DETAILS_STR.format(name)
     else:
         raise ValueError("Only queue or topic allowed for endpoint_type")
-    data_dict = {
-        "name": name,
-        "endpoint_type": endpoint_type,
-    }
     rate_request = requests.get(
         f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=rate_str,
     )
-    read_to_dict(ET.fromstring(rate_request.text), data_dict)
+    rate_xml = ET.fromstring(rate_request.text)
+    data_dict = {
+        "name": name,
+        "endpoint_type": endpoint_type,
+        "message-vpn": rate_xml.findtext(".//message-vpn"),
+    }
+    # maybe add total rates here
+    for current_rate in rate_xml.findall(".//rates//qendpt-data-rates//"):
+        data_dict[current_rate.tag] = float(current_rate.text)
     detail_request = requests.get(
         f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=details_str,
     )
-    read_to_dict(ET.fromstring(detail_request.text), data_dict)
+    detail_xml = ET.fromstring(detail_request.text)
+    infos = detail_xml.findall(".//info//")
+    for event_start_index, item in enumerate(infos):
+        if item.tag == "event":  # event thresholds are treated separately
+            break
+        data_dict[item.tag] = infer_field_type(item.text)
+    # separate individual thresholds and store as string
+    thresholds = infos[event_start_index + 2:]
+
     return data_dict
-
-
-def read_to_dict(xml_junk: ET.Element, content_dict: dict) -> None:
-    """ Read content of xml into dict recursively
-
-    Parameter
-    ---------
-    xml_junk
-        single level of xml file
-    content_dict
-        dictionary in which content is stored
-    """
-    if xml_junk.text is None:
-        content_dict[xml_junk.tag] = None
-    elif "\n" not in xml_junk.text:
-        content_dict[xml_junk.tag] = infer_field_type(xml_junk.text)
-    if xml_junk.attrib:
-        for item in xml_junk.attrib.items():
-            content_dict[item[0]] = infer_field_type(item[1])
-    for xml_level in list(xml_junk):
-        read_to_dict(xml_level, content_dict)
 
 
 def infer_field_type(text: str) ->Union[int, float, str]:
@@ -179,6 +171,8 @@ def infer_field_type(text: str) ->Union[int, float, str]:
     """
     try:
         return int(text)
+    except TypeError:  # catch None
+        return None
     except ValueError:
         try:
             return float(text)
@@ -208,6 +202,7 @@ def collect_topics() -> List[Dict]:
             topic_dict["owner"] = response["data"][0]["owner"]
             topic_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
             topic_list.append(topic_dict)
+            print(json.dumps(topic_dict))
         try:
             next_topic_uri = response["meta"]["paging"]["nextPageUri"]
         except KeyError:  # paging does not exist
@@ -235,7 +230,9 @@ def run(output: str) -> str:
             )
         )
     elif output == "endpoints":
-        print(json.dumps({"endpoints": collect_queues() + collect_topics()}))
+        collect_queues()
+        collect_topics()
+        # print(json.dumps({"endpoints": collect_queues() + collect_topics()}))
     elif output == "all":
         server_status = get_server_status()
         metadata = {
