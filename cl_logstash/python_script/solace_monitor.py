@@ -4,6 +4,7 @@ the health and status of the solace server and queues
 
 # standard python libraries
 import argparse
+from itertools import groupby
 import json
 import os
 from typing import List, Dict, Tuple, Union
@@ -149,12 +150,39 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
             break
         data_dict[item.tag] = infer_field_type(item.text)
     # separate individual thresholds and store as string
-    thresholds = infos[event_start_index + 2:]
-
+    data_dict['events'] = split_event_list(infos[event_start_index + 2 :])
     return data_dict
 
 
-def infer_field_type(text: str) ->Union[int, float, str]:
+def split_event_list(event_list: List[ET.Element]) -> str:
+    """ Split a list of defined events / threshold parameters into separate
+    threshold events. These events are then stored as a json-line string
+
+    Parameters
+    ----------
+    event_list
+        list of events from xml parsing
+
+    Returns
+    -------
+        json-like string of defined events
+    """
+    events = [  # group list into events separated by event-thresholds tag
+        list(group)
+        for tag_match, group in groupby(
+            event_list, lambda x: x.tag == "event-thresholds"
+        )
+        if not tag_match
+    ]
+    events_as_str = []
+    for event in events:  # create list of json-like event definitions
+        events_as_str.append(
+            "{%s}" % ", ".join([f"{item.tag}: {item.text}" for item in event])
+        )
+    return "{%s}" % ",".join(events_as_str)
+
+
+def infer_field_type(text: str) -> Union[int, float, str]:
     """ Infer correct data type from string field, i.e.
     '4' will return 4 as integer,
     '4.5' will return 4.5 as float
