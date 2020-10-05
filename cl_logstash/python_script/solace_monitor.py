@@ -96,7 +96,7 @@ def collect_queues() -> List[Dict]:
             queue_dict["owner"] = response["data"][0]["owner"]
             queue_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
             print(json.dumps(queue_dict))
-            queue_list.append(queue_dict)
+            # queue_list.append(queue_dict)
         try:
             next_queue_uri = response["meta"]["paging"]["nextPageUri"]
         except KeyError:  # paging does not exist
@@ -145,41 +145,74 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
     )
     detail_xml = ET.fromstring(detail_request.text)
     infos = detail_xml.findall(".//info//")
-    for event_start_index, item in enumerate(infos):
-        if item.tag == "event":  # event thresholds are treated separately
+    for index, item in enumerate(infos):
+        if item.tag == "event" or item.tag == "clients":  # nested entries
+            nested_start_index = index + 2  # drop xml tags
             break
         data_dict[item.tag] = infer_field_type(item.text)
-    # separate individual thresholds and store as string
-    data_dict['events'] = split_event_list(infos[event_start_index + 2 :])
+    # split event and client entries
+    event_str, client_str = separate_clients_and_event(infos[nested_start_index:])
+    data_dict["events"] = event_str
+    data_dict["clients"] = client_str if client_str is not None else None
     return data_dict
 
 
-def split_event_list(event_list: List[ET.Element]) -> str:
-    """ Split a list of defined events / threshold parameters into separate
-    threshold events. These events are then stored as a json-line string
+def separate_clients_and_event(
+        entry_list: List[ET.Element],
+) -> Tuple[str, Union[str, None]]:
+    """ Receive a list of nested xml entries from a response return. Split into
+    event and client components and return corresponding json like string for both.
 
-    Parameters
-    ----------
-    event_list
-        list of events from xml parsing
+    Paramters
+    ---------
+    entry_list
+        list of nested xml entries as returned by ET
 
     Returns
     -------
-        json-like string of defined events
+    event_str
+        json like string of defined events
+    client_str
+        json like string of clients or None
     """
-    events = [  # group list into events separated by event-thresholds tag
+    lists = [
         list(group)
-        for tag_match, group in groupby(
-            event_list, lambda x: x.tag == "event-thresholds"
-        )
+        for tag, group in groupby(entry_list, lambda x: x.tag == "clients")
+        if not tag
+    ]
+    event_str = split_element_list(lists[0], "event-thresholds")
+    if len(lists) == 2:
+        client_str = split_element_list(lists[1][1:], "client")
+        return event_str, client_str
+    return event_str, None
+
+
+def split_element_list(element_list: List[ET.Element], split_tag: str) -> str:
+    """ Split a list of defined elements (events / clients) parameters into separate
+    elements. These elements are then stored as a json-line string
+
+    Parameters
+    ----------
+    element_list
+        list of elements from xml parsing
+    split_tag
+        tag name which is used to split lists
+
+    Returns
+    -------
+        json-like string of defined elements
+    """
+    elements = [  # group list into events separated by event-thresholds tag
+        list(group)
+        for tag_match, group in groupby(element_list, lambda x: x.tag == split_tag)
         if not tag_match
     ]
-    events_as_str = []
-    for event in events:  # create list of json-like event definitions
-        events_as_str.append(
-            "{%s}" % ", ".join([f"{item.tag}: {item.text}" for item in event])
+    element_as_str = []
+    for element in elements:  # create list of json-like event definitions
+        element_as_str.append(
+            "{%s}" % ", ".join([f"{item.tag}: {item.text}" for item in element])
         )
-    return "{%s}" % ",".join(events_as_str)
+    return "{%s}" % ",".join(element_as_str)
 
 
 def infer_field_type(text: str) -> Union[int, float, str]:
@@ -229,7 +262,7 @@ def collect_topics() -> List[Dict]:
             topic_dict = fetch_data(response["data"][0]["topicEndpointName"], "topic")
             topic_dict["owner"] = response["data"][0]["owner"]
             topic_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
-            topic_list.append(topic_dict)
+            # topic_list.append(topic_dict)
             print(json.dumps(topic_dict))
         try:
             next_topic_uri = response["meta"]["paging"]["nextPageUri"]
