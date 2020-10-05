@@ -76,7 +76,7 @@ def get_solace_status() -> int:
     return int(response.json()["meta"]["responseCode"])
 
 
-def collect_queues() -> List[Dict]:
+def collect_queues() -> None:
     """ Collect meta information of all queues of a given message-vpn.
     Return a list of flat dicts.
 
@@ -96,7 +96,6 @@ def collect_queues() -> List[Dict]:
             queue_dict["owner"] = response["data"][0]["owner"]
             queue_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
             print(json.dumps(queue_dict))
-            # queue_list.append(queue_dict)
         try:
             next_queue_uri = response["meta"]["paging"]["nextPageUri"]
         except KeyError:  # paging does not exist
@@ -158,7 +157,7 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
 
 
 def separate_clients_and_event(
-        entry_list: List[ET.Element],
+    entry_list: List[ET.Element],
 ) -> Tuple[str, Union[str, None]]:
     """ Receive a list of nested xml entries from a response return. Split into
     event and client components and return corresponding json like string for both.
@@ -241,7 +240,7 @@ def infer_field_type(text: str) -> Union[int, float, str]:
             return text
 
 
-def collect_topics() -> List[Dict]:
+def collect_topics() -> None:
     """ Collect meta information of all topics of a given message-vpn.
     Return a list of flat dicts.
 
@@ -262,7 +261,6 @@ def collect_topics() -> List[Dict]:
             topic_dict = fetch_data(response["data"][0]["topicEndpointName"], "topic")
             topic_dict["owner"] = response["data"][0]["owner"]
             topic_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
-            # topic_list.append(topic_dict)
             print(json.dumps(topic_dict))
         try:
             next_topic_uri = response["meta"]["paging"]["nextPageUri"]
@@ -293,16 +291,6 @@ def run(output: str) -> str:
     elif output == "endpoints":
         collect_queues()
         collect_topics()
-        # print(json.dumps({"endpoints": collect_queues() + collect_topics()}))
-    elif output == "all":
-        server_status = get_server_status()
-        metadata = {
-            "severity_level": server_status[0],
-            "operational-status": server_status[1],
-            "solace_status": get_solace_status(),
-            "endpoints": collect_queues() + collect_topics(),
-        }
-        print(json.dumps(metadata))
     else:
         raise ValueError("Parameter 'output' must be either status, endpoints or all.")
 
