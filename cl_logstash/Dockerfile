@@ -27,6 +27,8 @@ RUN pip install -r requirements.txt
 RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
 RUN rm -f $LOGSTASH_BASE/pipelines.yml
 RUN rm -f $LOGSTASH_BASE/config/logstash.yml
+# Install plugins
+RUN $LOGSTASH_BASE/bin/logstash-plugin install logstash-output-syslog
 # Copy configuration files and certificates
 RUN mkdir $LOGSTASH_BASE/shell_scripts
 COPY logstash.yml $LOGSTASH_BASE/config/

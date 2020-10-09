@@ -3,7 +3,8 @@ services:
     bidos-logstash:
         build:
             context: cl_logstash/
-            # ascii percent encoding has to be used for special characters only for proxy credentials
+            # This image cannot be build is the password contains special characters
+            # While ascii encoding works for most use cases it cannot be interpreted correctly by the ruby component of
             args:
                 http_proxy: http://usr:pwd@rb-proxy-de.bosch.com:8080
                 https_proxy: https://usr:pwd@rb-proxy-de.bosch.com:8080
@@ -23,6 +24,7 @@ services:
             - SOLACE_PWD=dummy
             - SOLACE_QUEUE=default
             - ADAPTER_BEATS_PORT=5044
+            - SYSLOG_SERVER=si0vmc1145.de.bosch.com
         # port mappings host_port:container_port
         # 9600: logstash web api calls
         # 5959: open for vasapi stream (tcp)
