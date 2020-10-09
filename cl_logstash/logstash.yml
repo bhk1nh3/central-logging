@@ -2,3 +2,7 @@ pipeline:
     batch:
         size: 125
         delay: 5
+xpack.monitoring.elasticsearch.hosts: ["${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"]
+xpack.monitoring.elasticsearch.username: "${ELASTICSEARCH_INSERT_USERNAME}"
+xpack.monitoring.elasticsearch.password: "${ELASTICSEARCH_INSERT_PASSWORD}"
+xpack.monitoring.elasticsearch.ssl.certificate_authority: /usr/share/logstash/certificates/BOSCH-CA-DE_pem.cer
