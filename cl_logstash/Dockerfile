@@ -4,6 +4,7 @@ ENV LOGSTASH_DEBUG=false \
     LOGSTASH_BASE=/usr/share/logstash \
     # ADAPTER STREAM CONFIGURATION
     ADAPTER_INDEX="adapter_stream" \
+    ADAPTER_QUALITY_INDEX="adapter_quality_index" \
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
     # CLOUDERA MANAGER CONFIGURATION
