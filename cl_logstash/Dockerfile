@@ -5,6 +5,7 @@ ENV LOGSTASH_DEBUG=false \
     # ADAPTER STREAM CONFIGURATION
     ADAPTER_INDEX="adapter_stream" \
     ADAPTER_QUALITY_INDEX="adapter_quality_index" \
+    ADAPTER_STARTUP_INDEX="adapter_startup" \
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
     # CLOUDERA MANAGER CONFIGURATION
