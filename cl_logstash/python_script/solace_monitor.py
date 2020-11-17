@@ -4,9 +4,10 @@ the health and status of the solace server and queues
 
 # standard python libraries
 import argparse
+from itertools import groupby
 import json
 import os
-from typing import List, Dict, Tuple
+from typing import List, Dict, Tuple, Union
 import xml.etree.ElementTree as ET
 
 # official python libraries
@@ -103,7 +104,7 @@ def collect_queues() -> List[Dict]:
 
 
 def fetch_data(name: str, endpoint_type: str) -> Dict:
-    """ Return a dict with all important informations on the queue or topic, i.e. name,
+    """ Return a dict with all important information on the queue or topic, i.e. name,
     vpn, data rates and details
 
     Parameters
@@ -135,19 +136,108 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
         "endpoint_type": endpoint_type,
         "message-vpn": rate_xml.findtext(".//message-vpn"),
     }
+    # maybe add total rates here
     for current_rate in rate_xml.findall(".//rates//qendpt-data-rates//"):
         data_dict[current_rate.tag] = float(current_rate.text)
     detail_request = requests.get(
         f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=details_str,
     )
     detail_xml = ET.fromstring(detail_request.text)
-    data_dict["num_messages_spooled"] = int(
-        detail_xml.findtext(".//info//num-messages-spooled")
-    )
-    data_dict["current-spool-usage-in-mb"] = float(
-        detail_xml.findtext(".//info//current-spool-usage-in-mb")
-    )
+    infos = detail_xml.findall(".//info//")
+    for index, item in enumerate(infos):
+        if item.tag == "event" or item.tag == "clients":  # nested entries
+            nested_start_index = index + 2  # drop xml tags
+            break
+        data_dict[item.tag] = infer_field_type(item.text)
+    # split event and client entries
+    event_str, client_str = separate_clients_and_event(infos[nested_start_index:])
+    data_dict["events"] = event_str
+    data_dict["clients"] = client_str if client_str is not None else None
     return data_dict
+
+
+def separate_clients_and_event(
+    entry_list: List[ET.Element],
+) -> Tuple[str, Union[str, None]]:
+    """ Receive a list of nested xml entries from a response return. Split into
+    event and client components and return corresponding json like string for both.
+
+    Paramters
+    ---------
+    entry_list
+        list of nested xml entries as returned by ET
+
+    Returns
+    -------
+    event_str
+        json like string of defined events
+    client_str
+        json like string of clients or None
+    """
+    lists = [
+        list(group)
+        for tag, group in groupby(entry_list, lambda x: x.tag == "clients")
+        if not tag
+    ]
+    event_str = split_element_list(lists[0], "event-thresholds")
+    if len(lists) == 2:
+        client_str = split_element_list(lists[1][1:], "client")
+        return event_str, client_str
+    return event_str, None
+
+
+def split_element_list(element_list: List[ET.Element], split_tag: str) -> str:
+    """ Split a list of defined elements (events / clients) parameters into separate
+    elements. These elements are then stored as a json-line string
+
+    Parameters
+    ----------
+    element_list
+        list of elements from xml parsing
+    split_tag
+        tag name which is used to split lists
+
+    Returns
+    -------
+        json-like string of defined elements
+    """
+    elements = [  # group list into events separated by event-thresholds tag
+        list(group)
+        for tag_match, group in groupby(element_list, lambda x: x.tag == split_tag)
+        if not tag_match
+    ]
+    element_as_str = []
+    for element in elements:  # create list of json-like event definitions
+        element_as_str.append(
+            "{%s}" % ", ".join([f"{item.tag}: {item.text}" for item in element])
+        )
+    return "{%s}" % ",".join(element_as_str)
+
+
+def infer_field_type(text: str) -> Union[int, float, str]:
+    """ Infer correct data type from string field, i.e.
+    '4' will return 4 as integer,
+    '4.5' will return 4.5 as float
+    'leeroy jenking' will return 'leeroy jenkins'
+
+    Parameter
+    ---------
+    text
+        the content of this field will be converted to numeric if possible
+
+    Returns
+    -------
+        converted field
+    """
+    try:
+        return int(text)
+    except TypeError:  # catch None
+        return None
+    except ValueError:
+        try:
+            return float(text)
+        except ValueError:
+            return text
 
 
 def collect_topics() -> List[Dict]:
