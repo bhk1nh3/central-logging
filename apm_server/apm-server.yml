@@ -1,0 +1,68 @@
+apm-server:
+  host: "0.0.0.0:8200"
+
+output:
+  elasticsearch:
+    hosts: ["${ELASTICSEARCH_HOST}:${ELASTICSEARCH_PORT}"]
+    username: "${ELASTICSEARCH_INSERT_USERNAME}"
+    password: "${ELASTICSEARCH_INSERT_PASSWORD}"
+    ssl.verify_server_cert: true
+    ssl.cacert: "/usr/share/apm-server/certificates/BOSCH-CA-DE_pem.cer"
+    ssl.certificate_authorities: ["/usr/share/apm-server/certificates/BOSCH-CA-DE_pem.cer"]
+queue.mem.events: 4096
+
+max_procs: 0
+
+ilm:
+  enabled: true
+  setup:
+    enabled: true
+    require_policy: true
+    mapping:
+      - event_type: "error"
+        policy_name: "apm-keep-1-week"
+      - event_type: "transaction"
+        policy_name: "apm-keep-2-days"
+      - event_type: "metric"
+        policy_name: "apm-keep-1-week"
+    policies:
+      - name: "apm-keep-1-week"
+        policy:
+          phases:
+            hot:
+              actions:
+                rollover:
+                  max_size: "1gb"
+                  max_age: "1d"
+                set_priority:
+                  priority: 100
+            warm:
+              min_age: "1d"
+              actions:
+                set_priority:
+                  priority: 50
+                readonly: {}
+            delete:
+              min_age: "7d"
+              actions:
+                delete: {}
+      - name: "apm-keep-2-days"
+        policy:
+          phases:
+            hot:
+              actions:
+                rollover:
+                  max_size: "1gb"
+                  max_age: "1d"
+                set_priority:
+                  priority: 100
+            warm:
+              min_age: "1d"
+              actions:
+                set_priority:
+                  priority: 50
+                readonly: {}
+            delete:
+              min_age: "2d"
+              actions:
+                delete: {}

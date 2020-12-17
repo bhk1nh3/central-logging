@@ -34,9 +34,7 @@ RUN rm -f $LOGSTASH_BASE/config/logstash.yml
 # Install plugins
 RUN $LOGSTASH_BASE/bin/logstash-plugin install logstash-output-syslog
 # Copy configuration files and certificates
-RUN mkdir $LOGSTASH_BASE/shell_scripts
 COPY logstash.yml $LOGSTASH_BASE/config/
-COPY shell_scripts/ $LOGSTASH_BASE/shell_scripts/
 COPY python_script/ $LOGSTASH_BASE/python_scripts/
 COPY pipelines/ $LOGSTASH_BASE/pipeline
 COPY pipelines.yml $LOGSTASH_BASE/config/
