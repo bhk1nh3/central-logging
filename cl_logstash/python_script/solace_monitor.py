@@ -5,6 +5,7 @@ the health and status of the solace server and queues
 # standard python libraries
 import argparse
 from itertools import groupby
+from contextlib import contextmanager
 import json
 import os
 from typing import List, Dict, Tuple, Union
@@ -13,8 +14,10 @@ import xml.etree.ElementTree as ET
 # official python libraries
 import requests
 from requests.auth import HTTPBasicAuth
+import elasticapm  # pylint: disable=F0401
 
 
+os.environ["ELASTIC_APM_SERVICE_NAME"] = "solace_fetcher"
 USER = os.environ["SOLACE_USER"]
 PWD = os.environ["SOLACE_PWD"]
 HOST = os.environ["SOLACE_HOST"]
@@ -314,7 +317,20 @@ def main():
     cli_parser = argparse.ArgumentParser()
     cli_parser.add_argument("--o", dest=ARG_KW_OUTPUT, required=True)
     args = vars(cli_parser.parse_args())
-    run(args[ARG_KW_OUTPUT])
+    with setup_apm_agent():
+        run(args[ARG_KW_OUTPUT])
+
+
+@contextmanager
+def setup_apm_agent() -> None:
+    """ Setup  apm agent named after script file"""
+    client = elasticapm.Client()
+    elasticapm.instrument()
+    client.begin_transaction("main")
+    try:
+        yield
+    finally:
+        client.end_transaction("main")
 
 
 if __name__ == "__main__":
