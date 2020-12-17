@@ -24,7 +24,7 @@ RUN yum install -y curl
 RUN yum install -y python3
 RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
-RUN python -m pip install --upgrade pip
+RUN python -m pip install --upgrade pip==20.2.4
 COPY requirements.txt requirements.txt
 RUN pip install -r requirements.txt
 # Clean base image
