@@ -35,6 +35,7 @@ services:
             - "9600:9600"
             - "5959:5959"
             - "5044:5044"
+        restart: unless-stopped
     apm_server:
         build:
             context: apm_server/
@@ -45,3 +46,4 @@ services:
             - ELASTICSEARCH_PORT=9243
         ports:
           - "8200:8200"
+        restart: unless-stopped
