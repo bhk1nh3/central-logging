@@ -1,4 +1,4 @@
-version: '3'
+version: '3.1'
 services:
     bidos-logstash:
         build:
@@ -6,44 +6,24 @@ services:
             # This image cannot be build is the password contains special characters
             # While ascii encoding works for most use cases it cannot be interpreted correctly by the ruby component of
             args:
-                http_proxy: http://usr:pwd@rb-proxy-de.bosch.com:8080
-                https_proxy: https://usr:pwd@rb-proxy-de.bosch.com:8080
-        environment:
-            - VASAPI_TCP_PORT=5959
-            - ELASTICSEARCH_HOST=https://8d7f9c3b9ad74ce59a119db7c01c38c8.rb-elasticsearch.de.bosch.com
-            - ELASTICSEARCH_PORT=9243
-            - ELASTICSEARCH_INSERT_USERNAME=dummy
-            - ELASTICSEARCH_INSERT_PASSWORD=dummy
-            - CM_USER=dummy
-            - CM_PWD=dummy
-            - CM_PORT=7183
-            - CM_HOST=https://si0vm1862.de.bosch.com
-            - LOGSTASH_DEBUG=false
-            - SOLACE_HOST=https://si0vm02909.de.bosch.com
-            - SOLACE_PORT=1082
-            - SOLACE_USER=dummy
-            - SOLACE_PWD=dummy
-            - SOLACE_QUEUE=default
-            - ADAPTER_BEATS_PORT=5044
-            - SYSLOG_SERVER=si0vmc1145.de.bosch.com
-            - ELASTIC_APM_SERVER_URL=http://apm_server:8200
+                http_proxy: http://${TECH_USER}:${TECH_PWD}@rb-proxy-de.bosch.com:8080
+                https_proxy: https://${TECH_USER}:${TECH_PWD}@rb-proxy-de.bosch.com:8080
+        env-file:
+            - ./.replacewithenvfile
         # port mappings host_port:container_port
         # 9600: logstash web api calls
         # 5959: open for vasapi stream (tcp)
         # 5044: open for beats input
         ports:
             - "9600:9600"
-            - "5959:5959"
-            - "5044:5044"
+            - "${VASAPI_TCP_PORT}:${VASAPI_TCP_PORT}"
+            - "${ADAPTER_BEATS_PORT]:${ADAPTER_BEATS_PORT}"
         restart: unless-stopped
     apm_server:
         build:
             context: apm_server/
-        environment:
-            - ELASTICSEARCH_INSERT_USERNAME=dummy
-            - ELASTICSEARCH_INSERT_PASSWORD=dummy
-            - ELASTICSEARCH_HOST=https://8d7f9c3b9ad74ce59a119db7c01c38c8.rb-elasticsearch.de.bosch.com
-            - ELASTICSEARCH_PORT=9243
+        env-file:
+            - ./.replacewithenvfile
         ports:
           - "8200:8200"
         restart: unless-stopped

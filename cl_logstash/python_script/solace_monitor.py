@@ -18,8 +18,8 @@ import elasticapm  # pylint: disable=F0401
 
 
 os.environ["ELASTIC_APM_SERVICE_NAME"] = "solace_fetcher"
-USER = os.environ["SOLACE_USER"]
-PWD = os.environ["SOLACE_PWD"]
+USER = os.environ["TECH_USER"]
+PWD = os.environ["TECH_PWD"]
 HOST = os.environ["SOLACE_HOST"]
 PORT = os.environ["SOLACE_PORT"]
 # Iterating over all VPNs should be possible.

@@ -14,8 +14,8 @@ import elasticapm  # pylint: disable=F0401
 
 
 os.environ["ELASTIC_APM_SERVICE_NAME"] = "cloudera_manager"
-USER = os.environ["CM_USER"]
-PWD = os.environ["CM_PWD"]
+USER = os.environ["TECH_USER"]
+PWD = os.environ["TECH_PWD"]
 PORT = os.environ["CM_PORT"]
 HOST = os.environ["CM_HOST"]
 
