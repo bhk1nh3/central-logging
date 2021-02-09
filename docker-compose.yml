@@ -16,8 +16,8 @@ services:
         # 5044: open for beats input
         ports:
             - "9600:9600"
-            - "${VASAPI_TCP_PORT}:${VASAPI_TCP_PORT}"
-            - "${ADAPTER_BEATS_PORT]:${ADAPTER_BEATS_PORT}"
+            - "5959:5959"
+            - "5044:5044"
         restart: unless-stopped
     apm_server:
         build:
