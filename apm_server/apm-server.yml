@@ -1,5 +1,5 @@
 apm-server:
-  host: "0.0.0.0:8200"
+  host: "0.0.0.0:${ELASTIC_APM_PORT}"
 
 output:
   elasticsearch:

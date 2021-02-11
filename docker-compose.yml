@@ -8,6 +8,8 @@ services:
             args:
                 http_proxy: http://${TECH_USER}:${TECH_PWD}@rb-proxy-de.bosch.com:8080
                 https_proxy: https://${TECH_USER}:${TECH_PWD}@rb-proxy-de.bosch.com:8080
+        environment:
+            - ELASTIC_APM_SERVER_URL=http://apm_server:${ELASTIC_APM_PORT}
         env_file:
             - ./.replacewithenvfile
         # port mappings host_port:container_port
