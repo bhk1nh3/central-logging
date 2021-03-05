@@ -16,18 +16,16 @@ import requests
 from requests.auth import HTTPBasicAuth
 import elasticapm  # pylint: disable=F0401
 
+# own dependencies
+from plant_config import PLANT_CONFIGURATION_COLLECTION as PLANT_CONF
 
-os.environ["ELASTIC_APM_SERVICE_NAME"] = "solace_fetcher"
-USER = os.environ["TECH_USER"]
-PWD = os.environ["TECH_PWD"]
-HOST = os.environ["SOLACE_HOST"]
-PORT = os.environ["SOLACE_PORT"]
-# Iterating over all VPNs should be possible.
-# We did not implement this yet to avoid additional load on the server
-VPN = os.environ["SOLACE_QUEUE"]
+
+USER = os.environ["SOLACE_USER"]
+PWD = os.environ["SOLACE_PWD"]
 
 # keywords
 ARG_KW_OUTPUT = "output"
+ARG_KW_PLANT = "plant"
 
 # magic strings
 QUEUE_RATE_STR = (
@@ -48,7 +46,7 @@ TOPIC_DETAILS_STR = (
 )
 
 
-def get_server_status() -> Tuple[str, str]:
+def get_server_status(semp_base: str) -> Tuple[str, str]:
     """ Get server response and health status.
 
      Returns
@@ -59,7 +57,7 @@ def get_server_status() -> Tuple[str, str]:
         operational-status of SEMP server. Desired result is AD-Active
      """
     response = requests.get(
-        f"{HOST}:{PORT}/SEMP",
+        semp_base,
         auth=HTTPBasicAuth(USER, PWD),
         data="<rpc><show> <message-spool></message-spool></show></rpc>",
     )
@@ -71,31 +69,50 @@ def get_server_status() -> Tuple[str, str]:
     return severity_level, root.findall(".//operational-status")[0].text
 
 
-def get_solace_status() -> int:
-    """ Return status Solace server"""
+def get_solace_status(semp_base: str) -> int:
+    """ Return status Solace server
+
+    Parameters
+    ----------
+    semp_base
+        base first part of semp url
+
+    Returns
+    -------
+    response code as integer
+    """
+
     response = requests.get(
-        f"{HOST}:{PORT}/SEMP/v2/config/about/api", auth=HTTPBasicAuth(USER, PWD)
+        f"{semp_base}/v2/config/about/api", auth=HTTPBasicAuth(USER, PWD)
     )
     return int(response.json()["meta"]["responseCode"])
 
 
-def collect_queues() -> List[Dict]:
+def collect_queues(semp_base: str) -> List[Dict]:
     """ Collect meta information of all queues of a given message-vpn.
     Return a list of flat dicts.
+
+    Parameters
+    ----------
+    semp_base
+        base first part of semp url
 
     Returns
     -------
     queue_list
         list of flat dictionaries with meta information of all queues
     """
-    next_queue_uri = f"{HOST}:{PORT}/SEMP/v2/config/msgVpns/{VPN}/queues?count=1"
+    vpn = "default"
+    next_queue_uri = f"{semp_base}/v2/config/msgVpns/{vpn}/queues?count=1"
     queue_list = []
     while True:
         # fetch query
         response = requests.get(next_queue_uri, auth=HTTPBasicAuth(USER, PWD)).json()
         # skip entries without data or bridges
         if response["data"] and "BridgeQueue" not in response["data"][0]["queueName"]:
-            queue_dict = fetch_data(response["data"][0]["queueName"], "queue")
+            queue_dict = fetch_data(
+                response["data"][0]["queueName"], "queue", semp_base
+            )
             queue_dict["owner"] = response["data"][0]["owner"]
             queue_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
             queue_list.append(queue_dict)
@@ -106,7 +123,7 @@ def collect_queues() -> List[Dict]:
     return queue_list
 
 
-def fetch_data(name: str, endpoint_type: str) -> Dict:
+def fetch_data(name: str, endpoint_type: str, semp_base: str) -> Dict:
     """ Return a dict with all important information on the queue or topic, i.e. name,
     vpn, data rates and details
 
@@ -116,6 +133,8 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
         name of the queue or topic
     endpoint_type
         item is queue if true, topic otherwise
+    semp_base
+        base first part of semp url
 
     Returns
     -------
@@ -131,7 +150,7 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
     else:
         raise ValueError("Only queue or topic allowed for endpoint_type")
     rate_request = requests.get(
-        f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=rate_str,
+        semp_base, auth=HTTPBasicAuth(USER, PWD), data=rate_str,
     )
     rate_xml = ET.fromstring(rate_request.text)
     data_dict = {
@@ -143,7 +162,7 @@ def fetch_data(name: str, endpoint_type: str) -> Dict:
     for current_rate in rate_xml.findall(".//rates//qendpt-data-rates//"):
         data_dict[current_rate.tag] = float(current_rate.text)
     detail_request = requests.get(
-        f"{HOST}:{PORT}/SEMP", auth=HTTPBasicAuth(USER, PWD), data=details_str,
+        semp_base, auth=HTTPBasicAuth(USER, PWD), data=details_str,
     )
     detail_xml = ET.fromstring(detail_request.text)
     infos = detail_xml.findall(".//info//")
@@ -243,9 +262,14 @@ def infer_field_type(text: str) -> Union[int, float, str]:
             return text
 
 
-def collect_topics() -> List[Dict]:
+def collect_topics(semp_base: str) -> List[Dict]:
     """ Collect meta information of all topics of a given message-vpn.
     Return a list of flat dicts.
+
+    Parameters
+    ----------
+    semp_base
+        base first part of semp url
 
     Returns
     -------
@@ -253,15 +277,15 @@ def collect_topics() -> List[Dict]:
         list of flat dictionaries with meta information of all queues
     """
     vpn = "default"
-    next_topic_uri = (
-        f"{HOST}:{PORT}/SEMP/v2/config/msgVpns/{vpn}/topicEndpoints?count=1"
-    )
+    next_topic_uri = f"{semp_base}/v2/config/msgVpns/{vpn}/topicEndpoints?count=1"
     topic_list = []
     while True:
         # fetch query
         response = requests.get(next_topic_uri, auth=HTTPBasicAuth(USER, PWD)).json()
         if response["data"]:  # skip empty items
-            topic_dict = fetch_data(response["data"][0]["topicEndpointName"], "topic")
+            topic_dict = fetch_data(
+                response["data"][0]["topicEndpointName"], "topic", semp_base
+            )
             topic_dict["owner"] = response["data"][0]["owner"]
             topic_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
             topic_list.append(topic_dict)
@@ -272,17 +296,22 @@ def collect_topics() -> List[Dict]:
     return topic_list
 
 
-def run(output: str) -> str:
+def run(output: str, plant: str) -> str:
     """ Extracts information from solace via SEMP interface and returns it as json str
 
     Parameters
     ----------
     output
         defines what will be printed to stdout
+    plant
+        abbreviation of plant for specific configuration, e.g. sz or clj
     """
-    solace_metrics = {"solace_host": HOST}
+    semp_base = (
+        f"https://{PLANT_CONF[plant].solace_host}:{PLANT_CONF[plant].solace_port}/SEMP"
+    )
+    solace_metrics = {"solace_host": PLANT_CONF[plant].solace_host}
     if output == "status":
-        server_status = get_server_status()
+        server_status = get_server_status(semp_base)
         solace_metrics.update(
             {
                 "severity_level": server_status[0],
@@ -291,15 +320,17 @@ def run(output: str) -> str:
             }
         )
     elif output == "endpoints":
-        solace_metrics.update({"endpoints": collect_queues() + collect_topics()})
+        solace_metrics.update(
+            {"endpoints": collect_queues(semp_base) + collect_topics(semp_base)}
+        )
     elif output == "all":
-        server_status = get_server_status()
+        server_status = get_server_status(semp_base)
         solace_metrics.update(
             {
                 "severity_level": server_status[0],
                 "operational-status": server_status[1],
-                "solace_status": get_solace_status(),
-                "endpoints": collect_queues() + collect_topics(),
+                "solace_status": get_solace_status(semp_base),
+                "endpoints": collect_queues(semp_base) + collect_topics(semp_base),
             }
         )
     else:
@@ -317,14 +348,22 @@ def main():
     # set up argument parsing
     cli_parser = argparse.ArgumentParser()
     cli_parser.add_argument("--o", dest=ARG_KW_OUTPUT, required=True)
+    cli_parser.add_argument("--plant", dest=ARG_KW_PLANT, required=True)
     args = vars(cli_parser.parse_args())
     with setup_apm_agent():
-        run(args[ARG_KW_OUTPUT])
+        run(args[ARG_KW_OUTPUT], args[ARG_KW_PLANT])
 
 
 @contextmanager
-def setup_apm_agent() -> None:
-    """ Setup  apm agent named after script file"""
+def setup_apm_agent(plant: str) -> None:
+    """ Setup  apm agent named after script file
+
+    Parameters
+    ----------
+    plant
+        plant name, e.g. sz or si
+    """
+    os.environ["ELASTIC_APM_SERVICE_NAME"] = f"solace_plant_{plant}"
     client = elasticapm.Client()
     elasticapm.instrument()
     client.begin_transaction("main")
