@@ -280,30 +280,31 @@ def run(output: str) -> str:
     output
         defines what will be printed to stdout
     """
+    solace_metrics = {"solace_host": HOST}
     if output == "status":
         server_status = get_server_status()
-        print(
-            json.dumps(
-                {
-                    "severity_level": server_status[0],
-                    "operational-status": server_status[1],
-                    "solace_status": get_solace_status(),
-                }
-            )
+        solace_metrics.update(
+            {
+                "severity_level": server_status[0],
+                "operational-status": server_status[1],
+                "solace_status": get_solace_status(),
+            }
         )
     elif output == "endpoints":
-        print(json.dumps({"endpoints": collect_queues() + collect_topics()}))
+        solace_metrics.update({"endpoints": collect_queues() + collect_topics()})
     elif output == "all":
         server_status = get_server_status()
-        metadata = {
-            "severity_level": server_status[0],
-            "operational-status": server_status[1],
-            "solace_status": get_solace_status(),
-            "endpoints": collect_queues() + collect_topics(),
-        }
-        print(json.dumps(metadata))
+        solace_metrics.update(
+            {
+                "severity_level": server_status[0],
+                "operational-status": server_status[1],
+                "solace_status": get_solace_status(),
+                "endpoints": collect_queues() + collect_topics(),
+            }
+        )
     else:
         raise ValueError("Parameter 'output' must be either status, endpoints or all.")
+    print(json.dumps(solace_metrics))
 
 
 def main():
