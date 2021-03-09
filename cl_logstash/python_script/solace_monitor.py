@@ -350,7 +350,7 @@ def main():
     cli_parser.add_argument("--o", dest=ARG_KW_OUTPUT, required=True)
     cli_parser.add_argument("--plant", dest=ARG_KW_PLANT, required=True)
     args = vars(cli_parser.parse_args())
-    with setup_apm_agent():
+    with setup_apm_agent(args[ARG_KW_PLANT]):
         run(args[ARG_KW_OUTPUT], args[ARG_KW_PLANT])
 
 
