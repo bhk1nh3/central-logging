@@ -15,7 +15,8 @@ ENV LOGSTASH_DEBUG=false \
     SOLACE_MONITOR_SCHEDULE_INTERVAL=180\
     SOLACE_ENDPOINTS_INDEX="solace_endpoints" \
     SOLACE_HEALTH_INDEX="solace_health" \
-    VIRTUAL_ENV=/opt/venv
+    VIRTUAL_ENV=/opt/venv \
+    YARN_INDEX=yarnlogs
 
 # Setup curl
 USER root

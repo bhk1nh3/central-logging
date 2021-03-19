@@ -19,6 +19,7 @@ services:
         ports:
             - "9600:9600"
             - "5959:5959"
+            - "5043:5043"
             - "5044:5044"
         restart: unless-stopped
     apm_server:
