@@ -323,18 +323,8 @@ def run(output: str, plant: str) -> str:
         solace_metrics.update(
             {"endpoints": collect_queues(semp_base) + collect_topics(semp_base)}
         )
-    elif output == "all":
-        server_status = get_server_status(semp_base)
-        solace_metrics.update(
-            {
-                "severity_level": server_status[0],
-                "operational-status": server_status[1],
-                "solace_status": get_solace_status(semp_base),
-                "endpoints": collect_queues(semp_base) + collect_topics(semp_base),
-            }
-        )
     else:
-        raise ValueError("Parameter 'output' must be either status, endpoints or all.")
+        raise ValueError("Parameter 'output' must be either statusor  endpoints.")
     print(json.dumps(solace_metrics))
 
 
