@@ -1,28 +1,63 @@
 #!/bin/bash
 
 # The purpose of this script is to list all the yarn running applications and then,
-# loop through the list in order to store the logs of each of the applications into
-# a directory where Filebeat will then forward them to elasticsearch
+# loop through the list in order to store the logs of each of them into
+# a directory where Filebeat will then forward to logstash
+
+# Determine the directory containing this script
+if [[ -n $BASH_VERSION ]]; then
+    _SHELL="bash"
+else
+    echo "Only bash is supported (found $SHELL)"
+    return 1
+fi
+_SCRIPT_LOCATION="${BASH_SOURCE-$0}"
+ROOT_DIR=$(cd -P -- "$(dirname -- "$_SCRIPT_LOCATION")" && pwd -P)
+
+# Define global variables
+GLOBAL_SLEEP_TIME=10
+YARNLOGS_OUTPUT="${ROOT_DIR}/yarnlogs"
 
 
-# List the RUNNING applications:
+function check_is_running () {
+    # give absolute path here
+    pidfile="${ROOT_DIR}/my_pid_file"
+    if [ -f "$pidfile" ] && kill -0 `cat $pidfile` 2>/dev/null; then
+      echo still running
+      exit 1
+    fi
+    echo $$ > $pidfile
+}
 
-list_running=$(yarn application -list -appStates RUNNING | awk '{print $1}')
-path="/local/home/rbadmin_app2/yarnlogs"
-list_running_array=( $list_running )
 
-# echo ""
-# echo "The path for the output logs is: $path"
-# echo ""
-# echo "Currently running apps: $list_running"
-# echo ""
+function running_applications () {
+    list_running=$(yarn application -list -appStates RUNNING | awk '{print $1}')
+    list_running_array=( $list_running )
 
-# Loop through the list of RUNNING applications and get the logs of each of them
-# (Starting from third element in the array because the first two are titles)
+    echo ""
+    echo "The path for the output logs is: $YARNLOGS_OUTPUT"
+    echo ""
+    echo "Currently running apps: $list_running"
+    echo ""
 
-for app in "${list_running_array[@]:2}"
-do
+    # Loop through the list of RUNNING applications and get the logs of each of them
+    # (Starting from third element in the array because the first two are titles)
 
-        yarn logs -applicationId $app -out $path
+    for app in "${list_running_array[@]:2}"
+    do
+      yarn logs -applicationId $app -out "${YARNLOGS_OUTPUT}"
+    done
+    }
 
-done
+function main () {
+    check_is_running
+    while :
+    do
+      running_applications
+      echo "Press [CTRL+C] to stop.."
+      sleep $GLOBAL_SLEEP_TIME
+    done
+
+}
+
+main
