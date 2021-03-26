@@ -316,7 +316,7 @@ def run(output: str, plant: str) -> str:
             {
                 "severity_level": server_status[0],
                 "operational-status": server_status[1],
-                "solace_status": get_solace_status(),
+                "solace_status": get_solace_status(semp_base),
             }
         )
     elif output == "endpoints":
