@@ -11,15 +11,20 @@ from plant_config import PLANT_CONFIGURATION_COLLECTION
 
 class SolaceInterface:
     """ Abstracts Solace interaction """
+
     def __init__(self, plant: str) -> None:
         """ Initialize instance with plant configuration"""
-        with PLANT_CONFIGURATION_COLLECTION[plant] as plant_conf:
-            self._solace_port = plant_conf.solace_port
-            self._vpn = plant_conf.vpn
-            self._solace_host = plant_conf.solace_host
-        self._user = os.environ["SOLACE_USER"]
-        self._password = os.environ["SOLACE_PWD"]
-
-
-
-
+        plant_conf = PLANT_CONFIGURATION_COLLECTION[plant]
+        self._solace_port = plant_conf.solace_port
+        self._vpn = plant_conf.vpn
+        self._solace_host = plant_conf.solace_host
+        try:
+            self._user = os.environ["SOLACE_USER"]
+        except KeyError:
+            raise KeyError("Set Solace user in environment variable SOLACE_USER.")
+        try:
+            self._password = os.environ["SOLACE_PASSWORD"]
+        except KeyError:
+            raise KeyError(
+                "Set Solace password in environment variable SOLACE_PASSWORD"
+            )
