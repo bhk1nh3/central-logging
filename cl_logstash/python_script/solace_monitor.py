@@ -328,6 +328,14 @@ def run(output: str, plant: str) -> str:
     print(json.dumps(solace_metrics))
 
 
+def get_cli_arguments() -> dict:
+    """ Extract arguments passed to function during cli call"""
+    cli_parser = argparse.ArgumentParser()
+    cli_parser.add_argument("--o", dest=ARG_KW_OUTPUT, required=True)
+    cli_parser.add_argument("--plant", dest=ARG_KW_PLANT, required=True)
+    return vars(cli_parser.parse_args())
+
+
 def main():
     """ Main entrypoint for execution
     (Set up logging if necessary, parse CLI arguments)
@@ -335,13 +343,9 @@ def main():
     Required cli arguments:
     * Output as str, either status, endpoints or all
     """
-    # set up argument parsing
-    cli_parser = argparse.ArgumentParser()
-    cli_parser.add_argument("--o", dest=ARG_KW_OUTPUT, required=True)
-    cli_parser.add_argument("--plant", dest=ARG_KW_PLANT, required=True)
-    args = vars(cli_parser.parse_args())
-    with setup_apm_agent(args[ARG_KW_PLANT]):
-        run(args[ARG_KW_OUTPUT], args[ARG_KW_PLANT])
+    cli_arguments = get_cli_arguments()
+    with setup_apm_agent(cli_arguments[ARG_KW_PLANT]):
+        run(cli_arguments[ARG_KW_OUTPUT], cli_arguments[ARG_KW_PLANT])
 
 
 @contextmanager
