@@ -34,6 +34,19 @@ class SolaceInterface:
                 "Set Solace password in environment variable SOLACE_PASSWORD"
             )
 
+    def _get_base_url(self) -> str:
+        return f"https://{self._solace_host}:{self._solace_port}/SEMP"
+
+    @staticmethod
+    def get_endpoint_metrics() -> str:
+        """ Collect endpoint metrics and return as json """
+        return ""
+
+    @staticmethod
+    def get_server_metrics() -> str:
+        """ Collect server metrics and return as json """
+        return ""
+
 
 def get_cli_arguments() -> dict:
     """ Extract arguments passed to function during cli call"""
@@ -43,18 +56,16 @@ def get_cli_arguments() -> dict:
     return vars(cli_parser.parse_args())
 
 
-def collect_solace_metrics() ->None:
+def collect_solace_metrics() -> None:
     """ Collect solace metrics and print to stdout as json"""
     cli_arguments = get_cli_arguments()
     solace = SolaceInterface(cli_arguments["plant"])
-    if cli_arguments["metric"] == "server_status":
-        json.dumps()
-    elif cli_arguments["metric"] == "endpoint_metrics":
-        json.dumps()
+    if cli_arguments["metric"] == "server":
+        json.dumps(solace.get_server_metrics())
+    elif cli_arguments["metric"] == "endpoints":
+        json.dumps(solace.get_endpoint_metrics())
     else:
-        raise ValueError(
-            "Metrics argument must be either 'server_status' or 'endpoint_metrics'."
-        )
+        raise ValueError("Metrics argument must be either 'server' or 'endpoints'.")
 
 
 if __name__ == "__main__":
