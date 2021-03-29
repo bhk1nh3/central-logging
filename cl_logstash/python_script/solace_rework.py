@@ -3,6 +3,8 @@ the health and status of the solace server and queues
 """
 
 # standard python libraries
+import argparse
+import json
 import os
 
 # own dependencies
@@ -31,3 +33,29 @@ class SolaceInterface:
             raise KeyError(
                 "Set Solace password in environment variable SOLACE_PASSWORD"
             )
+
+
+def get_cli_arguments() -> dict:
+    """ Extract arguments passed to function during cli call"""
+    cli_parser = argparse.ArgumentParser()
+    cli_parser.add_argument("--metric", dest="metric", required=True)
+    cli_parser.add_argument("--plant", dest="plant", required=True)
+    return vars(cli_parser.parse_args())
+
+
+def collect_solace_metrics() ->None:
+    """ Collect solace metrics and print to stdout as json"""
+    cli_arguments = get_cli_arguments()
+    solace = SolaceInterface(cli_arguments["plant"])
+    if cli_arguments["metric"] == "server_status":
+        json.dumps()
+    elif cli_arguments["metric"] == "endpoint_metrics":
+        json.dumps()
+    else:
+        raise ValueError(
+            "Metrics argument must be either 'server_status' or 'endpoint_metrics'."
+        )
+
+
+if __name__ == "__main__":
+    collect_solace_metrics()
