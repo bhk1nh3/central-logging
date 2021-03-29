@@ -14,7 +14,10 @@ class SolaceInterface:
 
     def __init__(self, plant: str) -> None:
         """ Initialize instance with plant configuration"""
-        plant_conf = PLANT_CONFIGURATION_COLLECTION[plant]
+        try:
+            plant_conf = PLANT_CONFIGURATION_COLLECTION[plant]
+        except KeyError:
+            KeyError("No configuration available for plant %s", plant)
         self._solace_port = plant_conf.solace_port
         self._vpn = plant_conf.vpn
         self._solace_host = plant_conf.solace_host
