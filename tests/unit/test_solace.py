@@ -11,6 +11,11 @@ import solace_rework
 
 class TestSolaceInterface:
     @staticmethod
+    def test_invalid_plant():
+        with pytest.raises((KeyError, UnboundLocalError)):
+            solace_rework.SolaceInterface("InvalidPlant")
+
+    @staticmethod
     @pytest.mark.parametrize(
         "input_plant, expected_vpn, expected_host, expected_port",
         [
