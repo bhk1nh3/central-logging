@@ -112,10 +112,7 @@ class SolaceInterface:
     @staticmethod
     def _get_topics_from_batch(batch: dict) -> List[str]:
         if "data" in batch.keys():
-            return [
-                json.dumps(topic)
-                for topic in batch["data"]
-            ]
+            return [json.dumps(topic) for topic in batch["data"]]
 
     def _get_topics(self) -> None:
         self._topics = []
