@@ -5,6 +5,7 @@ the health and status of the solace server and queues
 # standard python libraries
 import argparse
 import json
+from typing import List
 import os
 from xml.etree import ElementTree
 
@@ -19,15 +20,12 @@ from plant_config import PLANT_CONFIGURATION_COLLECTION
 class SolaceInterface:
     """ Abstracts Solace interaction """
 
-    def __init__(self, plant: str) -> None:
-        """ Initialize instance with plant configuration"""
-        try:
-            plant_conf = PLANT_CONFIGURATION_COLLECTION[plant]
-        except KeyError:
-            KeyError("No configuration available for plant %s", plant)
-        self._solace_port = plant_conf.solace_port
-        self._vpn = plant_conf.vpn
-        self._solace_host = plant_conf.solace_host
+    def __init__(self, plant: str, items_per_page: int = 10) -> None:
+        self.__initialize_plant_configuration(plant)
+        self.__initialize_credentials()
+        self._items_per_page = items_per_page
+
+    def __initialize_credentials(self) -> None:
         try:
             self._user = os.environ["SOLACE_USER"]
         except KeyError:
@@ -38,6 +36,21 @@ class SolaceInterface:
             raise KeyError(
                 "Set Solace password in environment variable SOLACE_PASSWORD"
             )
+
+    def __initialize_plant_configuration(self, plant: str) -> None:
+        try:
+            plant_conf = PLANT_CONFIGURATION_COLLECTION[plant]
+        except KeyError:
+            KeyError("No configuration available for plant %s", plant)
+        self._solace_port = plant_conf.solace_port
+        self._vpn = plant_conf.vpn
+        self._solace_host = plant_conf.solace_host
+
+    def __initialize_next_page(self, endpoint_type: str) -> str:
+        return (
+            f"{self._get_base_url()}/v2/monitor/msgVpns/{self._vpn}/"
+            f"{endpoint_type}?count={self._items_per_page}"
+        )
 
     def _get_base_url(self) -> str:
         """ Return Solace base url """
@@ -64,9 +77,58 @@ class SolaceInterface:
             data="<rpc><show> <message-spool></message-spool></show></rpc>",
         )
 
+    def _get_endpoints_batch(self) -> json:
+        return requests.get(
+            self._next_page, auth=HTTPBasicAuth(self._user, self._password)
+        ).json()
+
     @staticmethod
-    def get_endpoint_metrics() -> str:
+    def _get_next_page(solace_response: requests.Request) -> str:
+        """Set next_page_url if available or to empty string otherwise"""
+        try:
+            next_page = solace_response["meta"]["paging"]["nextPageUri"]
+        except KeyError:
+            next_page = ""
+        return next_page
+
+    @staticmethod
+    def _get_queues_from_batch(batch: dict) -> List[str]:
+        if "data" in batch.keys():
+            return [
+                json.dumps(queue)
+                for queue in batch["data"]
+                if "BridgeQueue" not in queue["queueName"]
+            ]
+
+    def _get_queues(self) -> None:
+        self._queues = []
+        self._next_page = self.__initialize_next_page("queues")
+        while self._next_page:
+            queue_batch = self._get_endpoints_batch()
+            self._queues += self._get_queues_from_batch(queue_batch)
+            # ToDo: Investigate content of collection field
+            self._next_page = self._get_next_page(queue_batch)
+
+    @staticmethod
+    def _get_topics_from_batch(batch: dict) -> List[str]:
+        if "data" in batch.keys():
+            return [
+                json.dumps(topic)
+                for topic in batch["data"]
+            ]
+
+    def _get_topics(self) -> None:
+        self._topics = []
+        self._next_page = self.__initialize_next_page("topicEndpoints")
+        while self._next_page:
+            topics_batch = self._get_endpoints_batch()
+            self._topics += self._get_topics_from_batch(topics_batch)
+            self._next_page = self._get_next_page(topics_batch)
+
+    def get_endpoint_metrics(self) -> str:
         """ Collect endpoint metrics and return as json """
+        self._get_topics()
+        self._get_queues()
         return ""
 
     def get_server_metrics(self) -> dict:
