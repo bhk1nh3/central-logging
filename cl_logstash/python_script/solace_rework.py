@@ -56,18 +56,17 @@ class SolaceInterface:
         """ Return Solace base url """
         return f"https://{self._solace_host}:{self._solace_port}/SEMP"
 
-    @staticmethod
-    def _extract_status_metrics(solace_response: requests.Request) -> dict:
+    def _extract_status_metrics(self, solace_response: requests.Request) -> None:
         """ Extract metric information from Solace server response
         solace_status: http response code of request
         operational-status: Internal Redundancy State for dev system
         """
-        return {
-            "solace_status": solace_response.status_code,
-            "operational-status": ElementTree.fromstring(solace_response.content)
+        self._solace_status = solace_response.status_code
+        self._operational_status = (
+            ElementTree.fromstring(solace_response.content)
             .findall(".//operational-status")[0]
-            .text,
-        }
+            .text
+        )
 
     def _query_server_metrics(self) -> requests.Request:
         """ Run query agains SEMP server to return relevant server metrics """
@@ -92,10 +91,10 @@ class SolaceInterface:
         return next_page
 
     @staticmethod
-    def _get_queues_from_batch(batch: dict) -> List[str]:
+    def _get_queues_from_batch(batch: dict) -> List[dict]:
         if "data" in batch.keys():
             return [
-                json.dumps(queue)
+                queue
                 for queue in batch["data"]
                 if "BridgeQueue" not in queue["queueName"]
             ]
@@ -109,10 +108,16 @@ class SolaceInterface:
             # ToDo: Investigate content of collection field
             self._next_page = self._get_next_page(queue_batch)
 
+    def __unify_name_key_for_topics_and_queues(self) -> None:
+        for topic in self._topics:
+            topic["name"] = topic.pop("topicEndpointName")
+        for queue in self._queues:
+            queue["name"] = queue.pop("queueName")
+
     @staticmethod
-    def _get_topics_from_batch(batch: dict) -> List[str]:
+    def _get_topics_from_batch(batch: dict) -> List[dict]:
         if "data" in batch.keys():
-            return [json.dumps(topic) for topic in batch["data"]]
+            return [topic for topic in batch["data"]]
 
     def _get_topics(self) -> None:
         self._topics = []
@@ -126,12 +131,22 @@ class SolaceInterface:
         """ Collect endpoint metrics and return as json """
         self._get_topics()
         self._get_queues()
-        return ""
+        self.__unify_name_key_for_topics_and_queues()
+        return json.dumps(
+            {"solace_host": self._solace_host, "endpoints": self._topics + self._queues}
+        )
 
-    def get_server_metrics(self) -> dict:
+    def get_server_metrics(self) -> str:
         """ Collect server metrics and return as json """
         server_response = self._query_server_metrics()
-        return self._extract_status_metrics(server_response)
+        self._extract_status_metrics(server_response)
+        return json.dumps(
+            {
+                "solace_host": self._solace_host,
+                "solace_status": self._solace_status,
+                "operational-status": self._operational_status,
+            }
+        )
 
 
 def get_cli_arguments() -> dict:
@@ -147,9 +162,9 @@ def collect_solace_metrics() -> None:
     cli_arguments = get_cli_arguments()
     solace = SolaceInterface(cli_arguments["plant"])
     if cli_arguments["metric"] == "server":
-        json.dumps(solace.get_server_metrics())
+        print(solace.get_server_metrics())
     elif cli_arguments["metric"] == "endpoints":
-        json.dumps(solace.get_endpoint_metrics())
+        print(solace.get_endpoint_metrics())
     else:
         raise ValueError("Metrics argument must be either 'server' or 'endpoints'.")
 
