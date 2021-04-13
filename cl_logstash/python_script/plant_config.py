@@ -39,4 +39,5 @@ PLANT_CONFIGURATION_COLLECTION = {
     "si": PlantConfig("si0vm02909.de.bosch.com"),
     "sz": PlantConfig("sz0vm292.de.bosch.com"),
     "szh": PlantConfig("szhvm224.apac.bosch.com"),
+    "dummy": PlantConfig("dummyhost.bosch.com"),
 }
