@@ -16,7 +16,7 @@ ROOT_DIR=$(cd -P -- "$(dirname -- "$_SCRIPT_LOCATION")" && pwd -P)
 
 # Define global variables
 GLOBAL_SLEEP_TIME=10
-YARNLOGS_OUTPUT="${ROOT_DIR}/yarnlogs"
+YARNLOGS_OUTPUT="/net/si0vmc3822/fs0/filebeat/yarnlogs"
 
 
 function check_is_running () {
