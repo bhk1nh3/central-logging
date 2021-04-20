@@ -13,6 +13,6 @@
 - pipeline.id: adapter_stream
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_stream.conf"
   queue.type: persisted
-- pipeline.id: yarn_stream
+- pipeline.id: yarn_batch
   path.config: "${LOGSTASH_BASE}/pipeline/yarn_batch.conf"
   queue.type: persisted
