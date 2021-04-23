@@ -1,0 +1,14 @@
+version: "3.5"
+services:
+  filebeat:
+    container_name: filebeat
+    image: rb-dtr.de.bosch.com/bidos/filebeat:latest
+    volumes:
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro # Configuration file
+      - /net/si0vmc3822/fs0/filebeat/yarnlogs:/var/lib/yarnlogs:ro  # logdirectory
+      - ./filebeat/data:/usr/share/filebeat/data:rw  # Persistence data
+    user: root
+    command: ["--strict.perms=false"]
+    hostname: si0vmc3822
+    domainname: de.bosch.com
+    restart: on-failure

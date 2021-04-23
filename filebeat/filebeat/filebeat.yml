@@ -1,0 +1,7 @@
+filebeat.inputs:
+- type: log
+  enabled: true
+  paths:
+  - "/var/lib/yarnlogs/*/*"
+output.logstash:
+  hosts: ["10.139.95.174:5043"]
