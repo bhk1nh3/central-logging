@@ -34,19 +34,30 @@ function running_applications () {
     list_running=$(yarn application -list -appStates RUNNING | awk '{print $1}')
     list_running_array=( $list_running )
 
-    echo ""
-    echo "The path for the output logs is: $YARNLOGS_OUTPUT"
-    echo ""
-    echo "Currently running apps: $list_running"
-    echo ""
-
     # Loop through the list of RUNNING applications and get the logs of each of them
     # (Starting from third element in the array because the first two are titles)
 
     for app in "${list_running_array[@]:2}"
     do
       yarn logs -applicationId $app -out "${YARNLOGS_OUTPUT}"
+      echo "$app" >> running_applications.txt
     done
+    }
+
+function finished_applications () {
+    list_running=$(yarn application -list -appStates RUNNING | awk '{print $1}')
+    list_running_array=( $list_running )
+
+    while read previously_runnning_app; do
+
+      if [[ "${list_running_array[@]}" =~ "$previously_runnning_app" ]]
+        then echo "$previously_runnning_app present in the current running apps list"
+      else
+        echo "$previously_runnning_app not present in the current running apps list"
+        yarn logs -applicationId $previously_runnning_app -out "${YARNLOGS_OUTPUT}"
+      fi
+
+    done <previously_running_applications.txt
     }
 
 function main () {
@@ -54,6 +65,9 @@ function main () {
     while :
     do
       running_applications
+      finished_applications
+      rm -rf previously_running_applications.txt
+      mv running_applications.txt previously_running_applications.txt
       echo "Press [CTRL+C] to stop.."
       sleep $GLOBAL_SLEEP_TIME
     done
