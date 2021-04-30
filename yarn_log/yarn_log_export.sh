@@ -17,6 +17,7 @@ ROOT_DIR=$(cd -P -- "$(dirname -- "$_SCRIPT_LOCATION")" && pwd -P)
 # Define global variables
 GLOBAL_SLEEP_TIME=10
 YARNLOGS_OUTPUT="/net/si0vmc3822/fs0/filebeat/yarnlogs"
+FILE="/net/si0vmc3822/fs0/filebeat/bidos.aeanalytics.centrallogging/yarn_log/running_applications.txt"
 
 
 function check_is_running () {
@@ -66,8 +67,10 @@ function main () {
     do
       running_applications
       finished_applications
-      rm -rf previously_running_applications.txt
-      mv running_applications.txt previously_running_applications.txt
+      if test -f "$FILE"; then
+          rm -rf previously_running_applications.txt
+          mv running_applications.txt previously_running_applications.txt
+      fi
       echo "Press [CTRL+C] to stop.."
       sleep $GLOBAL_SLEEP_TIME
     done
