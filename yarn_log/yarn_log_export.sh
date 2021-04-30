@@ -31,7 +31,7 @@ function check_is_running () {
 
 
 function running_applications () {
-    list_running=$(yarn application -list -appStates RUNNING | awk '{print $1}')
+    list_running=$(yarn application -list -appStates RUNNING | awk -v val="proc" '$5 ~ val {print $1}')
     list_running_array=( $list_running )
 
     # Loop through the list of RUNNING applications and get the logs of each of them
@@ -45,7 +45,7 @@ function running_applications () {
     }
 
 function finished_applications () {
-    list_running=$(yarn application -list -appStates RUNNING | awk '{print $1}')
+    list_running=$(yarn application -list -appStates RUNNING | awk -v val="proc" '$5 ~ val {print $1}')
     list_running_array=( $list_running )
 
     while read previously_runnning_app; do
