@@ -17,7 +17,7 @@ ROOT_DIR=$(cd -P -- "$(dirname -- "$_SCRIPT_LOCATION")" && pwd -P)
 # Define global variables
 GLOBAL_SLEEP_TIME=10
 YARNLOGS_OUTPUT="/net/si0vmc3822/fs0/filebeat/yarnlogs"
-FILE="/net/si0vmc3822/fs0/filebeat/bidos.aeanalytics.centrallogging/yarn_log/running_applications.txt"
+FILE="$ROOT_DIR/running_applications.txt"
 
 
 function check_is_running () {
@@ -38,9 +38,9 @@ function running_applications () {
     # Loop through the list of RUNNING applications and get the logs of each of them
     # (Starting from third element in the array because the first two are titles)
 
-    for app in "${list_running_array[@]:2}"
+    for app in "${list_running_array[@]}"
     do
-      yarn logs -applicationId $app -out "${YARNLOGS_OUTPUT}"
+      yarn logs -applicationId $app -out "${YARNLOGS_OUTPUT}" || echo "Error when trying to fetch logs for $app"
       echo "$app" >> running_applications.txt
     done
     }
@@ -55,7 +55,7 @@ function finished_applications () {
         then echo "$previously_runnning_app present in the current running apps list"
       else
         echo "$previously_runnning_app not present in the current running apps list"
-        yarn logs -applicationId $previously_runnning_app -out "${YARNLOGS_OUTPUT}"
+        yarn logs -applicationId $previously_runnning_app -out "${YARNLOGS_OUTPUT}" || echo "Error when trying to fetch logs for $previously_runnning_app"
       fi
 
     done <previously_running_applications.txt
