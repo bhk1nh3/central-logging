@@ -4,374 +4,177 @@ the health and status of the solace server and queues
 
 # standard python libraries
 import argparse
-from itertools import groupby
-from contextlib import contextmanager
 import json
+from typing import List
 import os
-from typing import List, Dict, Tuple, Union
-import xml.etree.ElementTree as ET
+from xml.etree import ElementTree
 
 # official python libraries
 import requests
 from requests.auth import HTTPBasicAuth
-import elasticapm  # pylint: disable=F0401
 
 # own dependencies
-from plant_config import PLANT_CONFIGURATION_COLLECTION as PLANT_CONF
+from plant_config import PLANT_CONFIGURATION_COLLECTION
 
 
-USER = os.environ["SOLACE_USER"]
-PWD = os.environ["SOLACE_PWD"]
+class SolaceInterface:
+    """ Abstracts Solace interaction """
 
-# keywords
-ARG_KW_OUTPUT = "output"
-ARG_KW_PLANT = "plant"
+    def __init__(self, plant: str, items_per_page: int = 10) -> None:
+        self.__initialize_plant_configuration(plant)
+        self.__initialize_credentials()
+        self._items_per_page = items_per_page
 
-# magic strings
-QUEUE_RATE_STR = (
-    "<rpc semp-version='soltr/5_5'> <show> <queue> <name>{}"
-    "</name> <rates></rates> </queue> </show> </rpc>"
-)
-QUEUE_DETAILS_STR = (
-    "<rpc semp-version='soltr/5_5'> <show> <queue> <name>{}"
-    "</name> <detail></detail> </queue> </show> </rpc>"
-)
-TOPIC_RATE_STR = (
-    "<rpc semp-version='soltr/5_5'> <show> <topic-endpoint> <name>{}"
-    "</name> <rates></rates> </topic-endpoint> </show> </rpc>"
-)
-TOPIC_DETAILS_STR = (
-    "<rpc semp-version='soltr/5_5'> <show> <topic-endpoint> <name>{}"
-    "</name> <detail></detail> </topic-endpoint> </show> </rpc>"
-)
-
-
-def get_server_status(semp_base: str) -> Tuple[str, str]:
-    """ Get server response and health status.
-
-     Returns
-     -------
-     severity_level
-        syslog severity level
-
-        operational-status of SEMP server. Desired result is AD-Active
-     """
-    response = requests.get(
-        semp_base,
-        auth=HTTPBasicAuth(USER, PWD),
-        data="<rpc><show> <message-spool></message-spool></show></rpc>",
-    )
-    if response.status_code == 200:  # healthy connection returns status_code == 200
-        severity_level = "informational"
-    else:
-        severity_level = "warning"
-    root = ET.fromstring(response.content)
-    return severity_level, root.findall(".//operational-status")[0].text
-
-
-def get_solace_status(semp_base: str) -> int:
-    """ Return status Solace server
-
-    Parameters
-    ----------
-    semp_base
-        base first part of semp url
-
-    Returns
-    -------
-    response code as integer
-    """
-
-    response = requests.get(
-        f"{semp_base}/v2/config/about/api", auth=HTTPBasicAuth(USER, PWD)
-    )
-    return int(response.json()["meta"]["responseCode"])
-
-
-def collect_queues(semp_base: str) -> List[Dict]:
-    """ Collect meta information of all queues of a given message-vpn.
-    Return a list of flat dicts.
-
-    Parameters
-    ----------
-    semp_base
-        base first part of semp url
-
-    Returns
-    -------
-    queue_list
-        list of flat dictionaries with meta information of all queues
-    """
-    vpn = "default"
-    next_queue_uri = f"{semp_base}/v2/config/msgVpns/{vpn}/queues?count=1"
-    queue_list = []
-    while True:
-        # fetch query
-        response = requests.get(next_queue_uri, auth=HTTPBasicAuth(USER, PWD)).json()
-        # skip entries without data or bridges
-        if response["data"] and "BridgeQueue" not in response["data"][0]["queueName"]:
-            queue_dict = fetch_data(
-                response["data"][0]["queueName"], "queue", semp_base
-            )
-            queue_dict["owner"] = response["data"][0]["owner"]
-            queue_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
-            queue_list.append(queue_dict)
+    def __initialize_credentials(self) -> None:
         try:
-            next_queue_uri = response["meta"]["paging"]["nextPageUri"]
-        except KeyError:  # paging does not exist
-            break
-    return queue_list
+            self._user = os.environ["SOLACE_USER"]
+        except KeyError:
+            raise KeyError("Set Solace user in environment variable SOLACE_USER.")
+        try:
+            self._password = os.environ["SOLACE_PASSWORD"]
+        except KeyError:
+            raise KeyError(
+                "Set Solace password in environment variable SOLACE_PASSWORD"
+            )
 
+    def __initialize_plant_configuration(self, plant: str) -> None:
+        try:
+            plant_conf = PLANT_CONFIGURATION_COLLECTION[plant]
+        except KeyError:
+            KeyError("No configuration available for plant %s", plant)
+        self._solace_port = plant_conf.solace_port
+        self._vpn = plant_conf.vpn
+        self._solace_host = plant_conf.solace_host
 
-def fetch_data(name: str, endpoint_type: str, semp_base: str) -> Dict:
-    """ Return a dict with all important information on the queue or topic, i.e. name,
-    vpn, data rates and details
-
-    Parameters
-    ----------
-    name
-        name of the queue or topic
-    endpoint_type
-        item is queue if true, topic otherwise
-    semp_base
-        base first part of semp url
-
-    Returns
-    -------
-    data_dict
-        flat dictionary with all important meta informations on the query
-    """
-    if endpoint_type == "queue":
-        rate_str = QUEUE_RATE_STR.format(name)
-        details_str = QUEUE_DETAILS_STR.format(name)
-    elif endpoint_type == "topic":
-        rate_str = TOPIC_RATE_STR.format(name)
-        details_str = TOPIC_DETAILS_STR.format(name)
-    else:
-        raise ValueError("Only queue or topic allowed for endpoint_type")
-    rate_request = requests.get(
-        semp_base, auth=HTTPBasicAuth(USER, PWD), data=rate_str,
-    )
-    rate_xml = ET.fromstring(rate_request.text)
-    data_dict = {
-        "name": name,
-        "endpoint_type": endpoint_type,
-        "message-vpn": rate_xml.findtext(".//message-vpn"),
-    }
-    # maybe add total rates here
-    for current_rate in rate_xml.findall(".//rates//qendpt-data-rates//"):
-        data_dict[current_rate.tag] = float(current_rate.text)
-    detail_request = requests.get(
-        semp_base, auth=HTTPBasicAuth(USER, PWD), data=details_str,
-    )
-    detail_xml = ET.fromstring(detail_request.text)
-    infos = detail_xml.findall(".//info//")
-    for index, item in enumerate(infos):
-        if item.tag == "event" or item.tag == "clients":  # nested entries
-            nested_start_index = index + 2  # drop xml tags
-            break
-        data_dict[item.tag] = infer_field_type(item.text)
-    # split event and client entries
-    event_str, client_str = separate_clients_and_event(infos[nested_start_index:])
-    data_dict["events"] = event_str
-    data_dict["clients"] = client_str if client_str is not None else None
-    return data_dict
-
-
-def separate_clients_and_event(
-    entry_list: List[ET.Element],
-) -> Tuple[str, Union[str, None]]:
-    """ Receive a list of nested xml entries from a response return. Split into
-    event and client components and return corresponding json like string for both.
-
-    Paramters
-    ---------
-    entry_list
-        list of nested xml entries as returned by ET
-
-    Returns
-    -------
-    event_str
-        json like string of defined events
-    client_str
-        json like string of clients or None
-    """
-    lists = [
-        list(group)
-        for tag, group in groupby(entry_list, lambda x: x.tag == "clients")
-        if not tag
-    ]
-    event_str = split_element_list(lists[0], "event-thresholds")
-    if len(lists) == 2:
-        client_str = split_element_list(lists[1][1:], "client")
-        return event_str, client_str
-    return event_str, None
-
-
-def split_element_list(element_list: List[ET.Element], split_tag: str) -> str:
-    """ Split a list of defined elements (events / clients) parameters into separate
-    elements. These elements are then stored as a json-line string
-
-    Parameters
-    ----------
-    element_list
-        list of elements from xml parsing
-    split_tag
-        tag name which is used to split lists
-
-    Returns
-    -------
-        json-like string of defined elements
-    """
-    elements = [  # group list into events separated by event-thresholds tag
-        list(group)
-        for tag_match, group in groupby(element_list, lambda x: x.tag == split_tag)
-        if not tag_match
-    ]
-    element_as_str = []
-    for element in elements:  # create list of json-like event definitions
-        element_as_str.append(
-            "{%s}" % ", ".join([f"{item.tag}: {item.text}" for item in element])
+    def __initialize_next_page(self, endpoint_type: str) -> str:
+        return (
+            f"{self._get_base_url()}/v2/monitor/msgVpns/{self._vpn}/"
+            f"{endpoint_type}?count={self._items_per_page}"
         )
-    return "{%s}" % ",".join(element_as_str)
 
+    def _get_base_url(self) -> str:
+        """ Return Solace base url """
+        return f"https://{self._solace_host}:{self._solace_port}/SEMP"
 
-def infer_field_type(text: str) -> Union[int, float, str]:
-    """ Infer correct data type from string field, i.e.
-    '4' will return 4 as integer,
-    '4.5' will return 4.5 as float
-    'leeroy jenking' will return 'leeroy jenkins'
+    def _extract_status_metrics(self, solace_response: requests.Request) -> None:
+        """ Extract metric information from Solace server response
+        solace_status: http response code of request
+        operational-status: Internal Redundancy State for dev system
+        """
+        self._solace_status = solace_response.status_code
+        self._operational_status = (
+            ElementTree.fromstring(solace_response.content)
+            .findall(".//operational-status")[0]
+            .text
+        )
 
-    Parameter
-    ---------
-    text
-        the content of this field will be converted to numeric if possible
+    def _query_server_metrics(self) -> requests.Request:
+        """ Run query agains SEMP server to return relevant server metrics """
+        return requests.get(
+            self._get_base_url(),
+            auth=HTTPBasicAuth(self._user, self._password),
+            data="<rpc><show> <message-spool></message-spool></show></rpc>",
+        )
 
-    Returns
-    -------
-        converted field
-    """
-    try:
-        return int(text)
-    except TypeError:  # catch None
-        return None
-    except ValueError:
+    def _get_endpoints_batch(self) -> json:
+        return requests.get(
+            self._next_page, auth=HTTPBasicAuth(self._user, self._password)
+        ).json()
+
+    @staticmethod
+    def _get_next_page(solace_response: requests.Request) -> str:
+        """Set next_page_url if available or to empty string otherwise"""
         try:
-            return float(text)
-        except ValueError:
-            return text
+            next_page = solace_response["meta"]["paging"]["nextPageUri"]
+        except KeyError:
+            next_page = ""
+        return next_page
 
+    @staticmethod
+    def _get_queues_from_batch(batch: dict) -> List[dict]:
+        if "data" in batch.keys():
+            return [
+                queue
+                for queue in batch["data"]
+                if "BridgeQueue" not in queue["queueName"]
+            ]
 
-def collect_topics(semp_base: str) -> List[Dict]:
-    """ Collect meta information of all topics of a given message-vpn.
-    Return a list of flat dicts.
+    def _get_queues(self) -> None:
+        self._queues = []
+        self._next_page = self.__initialize_next_page("queues")
+        while self._next_page:
+            queue_batch = self._get_endpoints_batch()
+            self._queues += self._get_queues_from_batch(queue_batch)
+            # ToDo: Investigate content of collection field
+            self._next_page = self._get_next_page(queue_batch)
 
-    Parameters
-    ----------
-    semp_base
-        base first part of semp url
+    def __unify_name_key_for_topics_and_queues(self) -> None:
+        for topic in self._topics:
+            topic["name"] = topic.pop("topicEndpointName")
+        for queue in self._queues:
+            queue["name"] = queue.pop("queueName")
 
-    Returns
-    -------
-    queue_list
-        list of flat dictionaries with meta information of all queues
-    """
-    vpn = "default"
-    next_topic_uri = f"{semp_base}/v2/config/msgVpns/{vpn}/topicEndpoints?count=1"
-    topic_list = []
-    while True:
-        # fetch query
-        response = requests.get(next_topic_uri, auth=HTTPBasicAuth(USER, PWD)).json()
-        if response["data"]:  # skip empty items
-            topic_dict = fetch_data(
-                response["data"][0]["topicEndpointName"], "topic", semp_base
-            )
-            topic_dict["owner"] = response["data"][0]["owner"]
-            topic_dict["respect_ttl_enabled"] = response["data"][0]["respectTtlEnabled"]
-            topic_list.append(topic_dict)
-        try:
-            next_topic_uri = response["meta"]["paging"]["nextPageUri"]
-        except KeyError:  # paging does not exist
-            break
-    return topic_list
+    def __add_endpoint_type(self) -> None:
+        for topic in self._topics:
+            topic["endpoint_type"] = "topic"
+        for queue in self._queues:
+            queue["endpoint_type"] = "queue"
 
+    @staticmethod
+    def _get_topics_from_batch(batch: dict) -> List[dict]:
+        if "data" in batch.keys():
+            return [topic for topic in batch["data"]]
 
-def run(output: str, plant: str) -> str:
-    """ Extracts information from solace via SEMP interface and returns it as json str
+    def _get_topics(self) -> None:
+        self._topics = []
+        self._next_page = self.__initialize_next_page("topicEndpoints")
+        while self._next_page:
+            topics_batch = self._get_endpoints_batch()
+            self._topics += self._get_topics_from_batch(topics_batch)
+            self._next_page = self._get_next_page(topics_batch)
 
-    Parameters
-    ----------
-    output
-        defines what will be printed to stdout
-    plant
-        abbreviation of plant for specific configuration, e.g. sz or clj
-    """
-    semp_base = (
-        f"https://{PLANT_CONF[plant].solace_host}:{PLANT_CONF[plant].solace_port}/SEMP"
-    )
-    solace_metrics = {"solace_host": PLANT_CONF[plant].solace_host}
-    if output == "status":
-        server_status = get_server_status(semp_base)
-        solace_metrics.update(
+    def get_endpoint_metrics(self) -> str:
+        """ Collect endpoint metrics and return as json """
+        self._get_topics()
+        self._get_queues()
+        self.__unify_name_key_for_topics_and_queues()
+        self.__add_endpoint_type()
+        return json.dumps(
+            {"solace_host": self._solace_host, "endpoints": self._topics + self._queues}
+        )
+
+    def get_server_metrics(self) -> str:
+        """ Collect server metrics and return as json """
+        server_response = self._query_server_metrics()
+        self._extract_status_metrics(server_response)
+        return json.dumps(
             {
-                "severity_level": server_status[0],
-                "operational-status": server_status[1],
-                "solace_status": get_solace_status(semp_base),
+                "solace_host": self._solace_host,
+                "solace_status": self._solace_status,
+                "operational-status": self._operational_status,
             }
         )
-    elif output == "endpoints":
-        solace_metrics.update(
-            {"endpoints": collect_queues(semp_base) + collect_topics(semp_base)}
-        )
-    elif output == "all":
-        server_status = get_server_status(semp_base)
-        solace_metrics.update(
-            {
-                "severity_level": server_status[0],
-                "operational-status": server_status[1],
-                "solace_status": get_solace_status(semp_base),
-                "endpoints": collect_queues(semp_base) + collect_topics(semp_base),
-            }
-        )
-    else:
-        raise ValueError("Parameter 'output' must be either status, endpoints or all.")
-    print(json.dumps(solace_metrics))
 
 
-def main():
-    """ Main entrypoint for execution
-    (Set up logging if necessary, parse CLI arguments)
-
-    Required cli arguments:
-    * Output as str, either status, endpoints or all
-    """
-    # set up argument parsing
+def get_cli_arguments() -> dict:
+    """ Extract arguments passed to function during cli call"""
     cli_parser = argparse.ArgumentParser()
-    cli_parser.add_argument("--o", dest=ARG_KW_OUTPUT, required=True)
-    cli_parser.add_argument("--plant", dest=ARG_KW_PLANT, required=True)
-    args = vars(cli_parser.parse_args())
-    with setup_apm_agent(args[ARG_KW_PLANT]):
-        run(args[ARG_KW_OUTPUT], args[ARG_KW_PLANT])
+    cli_parser.add_argument("--metric", dest="metric", required=True)
+    cli_parser.add_argument("--plant", dest="plant", required=True)
+    return vars(cli_parser.parse_args())
 
 
-@contextmanager
-def setup_apm_agent(plant: str) -> None:
-    """ Setup  apm agent named after script file
-
-    Parameters
-    ----------
-    plant
-        plant name, e.g. sz or si
-    """
-    os.environ["ELASTIC_APM_SERVICE_NAME"] = f"solace_plant_{plant}"
-    client = elasticapm.Client()
-    elasticapm.instrument()
-    client.begin_transaction("main")
-    try:
-        yield
-    finally:
-        client.end_transaction("main")
+def collect_solace_metrics() -> None:
+    """ Collect solace metrics and print to stdout as json"""
+    cli_arguments = get_cli_arguments()
+    solace = SolaceInterface(cli_arguments["plant"])
+    if cli_arguments["metric"] == "server":
+        print(solace.get_server_metrics())
+    elif cli_arguments["metric"] == "endpoints":
+        print(solace.get_endpoint_metrics())
+    else:
+        raise ValueError("Metrics argument must be either 'server' or 'endpoints'.")
 
 
 if __name__ == "__main__":
-    main()
+    collect_solace_metrics()
