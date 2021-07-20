@@ -16,7 +16,7 @@ ROOT_DIR=$(cd -P -- "$(dirname -- "$_SCRIPT_LOCATION")" && pwd -P)
 
 # Define global variables
 GLOBAL_SLEEP_TIME=10
-YARNLOGS_OUTPUT="/net/si0vmc3822/fs0/filebeat/yarnlogs"
+YARNLOGS_OUTPUT="/net/si0vmc3823/fs0/yarnlogs_exporter/yarnlogs"
 FILE="$ROOT_DIR/running_applications.txt"
 
 # monitoring_apps contains all the application names given the monitor_app_name.txt
