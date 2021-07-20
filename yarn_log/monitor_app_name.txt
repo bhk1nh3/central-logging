@@ -1,0 +1,2 @@
+vasapi.SZP.proc.main.szpmesrep.application
+mes-szpmesrep_quality-batch-processor

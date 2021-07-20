@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# The purpose of this script is to list all the yarn running applications and then,
+# The purpose of this script is to list all the yarn running applications based on application name and then,
 # loop through the list in order to store the logs of each of them into
 # a directory where Filebeat will then forward to logstash
 
@@ -19,6 +19,19 @@ GLOBAL_SLEEP_TIME=10
 YARNLOGS_OUTPUT="/net/si0vmc3822/fs0/filebeat/yarnlogs"
 FILE="$ROOT_DIR/running_applications.txt"
 
+# monitoring_apps contains all the application names given the monitor_app_name.txt
+SMT="proc.main.smt.application"
+monitoring_apps="${SMT}"
+
+IFS=$'\n' read -d '' -r -a monitor_app_list < monitor_app_name.txt
+
+for i in "${monitor_app_list[@]}"
+do
+monitoring_apps+="\|${i}"
+done
+
+echo $monitoring_apps
+
 
 function check_is_running () {
     # give absolute path here
@@ -32,7 +45,7 @@ function check_is_running () {
 
 
 function running_applications () {
-    list_running=$(yarn application -list -appStates RUNNING | awk -v val="proc" '$5 ~ val {print $1}')
+    list_running=$(yarn application -list -appStates RUNNING | grep ${monitoring_apps} | awk '{print $1}')
     list_running_array=( $list_running )
 
     # Loop through the list of RUNNING applications and get the logs of each of them
@@ -46,7 +59,7 @@ function running_applications () {
     }
 
 function finished_applications () {
-    list_running=$(yarn application -list -appStates RUNNING | awk -v val="proc" '$5 ~ val {print $1}')
+    list_running=$(yarn application -list -appStates RUNNING | grep ${monitoring_apps} | awk '{print $1}')
     list_running_array=( $list_running )
 
     while read previously_runnning_app; do
