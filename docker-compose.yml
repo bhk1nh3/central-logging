@@ -6,8 +6,8 @@ services:
             # This image cannot be build is the password contains special characters
             # While ascii encoding works for most use cases it cannot be interpreted correctly by the ruby component of
             args:
-                http_proxy: http://${TECH_USER}:${TECH_PWD}@rb-proxy-de.bosch.com:8080
-                https_proxy: https://${TECH_USER}:${TECH_PWD}@rb-proxy-de.bosch.com:8080
+                http_proxy: http://${TECH_USER}:${TECH_PWD}@rb-proxy-unix-de01.bosch.com:8080
+                https_proxy: https://${TECH_USER}:${TECH_PWD}@rb-proxy-unix-de01.bosch.com:8080
         environment:
             - ELASTIC_APM_SERVER_URL=http://apm_server:${ELASTIC_APM_PORT}
         env_file:
