@@ -8,13 +8,13 @@ class PlantConfig:
     Default parameters are already set.
     """
 
-    def __init__(self, solace_host: str):
+    def __init__(self, solace_host: list):
         """ Initialize PlantConfig instance
 
         Params:
         -------
         solace_host
-            solace server name, e.g. an0vm020.de.bosch.com
+            solace server name, e.g. ["an0vm020.de.bosch.com"] or ["cljvm00356.emea.bosch.com","cljvm00357.emea.bosch.com"]
 
         Returns
         -------
@@ -27,17 +27,14 @@ class PlantConfig:
 
 
 PLANT_CONFIGURATION_COLLECTION = {
-    "an": PlantConfig("an0vm020.de.bosch.com"),
-    "brg": PlantConfig("brgvm00127.emea.bosch.com"),
-    "clj": PlantConfig("cljvm292.emea.bosch.com"),
-    "htv": PlantConfig("htvvm612.emea.bosch.com"),
-    "ju": PlantConfig("ju-038l.us.bosch.com"),
-    "md": PlantConfig("md0vm126.emea.bosch.com"),
-    "mo": PlantConfig("mo0vm010.emea.bosch.com"),
-    "nh": PlantConfig("nh3vm109.apac.bosch.com"),
-    "rt": PlantConfig("rt0vm1099.de.bosch.com"),
-    "si": PlantConfig("si0vm02909.de.bosch.com"),
-    "sz": PlantConfig("sz0vm292.de.bosch.com"),
-    "szh": PlantConfig("szhvm224.apac.bosch.com"),
-    "dummy": PlantConfig("dummyhost.bosch.com"),
+    "an": PlantConfig(["an0vm020.de.bosch.com"]),
+    "rt": PlantConfig(["rt0vm1099.de.bosch.com"]),
+    "md": PlantConfig(["md0vm126.emea.bosch.com"]),
+    "szh": PlantConfig(["szhvm224.apac.bosch.com"]),
+    "nh": PlantConfig(["nh3vm109.apac.bosch.com"]),
+    "sz": PlantConfig(["sz0vm292.de.bosch.com"]),
+    "clj": PlantConfig(["cljvm00356.emea.bosch.com","cljvm00357.emea.bosch.com"]),
+    "ju": PlantConfig(["ju2vm00257.us.bosch.com","ju2vm00258.us.bosch.com"]),
+    "htv": PlantConfig(["htvvm00724.emea.bosch.com","htvvm00725.emea.bosch.com"]),
+    "dummy": PlantConfig(["dummyhost.bosch.com"])
 }
