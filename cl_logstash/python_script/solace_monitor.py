@@ -16,26 +16,36 @@ from requests.auth import HTTPBasicAuth
 # own dependencies
 from plant_config import PLANT_CONFIGURATION_COLLECTION
 
+# Getting Solace Key
+import base64
+from solace_util import SolacePass
+
+
 
 class SolaceInterface:
     """ Abstracts Solace interaction """
 
-    def __init__(self, plant: str, items_per_page: int = 10) -> None:
+    def __init__(self, plant: str, items_per_page: int = 1) -> None:
+        self.__initialize_credentials(plant)
         self.__initialize_plant_configuration(plant)
-        self.__initialize_credentials()
         self._items_per_page = items_per_page
 
-    def __initialize_credentials(self) -> None:
-        try:
-            self._user = os.environ["SOLACE_USER"]
-        except KeyError:
-            raise KeyError("Set Solace user in environment variable SOLACE_USER.")
-        try:
-            self._password = os.environ["SOLACE_PASSWORD"]
-        except KeyError:
-            raise KeyError(
-                "Set Solace password in environment variable SOLACE_PASSWORD"
-            )
+    def __initialize_credentials(self, plant: str) -> None:
+        solacePass = SolacePass()
+        self._user = base64.b64decode(solacePass.user).decode('utf-8')
+        self._password = base64.b64decode(solacePass.get_pwd(plant)).decode('utf-8')
+
+    def __active_solace_host(self, hostList: list) -> str:
+        active_solace_host = hostList[0]
+        if len(hostList) == 2:
+            health_check_url = f"http://{active_solace_host}:5550/health-check/direct-active"
+            active_response = requests.get(health_check_url, auth=HTTPBasicAuth(self._user, self._password))
+            active_response_code = active_response.status_code
+            if active_response_code != 200:
+                active_solace_host = hostList[1]
+            return active_solace_host
+        elif len(hostList) == 1:
+            return active_solace_host
 
     def __initialize_plant_configuration(self, plant: str) -> None:
         try:
@@ -44,7 +54,7 @@ class SolaceInterface:
             KeyError("No configuration available for plant %s", plant)
         self._solace_port = plant_conf.solace_port
         self._vpn = plant_conf.vpn
-        self._solace_host = plant_conf.solace_host
+        self._solace_host = self.__active_solace_host(plant_conf.solace_host)
 
     def __initialize_next_page(self, endpoint_type: str) -> str:
         return (
@@ -70,16 +80,24 @@ class SolaceInterface:
 
     def _query_server_metrics(self) -> requests.Request:
         """ Run query agains SEMP server to return relevant server metrics """
-        return requests.get(
-            self._get_base_url(),
-            auth=HTTPBasicAuth(self._user, self._password),
-            data="<rpc><show> <message-spool></message-spool></show></rpc>",
-        )
+        try:
+            response = requests.get(self._get_base_url(), auth=HTTPBasicAuth(self._user, self._password), data="<rpc><show> <message-spool></message-spool></show></rpc>")
+            response.raise_for_status()
+        except requests.exceptions.HTTPError as err:
+            raise SystemExit(err)
+        except requests.exceptions.RequestException as err2:
+            raise SystemExit(err2)
+        return response
 
     def _get_endpoints_batch(self) -> json:
-        return requests.get(
-            self._next_page, auth=HTTPBasicAuth(self._user, self._password)
-        ).json()
+        try:
+            response = requests.get(self._next_page, auth=HTTPBasicAuth(self._user, self._password))
+            response.raise_for_status()
+        except requests.exceptions.HTTPError as err:
+            raise SystemExit(err)
+        except requests.exceptions.RequestException as err2:
+            raise SystemExit(err2)
+        return response.json()
 
     @staticmethod
     def _get_next_page(solace_response: requests.Request) -> str:

@@ -4,8 +4,8 @@
 - pipeline.id: cloudera_manager
   path.config: "${LOGSTASH_BASE}/pipeline/cloudera_manager.conf"
   queue.type: persisted
-- pipeline.id: solace_si
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_si.conf"
+- pipeline.id: solace_nh
+  path.config: "${LOGSTASH_BASE}/pipeline/solace_nh.conf"
   queue.type: persisted
 - pipeline.id: solace_sz
   path.config: "${LOGSTASH_BASE}/pipeline/solace_sz.conf"
