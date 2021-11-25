@@ -25,7 +25,7 @@ from solace_util import SolacePass
 class SolaceInterface:
     """ Abstracts Solace interaction """
 
-    def __init__(self, plant: str, items_per_page: int = 1) -> None:
+    def __init__(self, plant: str, items_per_page: int = 10) -> None:
         self.__initialize_credentials(plant)
         self.__initialize_plant_configuration(plant)
         self._items_per_page = items_per_page

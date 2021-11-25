@@ -1,10 +1,12 @@
-techUser = "dummyuser"
+techUser = "dummyUser"
 
 pwd = {
-  "clj": "cljdummy",
-  "htv": "htvdummy",
-  "nh": "nhdummy",
-  "sz": "szdummy",
-  "an": "andummy",
-  "dummy": "dummypassword"
+  "clj": "cljDummy",
+  "htv": "htvDummy",
+  "nh": "nhDummy",
+  "md": "mdDummy",
+  "ju": "juDummy",
+  "an": "anDummy",
+  "sz": "szDummy",
+  "dummy": "dummyPassword"
 }

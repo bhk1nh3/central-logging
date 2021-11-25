@@ -1,4 +1,4 @@
-FROM rb-dtr.de.bosch.com/jef7rt/apm-server:7.9.3
+FROM rb-dtr.de.bosch.com/centralized_logging/apm-server:7.9.3
 ENV APM_SERVER_BASE=/usr/share/apm-server \
     ELASTIC_APM_VERIFY_SERVER_CERT=/usr/share/apm-server/certificates/BOSCH-CA-DE_pem.cer
 
