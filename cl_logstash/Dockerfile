@@ -1,4 +1,4 @@
-FROM rb-dtr.de.bosch.com/bidos/logstash:7.4.2
+FROM rb-dtr.de.bosch.com/centralized_logging/logstash:7.4.2
 
 ENV LOGSTASH_DEBUG=false \
     LOGSTASH_BASE=/usr/share/logstash \
