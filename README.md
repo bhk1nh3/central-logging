@@ -57,6 +57,7 @@ to get in contact with you or provide feedback.
 ### Maintainers <a name="maintainers"></a>
 
 * Florian Jetter (AE/PJ-SW43)
+* Rahul Dey (AE/MSD-IN)
 * Hannes Wolf (AE/PJ-SW43)
 
 ### Contributors <a name="contributors"></a>
