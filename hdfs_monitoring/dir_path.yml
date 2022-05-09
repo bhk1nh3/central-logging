@@ -1,0 +1,73 @@
+logstash:
+  host: si0vmc3822.de.bosch.com
+  port: 5043
+
+credentials:
+  user: dummyuser
+  password: dummypassword
+
+mes:
+  hosts:
+      - host: md0vm66.emea.bosch.com
+        ip:  10.100.161.26
+        cluster: MdP
+
+  databases:
+      - mdmpt04a_pps3qual
+      - mdmpt02a_pas6qual
+      - mdmpt01a_uss5qual
+      - mduss6_qual
+
+  path:
+      - /mes/parsing-backup/source-data-json
+      - /mes/parsing/mes-locations
+      - /mes/parsing/mes-results
+      - /mes/parsing-backup/mes-locations
+      - /mes/parsing-backup/mes-results
+      - /mes/parsing-backup/mes-setups
+      - /mes/parsing-backup/mes-parts
+      - /mes/parsing-backup/mes-components
+      - /mes/parsing-backup/mes-errors
+      - /mes/parsing-backup/mes-locations
+      - /mes/parsing-backup/mes-setup-uniqueparts
+      - /mes/parsing-backup/mes-batch
+
+smt:
+  hosts:
+      - host: si0vm1863.de.bosch.com
+        ip:  10.58.196.53
+        cluster: Si01
+      - host: sz0vm143.de.bosch.com
+        ip:  10.27.35.33
+        cluster: SzP
+      - host: htvvm285.emea.bosch.com
+        ip:  10.75.3.31
+        cluster: HtvP
+      - host: szhvm094.apac.bosch.com
+        ip:  10.54.9.26
+        cluster: SzhP
+      - host: an0vm004.de.bosch.com
+        ip:  10.17.115.23
+        cluster: AnP
+      - host: cljvm089.emea.bosch.com
+        ip:  10.74.71.26
+        cluster: CljP
+      - host: ju2avm004.us.bosch.com
+        ip:  10.226.53.25
+        cluster: JuP
+      - host: nh3vm078.apac.bosch.com
+        ip:  10.166.33.26
+        cluster: NhP
+
+  databases:
+      - smt
+  path:
+      - /main/core/lmp_markings
+      - /main/core/rfl_solderings
+      - /main/core/sji_tests
+      - /main/core/smd_traces
+      - /main/core/spi_tests
+      - /main/core/smd_programs
+      - /main/core/spp_prints
+
+
