@@ -1,3 +1,9 @@
+- pipeline.id: webscada_stream
+  path.config: "${LOGSTASH_BASE}/pipeline/webscada_stream.conf"
+  queue.type: persisted
+- pipeline.id: hdfs_monitor
+  path.config: "${LOGSTASH_BASE}/pipeline/hdfs_monitor.conf"
+  queue.type: persisted
 - pipeline.id: vasapi_stream
   path.config: "${LOGSTASH_BASE}/pipeline/vasapi_stream.conf"
   queue.type: persisted

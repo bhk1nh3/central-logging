@@ -11,21 +11,17 @@ services:
         environment:
             - ELASTIC_APM_SERVER_URL=http://apm_server:${ELASTIC_APM_PORT}
         env_file:
-            - ./.replacewithenvfile
+            - ./.env.prod
         # port mappings host_port:container_port
         # 9600: logstash web api calls
         # 5959: open for vasapi stream (tcp)
         # 5044: open for beats input
+        # 5043: open for webscada log stream 
+        # 5041: open for hdfs monitoring
         ports:
             - "9600:9600"
             - "5959:5959"
             - "5044:5044"
-        restart: unless-stopped
-    apm_server:
-        build:
-            context: apm_server/
-        env_file:
-            - ./.replacewithenvfile
-        ports:
-          - "8200:8200"
+            - "5043:5043"
+            - "5041:5041"           
         restart: unless-stopped
