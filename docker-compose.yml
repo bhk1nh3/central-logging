@@ -16,7 +16,7 @@ services:
         # 9600: logstash web api calls
         # 5959: open for vasapi stream (tcp)
         # 5044: open for beats input
-        # 5043: open for webscada log stream 
+        # 5043: open for webscada log monitoring 
         # 5041: open for hdfs monitoring
         ports:
             - "9600:9600"
