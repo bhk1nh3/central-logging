@@ -8,6 +8,11 @@ ENV LOGSTASH_DEBUG=false \
     ADAPTER_STARTUP_INDEX="adapter_startup" \
     ADAPTER_STARTUP_SOURCE_INDEX="adapter_startup_source" \
     ADAPTER_AIMODELSERVER_INDEX="adapter_stream_ai_scoring" \
+    # WEBSCADA STREAM CONFIGURATION
+    WEBSCADA_STREAM_INDEX="webscada_stream" \
+	#HDFS MONITORING CONFIGURATION
+	HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
+    HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
     # CLOUDERA MANAGER CONFIGURATION
@@ -45,3 +50,4 @@ COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
 ENV REQUESTS_CA_BUNDLE=$LOGSTASH_BASE/certificates/BOSCH-CA-DE_pem.cer
 # Run logstash
 CMD logstash
+
