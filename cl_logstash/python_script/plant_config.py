@@ -27,6 +27,7 @@ class PlantConfig:
 
 
 PLANT_CONFIGURATION_COLLECTION = {
+    "si": PlantConfig(["si0vm02909.de.bosch.com", "si0vm03481.de.bosch.com"]),
     "an": PlantConfig(["an0vm00030.de.bosch.com", "an0vm00031.de.bosch.com"]),
     "an_old": PlantConfig(["an0vm020.de.bosch.com"]),
     "nh": PlantConfig(["nh0vm00086.apac.bosch.com", "nh0vm00087.apac.bosch.com"]),
@@ -42,6 +43,12 @@ PLANT_CONFIGURATION_COLLECTION = {
     "rt_old": PlantConfig(["rt0vm1099.de.bosch.com"]),
     "sz": PlantConfig(["sz0vm00334.de.bosch.com", "sz0vm00335.de.bosch.com"]),
     "sz_old": PlantConfig(["sz0vm292.de.bosch.com"]),
-    "szh": PlantConfig(["szhvm224.apac.bosch.com"]),
+    "szh": PlantConfig(["szhvm00387.apac.bosch.com", "szhvm00388.apac.bosch.com"]),
+    "szh_old": PlantConfig(["szhvm224.apac.bosch.com"]),
+    "pg": PlantConfig(["pg0vm00018.apac.bosch.com", "pg0vm00063.apac.bosch.com"]),
+    "brg": PlantConfig(["brgvm00127.emea.bosch.com", "brgvm00163.emea.bosch.com"]),
+    "mop": PlantConfig(["mo0vm00026.emea.bosch.com", "mo0vm00027.emea.bosch.com"]),
+    "mop_old": PlantConfig(["mo0vm010.emea.bosch.com"]),
+    "wuj": PlantConfig(["wujvm00065.apac.bosch.com", "wujvm00066.apac.bosch.com"]),
     "dummy": PlantConfig(["dummyhost.bosch.com"])
 }
