@@ -16,6 +16,12 @@ pwd = {
   "rt_old": "rtOldDummy",
   "sz": "szDummy",
   "sz_old": "szOldDummy",
-  "szh": "#0#+zM6X%S=c",
+  "szh": "szhDummy",
+  "szh_old": "szOldDummy",
+  "pg": "pgDummy",
+  "brg": "brgDummy",
+  "mop": "mopDummy",
+  "mop_old": "mopOldDummy",
+  "wuj": "wujoldDummy",
   "dummy": "dummyPassword"
 }

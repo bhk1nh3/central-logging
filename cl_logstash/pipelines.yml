@@ -1,4 +1,4 @@
-- pipeline.id: webscada_stream 
+- pipeline.id: webscada_stream
   path.config: "${LOGSTASH_BASE}/pipeline/webscada_stream.conf"
   queue.type: persisted
 - pipeline.id: hdfs_monitor
@@ -51,6 +51,27 @@
   queue.type: persisted
 - pipeline.id: solace_szh
   path.config: "${LOGSTASH_BASE}/pipeline/solace_szh.conf"
+  queue.type: persisted
+- pipeline.id: solace_szh_old
+  path.config: "${LOGSTASH_BASE}/pipeline/solace_szh_old.conf"
+  queue.type: persisted
+- pipeline.id: solace_brg
+  path.config: "${LOGSTASH_BASE}/pipeline/solace_brg.conf"
+  queue.type: persisted
+- pipeline.id: solace_mop
+  path.config: "${LOGSTASH_BASE}/pipeline/solace_mop.conf"
+  queue.type: persisted
+- pipeline.id: solace_mop_old
+  path.config: "${LOGSTASH_BASE}/pipeline/solace_mop_old.conf"
+  queue.type: persisted
+- pipeline.id: solace_pg
+  path.config: "${LOGSTASH_BASE}/pipeline/solace_pg.conf"
+  queue.type: persisted
+- pipeline.id: solace_si
+  path.config: "${LOGSTASH_BASE}/pipeline/solace_si.conf"
+  queue.type: persisted
+- pipeline.id: solace_wuj
+  path.config: "${LOGSTASH_BASE}/pipeline/solace_wuj.conf"
   queue.type: persisted
 - pipeline.id: adapter_stream
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_stream.conf"
