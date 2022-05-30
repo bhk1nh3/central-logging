@@ -1,22 +1,84 @@
 logstash:
-  host: si0vmc3822.de.bosch.com
-  port: 5043
+  host: si0vmc3048.de.bosch.com
+  port: 5041
 
 credentials:
   user: dummyuser
-  password: dummypassword
+  password: dummypasswd
 
 mes:
   hosts:
       - host: md0vm66.emea.bosch.com
         ip:  10.100.161.26
         cluster: MdP
+        databases:
+              - mdmpt04a_pps3qual
+              - mdmpt02a_pas6qual
+              - mdmpt01a_uss5qual
+              - mduss6_qual
 
-  databases:
-      - mdmpt04a_pps3qual
-      - mdmpt02a_pas6qual
-      - mdmpt01a_uss5qual
-      - mduss6_qual
+      - host: rt0vm773.de.bosch.com
+        ip:  10.13.47.33
+        cluster: RtP2
+        databases:
+              - rtmes5
+              - rtp2ap1
+              - brgmes4
+
+      - host: szhvm094.apac.bosch.com
+        ip:  10.54.9.26
+        cluster: SzhP
+        databases:
+              - sudbl50
+              - sudbl52
+              - sudbl54
+              - sudbl56
+              - sudbl58
+              - sudbl60
+              - sudbl64
+              - wujdbl11
+              - wujdbl17
+              - wujdbl32
+              - wujdbl34
+              - wujdbl36
+              - wujdbl40
+
+      - host: htvvm285.emea.bosch.com
+        ip:  10.75.3.31
+        cluster: HtvP
+        databases:
+              - htvolap1
+              - htvolap2
+              - htvolap3
+              - htvolap4
+              - htvolap5
+
+      - host: ju2avm004.us.bosch.com
+        ip:  10.226.53.25
+        cluster: JuP
+        databases:
+              - jumes2
+              - jumes16
+              - jumes28
+
+      - host: cljvm089.emea.bosch.com
+        ip:  10.74.71.26
+        cluster: CljP
+        databases:
+              - cljap02
+              - cljap03
+              - cljap04
+
+      - host: an0vm004.de.bosch.com
+        ip:  10.17.115.23
+        cluster: AnP
+        databases:
+              - anpquery
+              - anpolapsar
+              - anphybridolap
+              - anpcd4olap
+              - anpbsolap
+
 
   path:
       - /mes/parsing-backup/source-data-json
@@ -34,33 +96,42 @@ mes:
 
 smt:
   hosts:
-      - host: si0vm1863.de.bosch.com
-        ip:  10.58.196.53
-        cluster: Si01
-      - host: sz0vm143.de.bosch.com
-        ip:  10.27.35.33
-        cluster: SzP
-      - host: htvvm285.emea.bosch.com
-        ip:  10.75.3.31
-        cluster: HtvP
-      - host: szhvm094.apac.bosch.com
-        ip:  10.54.9.26
-        cluster: SzhP
-      - host: an0vm004.de.bosch.com
-        ip:  10.17.115.23
-        cluster: AnP
-      - host: cljvm089.emea.bosch.com
-        ip:  10.74.71.26
-        cluster: CljP
-      - host: ju2avm004.us.bosch.com
-        ip:  10.226.53.25
-        cluster: JuP
-      - host: nh3vm078.apac.bosch.com
-        ip:  10.166.33.26
-        cluster: NhP
+     - host: sz0vm143.de.bosch.com
+       ip:  10.27.35.33
+       cluster: SzP
+       databases:
+              - smt
+     - host: htvvm285.emea.bosch.com
+       ip:  10.75.3.31
+       cluster: HtvP
+       databases:
+              - smt
+     - host: szhvm094.apac.bosch.com
+       ip:  10.54.9.26
+       cluster: SzhP
+       databases:
+              - smt
+     - host: an0vm004.de.bosch.com
+       ip:  10.17.115.23
+       cluster: AnP
+       databases:
+              - smt
+     - host: cljvm089.emea.bosch.com
+       ip:  10.74.71.26
+       cluster: CljP
+       databases:
+              - smt
+     - host: ju2avm004.us.bosch.com
+       ip:  10.226.53.25
+       cluster: JuP
+       databases:
+              - smt
+     - host: nh3vm078.apac.bosch.com
+       ip:  10.166.33.26
+       cluster: NhP
+       databases:
+              - smt
 
-  databases:
-      - smt
   path:
       - /main/core/lmp_markings
       - /main/core/rfl_solderings
@@ -69,5 +140,4 @@ smt:
       - /main/core/spi_tests
       - /main/core/smd_programs
       - /main/core/spp_prints
-
 
