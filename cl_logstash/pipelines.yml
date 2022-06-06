@@ -79,3 +79,6 @@
 - pipeline.id: adapter_modelserver.conf
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_modelserver.conf"
   queue.type: persisted
+- pipeline.id: adapter_input
+  path.config: "${LOGSTASH_BASE}/pipeline/adapter_input.conf"
+  queue.type: persisted
