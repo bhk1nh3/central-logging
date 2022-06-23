@@ -11,7 +11,6 @@ pwd = {
   "htv": "htvDummy",
   "htv_old": "htvOldDummy",
   "ju": "juDummy",
-  "ju_old": "juOldDummy",
   "rt": "rtDummy",
   "rt_old": "rtOldDummy",
   "sz": "szDummy",
