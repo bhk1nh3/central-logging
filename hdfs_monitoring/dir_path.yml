@@ -79,18 +79,34 @@ mes:
               - anpcd4olap
               - anpbsolap
 
+      - host: sz0vm143.de.bosch.com
+        ip:  10.27.35.33
+        cluster: SzP
+        databases:
+              - szpmesrep_quality
+
+      - host: nh3vm078.apac.bosch.com
+        ip:  10.166.33.26
+        cluster: NhP
+        databases:
+              - nhopc09
+
+      - host: mo0vm004.emea.bosch.com
+        ip:  10.81.9.26
+        cluster: MoP
+        databases:
+              - momes2
 
   path:
       - /mes/parsing-backup/source-data-json
-      - /mes/parsing/mes-locations
-      - /mes/parsing/mes-results
-      - /mes/parsing-backup/mes-locations
-      - /mes/parsing-backup/mes-results
+      - /mes/parsing/mes-locations/state=staged
+      - /mes/parsing/mes-results/state=staged
+      - /mes/parsing/mes-locations/state=consolidated
+      - /mes/parsing/mes-results/state=consolidated  
       - /mes/parsing-backup/mes-setups
       - /mes/parsing-backup/mes-parts
       - /mes/parsing-backup/mes-components
       - /mes/parsing-backup/mes-errors
-      - /mes/parsing-backup/mes-locations
       - /mes/parsing-backup/mes-setup-uniqueparts
       - /mes/parsing-backup/mes-batch
 
@@ -108,7 +124,7 @@ smt:
               - smt
      - host: szhvm094.apac.bosch.com
        ip:  10.54.9.26
-       cluster: SzhP
+       cluster: SzhP1
        databases:
               - smt
      - host: an0vm004.de.bosch.com
@@ -123,12 +139,12 @@ smt:
               - smt
      - host: ju2avm004.us.bosch.com
        ip:  10.226.53.25
-       cluster: JuP
+       cluster: JuP1
        databases:
               - smt
      - host: nh3vm078.apac.bosch.com
        ip:  10.166.33.26
-       cluster: NhP
+       cluster: NhP1
        databases:
               - smt
 

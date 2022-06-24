@@ -1,0 +1,40 @@
+{
+   "size":1,
+   "sort" : [
+      {"@timestamp" : {"order" : "desc"}}
+   ],
+  "query": {
+    "bool": {
+      "must": [
+        {
+          "range": {
+            "@timestamp": {
+              "gte": "now-1h"
+            }
+          }
+        },
+        {
+          "term": {
+            "consumer_status": {
+              "value": "actual_consumer"
+            }
+          }
+        },
+        {
+          "wildcard": {
+            "networkTopic.keyword": {
+              "value": "%{[temp_topic]}"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "aggs": {
+    "average_of_egressrate": {
+      "avg": {
+        "field": "txMsgRate"
+      }
+    }
+  }
+}
