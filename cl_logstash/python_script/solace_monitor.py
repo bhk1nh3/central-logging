@@ -62,6 +62,13 @@ class SolaceInterface:
             f"{endpoint_type}?count={self._items_per_page}"
         )
 
+    def __check_txflow_page(self, endpoint_type: str, consumer:str) -> str:
+        return (
+            f"{self._get_base_url()}/v2/monitor/msgVpns/{self._vpn}/"
+            f"{endpoint_type}/{consumer}/txFlows"
+        )        
+    
+
     def _get_base_url(self) -> str:
         """ Return Solace base url """
         return f"https://{self._solace_host}:{self._solace_port}/SEMP"
@@ -109,20 +116,23 @@ class SolaceInterface:
         return next_page
 
     @staticmethod
-    def _get_queues_from_batch(batch: dict) -> List[dict]:
+    def _get_queues_from_batch(self: str,batch: dict) -> List[dict]:
         if "data" in batch.keys():
-            return [
-                queue
-                for queue in batch["data"]
-                if "BridgeQueue" not in queue["queueName"]
-            ]
+            temp = [ queue for queue in batch["data"]
+                if "BridgeQueue" not in queue["queueName"] ]
+            for x in range(len(temp)):
+                 temp[x]['activity_state'] = None
+                 self._consumer = temp[x]["queueName"]
+                 state= self._get_activity_state('queues')
+                 temp[x]['activity_state'] = state
+            return [ queue for queue in temp ]
 
     def _get_queues(self) -> None:
         self._queues = []
         self._next_page = self.__initialize_next_page("queues")
         while self._next_page:
             queue_batch = self._get_endpoints_batch()
-            self._queues += self._get_queues_from_batch(queue_batch)
+            self._queues += self._get_queues_from_batch(self,queue_batch)
             # ToDo: Investigate content of collection field
             self._next_page = self._get_next_page(queue_batch)
 
@@ -138,17 +148,54 @@ class SolaceInterface:
         for queue in self._queues:
             queue["endpoint_type"] = "queue"
 
+    def _get_consumer(self,endpoint: str):
+        """ Replacing '/' and '#' in queue's name for constructing URL"""
+        if endpoint == "queues":
+            temp = self._consumer
+            consumer = temp.replace("/","%2F")
+            consumer = consumer.replace("#","%2F")
+            url = self.__check_txflow_page(endpoint,consumer)
+            return url
+        else:
+            url = self.__check_txflow_page(endpoint,self._consumer)
+            return url
+
+    def _get_activity_state(self,endpoint:str ) -> json:
+        """ Fetch Activity_State of consumers of Topics/Queues using txflow API"""
+        url = self._get_consumer(endpoint)
+        try:
+            response = requests.get(url, auth=HTTPBasicAuth(self._user, self._password))
+            response.raise_for_status()
+        except requests.exceptions.HTTPError as err:
+            raise SystemExit(err)
+            return 'None'
+        except requests.exceptions.RequestException as err2:
+            raise SystemExit(err2)
+            return 'None'
+        else:
+            output = response.json()  
+            if len(output['data']) > 0:                    
+                return output['data'][0]['activityState']
+            else:
+                return 'non-active-consumer'
+
     @staticmethod
-    def _get_topics_from_batch(batch: dict) -> List[dict]:
+    def _get_topics_from_batch(self: str,batch: dict) -> List[dict]:
         if "data" in batch.keys():
-            return [topic for topic in batch["data"]]
+            temp = batch["data"]
+            for x in range(len(temp)):
+                 temp[x]['activity_state'] = None
+                 self._consumer = temp[x]["topicEndpointName"]
+                 state= self._get_activity_state('topicEndpoints')
+                 temp[x]['activity_state'] = state
+            return [topic for topic in temp]
 
     def _get_topics(self) -> None:
         self._topics = []
         self._next_page = self.__initialize_next_page("topicEndpoints")
         while self._next_page:
             topics_batch = self._get_endpoints_batch()
-            self._topics += self._get_topics_from_batch(topics_batch)
+            self._topics += self._get_topics_from_batch(self,topics_batch)
             self._next_page = self._get_next_page(topics_batch)
 
     def get_endpoint_metrics(self) -> str:
