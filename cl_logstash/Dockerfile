@@ -13,6 +13,9 @@ ENV LOGSTASH_DEBUG=false \
 	#HDFS MONITORING CONFIGURATION
 	HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
     HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
+    HDFS_MONITOR_RADAR_INDEX="hdfs_monitor_radar"\
+    HDFS_MONITOR_MWS_INDEX="hdfs_monitor_mws"\
+    HDFS_MONITOR_WEBSCADA_INDEX="hdfs_monitor_webscada"\
     HDFS_ALERT_INDEX="hdfs_alerts_index"\    
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
