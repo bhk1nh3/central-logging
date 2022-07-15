@@ -19,15 +19,17 @@ from plant_config import PLANT_CONFIGURATION_COLLECTION
 # Getting Solace Key
 import base64
 from solace_util import SolacePass
+import time
+import datetime
 
 
 
 class SolaceInterface:
     """ Abstracts Solace interaction """
 
-    def __init__(self, plant: str, items_per_page: int = 10) -> None:
+    def __init__(self, plant: str,vpn: str, items_per_page: int = 100) -> None:
         self.__initialize_credentials(plant)
-        self.__initialize_plant_configuration(plant)
+        self.__initialize_plant_configuration(plant,vpn)
         self._items_per_page = items_per_page
 
     def __initialize_credentials(self, plant: str) -> None:
@@ -47,13 +49,14 @@ class SolaceInterface:
         elif len(hostList) == 1:
             return active_solace_host
 
-    def __initialize_plant_configuration(self, plant: str) -> None:
+    def __initialize_plant_configuration(self, plant: str,vpn: str) -> None:
         try:
             plant_conf = PLANT_CONFIGURATION_COLLECTION[plant]
         except KeyError:
             KeyError("No configuration available for plant %s", plant)
         self._solace_port = plant_conf.solace_port
-        self._vpn = plant_conf.vpn
+        self._vpn = vpn
+        self._cluster = plant_conf.cluster
         self._solace_host = self.__active_solace_host(plant_conf.solace_host)
 
     def __initialize_next_page(self, endpoint_type: str) -> str:
@@ -66,7 +69,13 @@ class SolaceInterface:
         return (
             f"{self._get_base_url()}/v2/monitor/msgVpns/{self._vpn}/"
             f"{endpoint_type}/{consumer}/txFlows"
-        )        
+        )   
+        
+    def __check_msgqueue_page(self, endpoint_type: str, consumer:str) -> str:
+        return (
+            f"{self._get_base_url()}/v2/monitor/msgVpns/{self._vpn}/"
+            f"{endpoint_type}/{consumer}/msgs"
+        )               
     
 
     def _get_base_url(self) -> str:
@@ -123,8 +132,9 @@ class SolaceInterface:
             for x in range(len(temp)):
                  temp[x]['activity_state'] = None
                  self._consumer = temp[x]["queueName"]
-                 state= self._get_activity_state('queues')
-                 temp[x]['activity_state'] = state
+                 temp[x]['activity_state'] = self._get_activity_state('queues')
+                 temp[x]['message_queue_count'] = self._get_message_queue('queues')  
+                 temp[x]['cluster'] = self._cluster                 
             return [ queue for queue in temp ]
 
     def _get_queues(self) -> None:
@@ -154,24 +164,26 @@ class SolaceInterface:
             temp = self._consumer
             consumer = temp.replace("/","%2F")
             consumer = consumer.replace("#","%2F")
-            url = self.__check_txflow_page(endpoint,consumer)
-            return url
+            return consumer
         else:
-            url = self.__check_txflow_page(endpoint,self._consumer)
-            return url
+            return self._consumer
 
     def _get_activity_state(self,endpoint:str ) -> json:
         """ Fetch Activity_State of consumers of Topics/Queues using txflow API"""
-        url = self._get_consumer(endpoint)
+        consumer = self._get_consumer(endpoint)
+        url = self.__check_txflow_page(endpoint,consumer)
         try:
             response = requests.get(url, auth=HTTPBasicAuth(self._user, self._password))
             response.raise_for_status()
         except requests.exceptions.HTTPError as err:
-            raise SystemExit(err)
-            return 'None'
+            if err.response.status_code == 400:
+                return 'non-active-consumer'
+            else:
+                raise SystemExit(err)
+                return None
         except requests.exceptions.RequestException as err2:
             raise SystemExit(err2)
-            return 'None'
+            return None
         else:
             output = response.json()  
             if len(output['data']) > 0:                    
@@ -179,6 +191,30 @@ class SolaceInterface:
             else:
                 return 'non-active-consumer'
 
+    def _get_message_queue(self,endpoint: str) -> json:
+        """ Fetch Message Queue count of Solace Endpoint """
+        consumer = self._get_consumer(endpoint)
+        url = self.__check_msgqueue_page(endpoint,consumer)
+        try:
+            response = requests.get(url, auth=HTTPBasicAuth(self._user, self._password))
+            response.raise_for_status()
+        except requests.exceptions.HTTPError as err:
+            if err.response.status_code == 400:
+                return 0
+            else:
+                raise SystemExit(err)
+                return None
+        except requests.exceptions.RequestException as err2:
+            raise SystemExit(err2)
+            return None
+                        
+        else:
+            output = response.json()  
+            if len(output['meta']) > 0:            
+                return output['meta']['count']
+            else:
+                return 0                
+ 
     @staticmethod
     def _get_topics_from_batch(self: str,batch: dict) -> List[dict]:
         if "data" in batch.keys():
@@ -186,10 +222,11 @@ class SolaceInterface:
             for x in range(len(temp)):
                  temp[x]['activity_state'] = None
                  self._consumer = temp[x]["topicEndpointName"]
-                 state= self._get_activity_state('topicEndpoints')
-                 temp[x]['activity_state'] = state
+                 temp[x]['activity_state']= self._get_activity_state('topicEndpoints')
+                 temp[x]['message_queue_count'] = self._get_message_queue('topicEndpoints')  
+                 temp[x]['cluster'] = self._cluster
             return [topic for topic in temp]
-
+    
     def _get_topics(self) -> None:
         self._topics = []
         self._next_page = self.__initialize_next_page("topicEndpoints")
@@ -226,13 +263,15 @@ def get_cli_arguments() -> dict:
     cli_parser = argparse.ArgumentParser()
     cli_parser.add_argument("--metric", dest="metric", required=True)
     cli_parser.add_argument("--plant", dest="plant", required=True)
+    cli_parser.add_argument("--vpn", dest="vpn", required=True)
     return vars(cli_parser.parse_args())
 
 
 def collect_solace_metrics() -> None:
     """ Collect solace metrics and print to stdout as json"""
     cli_arguments = get_cli_arguments()
-    solace = SolaceInterface(cli_arguments["plant"])
+
+    solace = SolaceInterface(cli_arguments["plant"],cli_arguments["vpn"])
     if cli_arguments["metric"] == "server":
         print(solace.get_server_metrics())
     elif cli_arguments["metric"] == "endpoints":
@@ -242,4 +281,7 @@ def collect_solace_metrics() -> None:
 
 
 if __name__ == "__main__":
+
     collect_solace_metrics()
+
+    
