@@ -27,6 +27,8 @@ ENV LOGSTASH_DEBUG=false \
     SOLACE_ENDPOINTS_QUEUES_INDEX="solace_endpoints_queues" \
     SOLACE_ENDPOINTS_TOPICS_INDEX="solace_endpoints_topics" \
     SOLACE_HEALTH_INDEX="solace_health" \
+    DATAPUBLISHER_INDEX="data_publisher_index" \
+    SPARK_MERGER_INDEX="smt_merger_logs"\
     VIRTUAL_ENV=/opt/venv
 
 # Setup curl
