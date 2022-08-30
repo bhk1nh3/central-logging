@@ -20,8 +20,8 @@ from plant_config import PLANT_CONFIGURATION_COLLECTION
 import base64
 from solace_util import SolacePass
 import time
-import datetime
-
+import warnings
+warnings.filterwarnings('ignore')
 
 
 class SolaceInterface:
@@ -69,18 +69,19 @@ class SolaceInterface:
         return (
             f"{self._get_base_url()}/v2/monitor/msgVpns/{self._vpn}/"
             f"{endpoint_type}/{consumer}/txFlows"
-        )   
-        
+        )
+
     def __check_msgqueue_page(self, endpoint_type: str, consumer:str) -> str:
         return (
             f"{self._get_base_url()}/v2/monitor/msgVpns/{self._vpn}/"
             f"{endpoint_type}/{consumer}/msgs"
-        )               
-    
+        )
+
 
     def _get_base_url(self) -> str:
         """ Return Solace base url """
         return f"https://{self._solace_host}:{self._solace_port}/SEMP"
+
 
     def _extract_status_metrics(self, solace_response: requests.Request) -> None:
         """ Extract metric information from Solace server response
@@ -104,6 +105,7 @@ class SolaceInterface:
         except requests.exceptions.RequestException as err2:
             raise SystemExit(err2)
         return response
+
 
     def _get_endpoints_batch(self) -> json:
         try:
@@ -133,8 +135,10 @@ class SolaceInterface:
                  temp[x]['activity_state'] = None
                  self._consumer = temp[x]["queueName"]
                  temp[x]['activity_state'] = self._get_activity_state('queues')
-                 temp[x]['message_queue_count'] = self._get_message_queue('queues')  
-                 temp[x]['cluster'] = self._cluster                 
+                 temp[x]['cluster'] = self._cluster
+                 spoolusage,messagecount = self._query_spoolusage('queue')
+                 temp[x]['spoolmemoryused']=spoolusage
+                 temp[x]['message_queue_count']=messagecount
             return [ queue for queue in temp ]
 
     def _get_queues(self) -> None:
@@ -180,41 +184,48 @@ class SolaceInterface:
                 return 'non-active-consumer'
             else:
                 raise SystemExit(err)
-                return None
+                return 'non-active-consumer'
         except requests.exceptions.RequestException as err2:
             raise SystemExit(err2)
-            return None
+            return 'None'
         else:
-            output = response.json()  
-            if len(output['data']) > 0:                    
+            output = response.json()
+            if len(output['data']) > 0:
                 return output['data'][0]['activityState']
             else:
                 return 'non-active-consumer'
 
-    def _get_message_queue(self,endpoint: str) -> json:
-        """ Fetch Message Queue count of Solace Endpoint """
-        consumer = self._get_consumer(endpoint)
-        url = self.__check_msgqueue_page(endpoint,consumer)
+    def _query_spoolusage(self,endpoint) -> requests.Request:
+        """ Run query agains SEMP server to return relevant server metrics """
+        data="<rpc><show><{0}><name>{1}</name><vpn-name>default</vpn-name><detail></detail></{0}></show></rpc>".format(endpoint,self._consumer)
+
         try:
-            response = requests.get(url, auth=HTTPBasicAuth(self._user, self._password))
+            response = requests.get(self._get_base_url(), auth=HTTPBasicAuth(self._user, self._password), data=data)
             response.raise_for_status()
         except requests.exceptions.HTTPError as err:
-            if err.response.status_code == 400:
-                return 0
-            else:
-                raise SystemExit(err)
-                return None
+            raise SystemExit(err)
         except requests.exceptions.RequestException as err2:
             raise SystemExit(err2)
-            return None
-                        
         else:
-            output = response.json()  
-            if len(output['meta']) > 0:            
-                return output['meta']['count']
-            else:
-                return 0                
- 
+            try:
+                if "error" not in str(response.content):
+                    if ElementTree.fromstring(response.content).findall(".//current-spool-usage-in-mb")[0].text:
+                       spoolusage = round(float(
+                       ElementTree.fromstring(response.content)
+                       .findall(".//current-spool-usage-in-mb")[0].text
+                       ),3)
+                       num_messages_spooled = int(
+                       ElementTree.fromstring(response.content)
+                       .findall(".//num-messages-spooled")[0].text
+                       )
+                       return spoolusage,num_messages_spooled
+                else:
+                    return 0,0
+            except IndexError as err:
+               raise SystemExit(err)
+
+
+
     @staticmethod
     def _get_topics_from_batch(self: str,batch: dict) -> List[dict]:
         if "data" in batch.keys():
@@ -223,10 +234,12 @@ class SolaceInterface:
                  temp[x]['activity_state'] = None
                  self._consumer = temp[x]["topicEndpointName"]
                  temp[x]['activity_state']= self._get_activity_state('topicEndpoints')
-                 temp[x]['message_queue_count'] = self._get_message_queue('topicEndpoints')  
                  temp[x]['cluster'] = self._cluster
+                 spoolusage,messagecount = self._query_spoolusage('topic-endpoint')
+                 temp[x]['spoolmemoryused']=spoolusage
+                 temp[x]['message_queue_count']=messagecount
             return [topic for topic in temp]
-    
+
     def _get_topics(self) -> None:
         self._topics = []
         self._next_page = self.__initialize_next_page("topicEndpoints")
@@ -270,12 +283,12 @@ def get_cli_arguments() -> dict:
 def collect_solace_metrics() -> None:
     """ Collect solace metrics and print to stdout as json"""
     cli_arguments = get_cli_arguments()
-
     solace = SolaceInterface(cli_arguments["plant"],cli_arguments["vpn"])
     if cli_arguments["metric"] == "server":
         print(solace.get_server_metrics())
     elif cli_arguments["metric"] == "endpoints":
         print(solace.get_endpoint_metrics())
+
     else:
         raise ValueError("Metrics argument must be either 'server' or 'endpoints'.")
 
@@ -283,5 +296,3 @@ def collect_solace_metrics() -> None:
 if __name__ == "__main__":
 
     collect_solace_metrics()
-
-    
