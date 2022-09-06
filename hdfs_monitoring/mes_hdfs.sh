@@ -8,7 +8,7 @@ conda activate base
 start_time="$(date)"
 echo "Started MES HDFS monitoring at $start_time" >> $mes_log
 
-python new_hdfs_monitoring_mes.py
+python main_hdfs_monitoring.py  --pipeline mes
 
 end_time="$(date)"
 echo "Ended SMT HDFS monitoring at $end_time" >> $mes_log
