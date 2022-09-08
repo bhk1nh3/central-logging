@@ -1,3 +1,4 @@
+
 import paramiko
 import json
 import time
@@ -9,6 +10,8 @@ import yaml
 import schedule
 import base64
 import multiprocessing
+from functools import partial
+
 def get_cli_arguments():
     """
         Extract the pipeline argument passed to function during cli call
@@ -56,7 +59,7 @@ def initialize_connection(host, user, passwd):
                 retries = retries + 1
                 continue
             else:
-                print("Successfully connected to remote machine in {} time".format(retries))
+                print("Successfully connected to remote machine({}) in {} time".format(host,retries))
                 return True, ssh_session
 
         return False, 'Connection to %s failed {}'.format(host)
@@ -66,18 +69,39 @@ def hdfs_command_execution(client,location):
         Creates the HDFS command with dbname and hdfs path and executes it in remote machine
         Checks for server current time
     """
-    command = "hdfs dfs -ls -t -R -r " + location + "|sort -nr| head -1"
+
+    command = 'date "+%Y-%m-%d"'
+    stdin, stdout, stderr = client.exec_command(command)
+    serverdate=stdout.read().decode()
+    serverdate = serverdate.rstrip()
+    location = location+str(serverdate)
+
+    command = "hdfs dfs -ls -t -r " + location + " | tail -1"
     print("Triggering Command : ", command)
     stdin, stdout, stderr = client.exec_command(command)
     output=stdout.read().decode()
     err = stderr.read().decode()
+    print(output)
+    if "No such file or directory" in err:
+      print("Found No such file or directory Error for this path {} ".format(location))
+      for x in ["/process_date=","/extract_date=","/result_date="]:
+          print(x)
+          if x in location:
+              index = location.find(x) #stores the index of a substring or char
+              location=location[:index]
+              command = "hdfs dfs -ls -t -r " + location + " | tail -1"
+              print("Triggering Command : ", command)
+              stdin, stdout, stderr = client.exec_command(command)
+              output=stdout.read().decode()
+              err = stderr.read().decode()
+              break
 
     command = 'date "+%Y-%m-%d %T"'
     stdin, stdout, stderr = client.exec_command(command)
     serverdate=stdout.read().decode()
     serverdate = serverdate.rstrip()
     #print("serverdate:",serverdate)
-    return output,err,serverdate
+    return output,err,serverdate,location
 
 def getTimeDifferenceFromNow(timestamp,serverdate):
     """
@@ -116,10 +140,10 @@ def get_logstash_cred(pipe):
     path=hdfsconnfig[pipe]['path']
     return path,logstash,cred
 
-def main_func(config):
+def main_func(pipe,config):
 
     start_time = time.time()
-    paths,logstash,cred =  get_logstash_cred('mes')
+    paths,logstash,cred =  get_logstash_cred(pipe)
 
     result,client = initialize_connection(config['host'],cred['user'], cred['password'])
     if not result:
@@ -130,8 +154,17 @@ def main_func(config):
 
         for path in paths:
             final={}
-            location = "/proc/"+db+path
-            output,error,serverdate = hdfs_command_execution(client,location)
+            if config['cluster'] == "BrgP":
+                if  "mwsXmlSource" in db :
+                      location = "/proc/"+db+"/extract_date="
+                else :
+                      location = "/proc/"+db+"/result_date="
+                print("BrgP location ",location)
+            elif  "mwsXmlSource" in db :
+                location = "/proc/"+path+db+"/extract_date="
+            else:
+                location = "/proc/"+path+db+"/result_date="
+            output,error,serverdate,location = hdfs_command_execution(client,location)
             #print("Query Output:",output,len(output))
             if error :
                 #parsing the ouptut of the hdfs command
@@ -146,6 +179,7 @@ def main_func(config):
                 filename = rawlist[-1]
                 timestamp =  str(rawlist[-3]) +" "+ str(rawlist[-2])
                 diff_min = getTimeDifferenceFromNow(timestamp,serverdate)
+                format_date= str(datetime.date.today())
                 final=  {
                             "filename": filename,
                             "last_updated": timestamp,
@@ -154,12 +188,13 @@ def main_func(config):
                             "ip_address" :config['ip'],
                             "cluster" : config['cluster'],
                             "time_diff_min" : diff_min,
-                            "pipeline": 'mes',
+                            "pipeline": pipe,
                             "current_plant_time": serverdate,
-                            "database": db
+                            "database": db,
+                            "format_date":format_date
                         }
 
-                #print("output:",final)
+                print("output:",final)
                 final_output.append(final)
                 #print('final output inside loop:',json.dumps(final_output))
             #break
@@ -167,7 +202,7 @@ def main_func(config):
         response = senddata_to_logstash(final_output,logstash['host'],logstash['port'])
         #print(response)
         if response.status_code ==200:
-             print("Successfully ingested data into logstash")
+             print("Successfully ingested data into logstashserver ({})".format(logstash['host']))
         else:
              print("Not able to send the data to logstash")
 
@@ -180,11 +215,11 @@ def main_func(config):
 
 
 def multiprocess():
-     #pipeline = get_cli_arguments()
-     config =  get_yaml_config('mes')
+     pipeline = get_cli_arguments()
+     config =  get_yaml_config(pipeline)
      config = config['hosts']
      pool_obj = multiprocessing.Pool()
-     result = pool_obj.map(main_func,config)
+     result = pool_obj.map(partial(main_func,pipeline),config)
      pool_obj.terminate()
      pool_obj.join()
      print(result)
@@ -192,5 +227,4 @@ def multiprocess():
 
 if __name__ == "__main__":
 
-   multiprocess()
-
+    multiprocess()

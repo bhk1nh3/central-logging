@@ -8,7 +8,7 @@ conda activate base
 start_time="$(date)"
 echo "Started SMT HDFS monitoring at $start_time" >> $smt_log
 
-python new_hdfs_monitoring_smt.py
+python main_hdfs_monitoring.py --pipeline smt
 
 end_time="$(date)"
 echo "Ended SMT HDFS monitoring at $end_time" >> $smt_log
