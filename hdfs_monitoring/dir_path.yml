@@ -4,7 +4,7 @@ logstash:
 
 credentials:
   user: dummyuser
-  password: dummypasswd
+  password: dummypassword
 
 mes:
   hosts:
@@ -367,3 +367,29 @@ matdb:
       - /msd_history
       - /msl_definition
       - /setup_history
+
+  szhp_paths:
+      - /mat_job_control
+      - /mat_mat_blocks
+      - /mat_mat_data
+      - /mat_mat_data_arch
+      - /mat_mat_history
+      - /mat_mat_params
+      - /mat_msd_history
+      - /mat_setup_history
+      - /pgp_job_control
+      - /pgp_mat_blocks
+      - /pgp_mat_blocks_historic
+      - /pgp_mat_data
+      - /pgp_mat_data_historic
+      - /pgp_mat_history
+      - /pgp_mat_params
+      - /pgp_setup_history
+      - /szhmat_job_control
+      - /szhmat_mat_blocks
+      - /szhmat_mat_data
+      - /szhmat_mat_history
+      - /szhmat_mat_params
+      - /szhmat_msd_history
+      - /szhmat_msl_definition
+      - /szhmat_setup_history

@@ -108,20 +108,22 @@ def senddata_to_logstash(data,host,port):
         raise SystemExit(err2)
     return response
 
-def get_logstash_cred(pipe):
+def get_logstash_cred(pipe,cluster):
     currentdir = os.getcwd()
     with open(currentdir+'/dir_path.yml', 'r') as file:
         hdfsconnfig = yaml.safe_load(file)
     logstash=hdfsconnfig['logstash']
     cred=hdfsconnfig['credentials']
     path=hdfsconnfig[pipe]['path']
+    if pipe == "matdb" and cluster == "SzhP1":
+        path=hdfsconnfig[pipe]['szhp_paths']
+
     return path,logstash,cred
 
 def main_func(pipe,config):
 
     start_time = time.time()
-    paths,logstash,cred =  get_logstash_cred(pipe)
-
+    paths,logstash,cred =  get_logstash_cred(pipe,config['cluster'])
     result,client = initialize_connection(config['host'],cred['user'], cred['password'])
     if not result:
         return client
@@ -196,4 +198,3 @@ def multiprocess():
 if __name__ == "__main__":
 
    multiprocess()
-
