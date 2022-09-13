@@ -1,3 +1,4 @@
+from email.mime import application
 import paramiko
 import json
 import time
@@ -55,41 +56,45 @@ def get_merger_application_id(client,application):
     else:
         return False,error
 
-def get_yarn_logs(client,app_id):
-    command= "yarn logs -applicationId {} | grep merge.MergeWorker ".format(app_id)
+def get_yarn_logs(client,app_id,app_name):
+    command= "yarn logs -applicationId {} | grep {}".format(app_id,app_name)
     print(command)
 
     stdin, stdout, stderr = client.exec_command(command)
     merger_logs=stdout.read().decode()
     print("Mergers logs are fetched")
     return merger_logs
+
 def log_parser(merger_logs):
     with open('sample.txt', 'w') as f:
         f.write(merger_logs)
     output=[]
-    pattern = '%{DATESTAMP:timestamp}\s*%{LOGLEVEL:loglevel}\s* merge.MergeWorker:%{GREEDYDATA:log_message}'
+    pattern = '%{DATESTAMP:timestamp}\s*%{LOGLEVEL:loglevel}\s*%{DATA:loggername}:\s*%{GREEDYDATA:log_message}'
     file = open("sample.txt", "r")
     for line in file.readlines():
             grok = Grok(pattern)
             output.append(grok.match(line))
-    print(len(output))
+    print("After parsing logs:",len(output))
     return output
-def ssh_command_execution(client,application):
+
+def ssh_command_execution(client,application,greplist):
     """
         Creates the HDFS command with dbname and hdfs path and executes it in remote machine
         Checks for server current time
     """
     print("Application Name : ",application)
     status,app_id = get_merger_application_id(client,application)
+    final_list=[]
     if status:
-        merger_logs = get_yarn_logs(client,app_id)
-        output_list = log_parser(merger_logs)
-        return app_id,output_list
+        for name in greplist:
+            merger_logs =get_yarn_logs(client,app_id,name)
+            output_list = log_parser(merger_logs)
+            final_list = final_list + output_list
+            print(len(final_list))
+        return app_id,final_list
     else:
         print("Merger apllication id not able to fetch")
         return None, app_id
-
-
 
 def get_cli_arguments():
     """
@@ -100,14 +105,12 @@ def get_cli_arguments():
     cli_var =  vars(cli_parser.parse_args())
     return cli_var['cluster']
 
-def get_yaml_config(cluster):
+def get_yaml_config(cluster,filepath):
     """
         Reading the below details from dir_path yaml file
            -> host information for specific cluster
     """
-    currentdir = os.getcwd()
-    print("Current Directory:", currentdir)
-    with open(currentdir+'/input.yml', 'r') as file:
+    with open(filepath, 'r') as file:
         hdfsconnfig = yaml.safe_load(file)
     print(hdfsconnfig['clusters'])
     print(cluster)
@@ -121,12 +124,16 @@ def initialize_credentials(user,passwd):
     return user,passwd
 
 def get_logstash_cred():
-    currentdir = os.getcwd()
-    with open(currentdir+'/input.yml', 'r') as file:
+    dir=os.path.dirname(__file__)
+    filepath = dir + "\input.yml"
+    print("FilePath :", filepath)
+
+    with open(filepath, 'r') as file:
         hdfsconnfig = yaml.safe_load(file)
+
     logstash=hdfsconnfig['logstash']
     cred=hdfsconnfig['credentials']
-    return logstash,cred
+    return logstash,cred, filepath
 
 def senddata_to_logstash(data,host,port):
     """
@@ -146,20 +153,19 @@ def senddata_to_logstash(data,host,port):
         raise SystemExit(err2)
     return response
 
-if __name__ == "__main__":
 
+def spark_main(cluster: str,applications: list,greplist: list):
     start_time = time.time()
-    cluster = get_cli_arguments()
-    logstash,cred =  get_logstash_cred()
-    config = get_yaml_config(cluster)
+    logstash,cred,filepath =  get_logstash_cred() 
+    config = get_yaml_config(cluster,filepath)
     result,client = initialize_connection(config['host'],cred['user'], cred['password'])
     if not result:
         print("Connection Failed")
     else:
-        for app in config['applications']:
+        for app in applications:
             final={}
             final_output=[]
-            merger_app_id,merger_logs = ssh_command_execution(client,app)
+            merger_app_id,merger_logs = ssh_command_execution(client,app,greplist)
             if  merger_app_id == None:
                 print("Error :",merger_logs)
                 continue
@@ -167,13 +173,20 @@ if __name__ == "__main__":
                 print("Parsing the output lines")
                 for log in merger_logs:
                      try:
+
+                         datetime=log['timestamp']
+                         if  "," in datetime:
+    #                           print(log['timestamp'])
+                               index = datetime.find(",") #stores the index of a substring or char
+                               log['timestamp']=datetime[:index+1]
+    #                     print("After transfermation:",log['timestamp'])
                          final=  {
                             "application_id": merger_app_id,
                             "log_timestamp": log['timestamp'],
                             "log_level": log['loglevel'],
                             "message": log['log_message'],
                             "application_name": app,
-                            "logger_name":"merge.MergeWorker",
+                            "logger_name":log['loggername'],
                             "hostname" : config['host'],
                             "cluster" : cluster
                             }
@@ -181,15 +194,27 @@ if __name__ == "__main__":
                             print("TypeError has occurred")
                             continue
                      final_output.append(final)
+#                     print(final)
                 print(len(final_output))
-                response = senddata_to_logstash(final_output,logstash['host'],logstash['port'])
-                print(response)
-                if response.status_code ==200:
-                     print("Successfully ingested data into logstash")
-                else:
-                    print("Not able to send the data to logstash")
-
+                print(final_output)
 
         print("--- %s seconds ---" % round((time.time() - start_time),2))
         client.close()
-        print('successfully process completed')
+        
+        return final_output
+
+if __name__ == "__main__":
+    cluster = get_cli_arguments()
+    logstash,cred,filepath =  get_logstash_cred() 
+    config = get_yaml_config(cluster,filepath)
+    greplist = ["merge.MergeWorker"," -E 'ERROR | WARN'","'Spark application started'","status"]
+   
+    applications =config['applications']
+    final_output=spark_main(cluster,applications,greplist)
+    response = senddata_to_logstash(final_output,logstash['host'],logstash['port'])
+    print(response)
+    if response.status_code ==200:
+            print("Successfully ingested data into logstash")
+    else:
+        print("Not able to send the data to logstash")
+    print('successfully process completed')
