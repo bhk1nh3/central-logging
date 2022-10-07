@@ -197,7 +197,7 @@ class SolaceInterface:
 
     def _query_spoolusage(self,endpoint) -> requests.Request:
         """ Run query agains SEMP server to return relevant server metrics """
-        data="<rpc><show><{0}><name>{1}</name><vpn-name>default</vpn-name><detail></detail></{0}></show></rpc>".format(endpoint,self._consumer)
+        data="<rpc><show><{0}><name>{1}</name><vpn-name>{2}</vpn-name><detail></detail></{0}></show></rpc>".format(endpoint,self._consumer,self._vpn)
 
         try:
             response = requests.get(self._get_base_url(), auth=HTTPBasicAuth(self._user, self._password), data=data)
