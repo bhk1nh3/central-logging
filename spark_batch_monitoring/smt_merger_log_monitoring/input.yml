@@ -4,7 +4,15 @@ logstash:
 
 credentials:
   user: dummyuser
-  password: dummypassword
+  password: dummypasswd
+
+
+greplist:
+   - merge.MergeWorker
+   - E 'ERROR | WARN'
+   - Spark application started
+   - status
+
 
 clusters:
       HtvP:
@@ -14,7 +22,7 @@ clusters:
             - HTVP.main.spi.text.merger.conf
             - HTVP.main.spi.parquet.merger.conf
             - HTVP.main.smt.ndm.parquet.merger.conf
-            - spi.merger.conf
+
       CljP:
           host: cljvm089.emea.bosch.com
           applications:
@@ -22,7 +30,7 @@ clusters:
             - CLJP.main.smt.ndm.parquet.merger.conf
             - CLJP.main.spi.text.merger.conf
             - CLJP.main.spi.parquet.merger.conf
-            - spi.merger.conf
+
       AnP:
           host: an0vm004.de.bosch.com
           applications:
@@ -30,7 +38,7 @@ clusters:
             - ANP.main.smt.parquet.merger.conf
             - ANP.main.spi.text.merger.conf
             - ANP.main.spi.parquet.merger.conf
-            - spi.merger.conf
+
       JuP:
           host: ju2avm004.us.bosch.com
           applications:
@@ -38,7 +46,7 @@ clusters:
             - JUP1.main.smt.parquet.merger.conf
             - JUP1.main.spi.text.merger.conf
             - JUP1.main.spi.parquet.merger.conf
-            - spi.merger.conf
+
 
       Nh3P:
           host: nh3vm078.apac.bosch.com
@@ -47,7 +55,7 @@ clusters:
             - NH3P.main.smt.parquet.merger.conf
             - NH3P.main.spi.text.merger.conf
             - NH3P.main.spi.parquet.merger.conf
-            - spi.merger.conf
+
 
       BrgP:
           host: brgvm00185.emea.bosch.com
@@ -56,7 +64,7 @@ clusters:
             - BRGP.main.smt.parquet.merger.conf
             - BRGP.main.spi.text.merger.conf
             - BRGP.main.spi.parquet.merger.conf
-            - spi.merger.conf
+
       MoP:
           host: mo0vm004.emea.bosch.com
           applications:
@@ -64,7 +72,7 @@ clusters:
             - MOP.main.smt.parquet.merger.conf
             - MOP.main.spi.text.merger.conf
             - MOP.main.spi.parquet.merger.conf
-            - spi.merger.conf
+
       SzhP1:
           host: szhvm094.apac.bosch.com
           applications:
@@ -72,7 +80,7 @@ clusters:
             - SZHP1.main.smt.parquet.merger.conf
             - SZHP1.main.spi.text.merger.conf
             - SZHP1.main.spi.parquet.merger.conf
-            - spi.merger.conf
+
       SzP:
           host: sz0vm143.de.bosch.com
           applications:
@@ -80,4 +88,4 @@ clusters:
             - SZP.main.smt.parquet.merger.conf
             - SZP.main.spi.text.merger.conf
             - SZP.main.spi.parquet.merger.conf
-            - spi.merger.conf
+
