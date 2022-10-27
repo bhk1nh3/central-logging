@@ -21,8 +21,9 @@ class Spark_Merger:
         self.__mainfunc()
 
     def __get_logstash_cred(self):
+        # dir = os.getcwd()
         dir=os.path.dirname(__file__)
-        filepath = dir + "\input.yml"
+        filepath = dir + "\mes_input.yml"
         print("FilePath :", filepath)
         with open(filepath, 'r') as file:
             hdfsconnfig = yaml.safe_load(file)
@@ -31,6 +32,7 @@ class Spark_Merger:
         self._user=hdfsconnfig['credentials']['user']
         self._password=hdfsconnfig['credentials']['password']
         self._filepath=filepath        
+        self._grep_list=hdfsconnfig['greplist']
 
     def __get_yaml_config(self,cluster,filepath):
         """
@@ -45,6 +47,24 @@ class Spark_Merger:
         self._host=self._config['host']
         self._applications = self._config['applications']
 
+    def __ssh_command_execution(self,client,application):
+            """
+                Creates the HDFS command with dbname and hdfs path and executes it in remote machine
+                Checks for server current time
+            """
+            print("Application Name : ",application)
+            status,app_id = get_merger_application_id(client,application)
+            final_list=[]
+            if status:
+                for name in self._grep_list:
+                    merger_logs =get_yarn_logs(client,app_id,name)
+                    output_list = log_parser(merger_logs)
+                    final_list = final_list + output_list
+                    print(len(final_list))
+                return app_id,final_list
+            else:
+                print("Merger apllication id not able to fetch")
+                return None, app_id
     def __mainfunc(self):        
         result,client = initialize_connection(self._host,self._user, self._password)
         if not result:
@@ -53,7 +73,7 @@ class Spark_Merger:
             for app in self._applications:
                 final={}
                 final_output=[]
-                self._merger_app_id,self._merger_logs = ssh_command_execution(client,app)
+                self._merger_app_id,self._merger_logs = self.__ssh_command_execution(client,app)
                 if  self._merger_app_id == None:
                     print("Error :",self._merger_logs)
                     continue
@@ -165,25 +185,7 @@ def log_parser(merger_logs):
         print("After parsing logs:",len(output))
         return output
 
-def ssh_command_execution(client,application):
-        """
-            Creates the HDFS command with dbname and hdfs path and executes it in remote machine
-            Checks for server current time
-        """
-        print("Application Name : ",application)
-        status,app_id = get_merger_application_id(client,application)
-        final_list=[]
-        if status:
-            list_grep = ["merge.MergeWorker"," -E 'ERROR | WARN'","'Spark application started'","status"]
-            for name in list_grep:
-                merger_logs =get_yarn_logs(client,app_id,name)
-                output_list = log_parser(merger_logs)
-                final_list = final_list + output_list
-                print(len(final_list))
-            return app_id,final_list
-        else:
-            print("Merger apllication id not able to fetch")
-            return None, app_id
+
 
 def get_cli_arguments():
     """
@@ -211,6 +213,9 @@ def senddata_to_logstash(data,host,port):
         except requests.exceptions.RequestException as err2:
             raise SystemExit(err2)
         return response
+
+
+
 
 def start_func()-> None:
     cluster = get_cli_arguments()
