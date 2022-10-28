@@ -10,13 +10,15 @@ ENV LOGSTASH_DEBUG=false \
     ADAPTER_AIMODELSERVER_INDEX="adapter_stream_ai_scoring" \
     # WEBSCADA STREAM CONFIGURATION
     WEBSCADA_STREAM_INDEX="webscada_stream" \
-	#HDFS MONITORING CONFIGURATION
-	HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
+        #HDFS MONITORING CONFIGURATION
+    HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
     HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
     HDFS_MONITOR_RADAR_INDEX="hdfs_monitor_radar"\
     HDFS_MONITOR_MWS_INDEX="hdfs_monitor_mws"\
     HDFS_MONITOR_WEBSCADA_INDEX="hdfs_monitor_webscada"\
-    HDFS_ALERT_INDEX="hdfs_alerts_index"\    
+    HDFS_MONITOR_VCU_INDEX="hdfs_monitor_vcu"\
+    HDFS_MONITOR_MATDB_INDEX="hdfs_monitor_matdb"\
+    HDFS_ALERT_INDEX="hdfs_alerts_index"\
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
     # CLOUDERA MANAGER CONFIGURATION
@@ -24,11 +26,15 @@ ENV LOGSTASH_DEBUG=false \
     CLOUDERA_MANAGER_SCHEDULE_INTERVAL=10 \
     # SOLACE CONFIGURATION
     SOLACE_MONITOR_SCHEDULE_INTERVAL=180\
+    SOLACE_MONITOR_SCHEDULE_INTERVAL_FMIN=240\
     SOLACE_ENDPOINTS_QUEUES_INDEX="solace_endpoints_queues" \
     SOLACE_ENDPOINTS_TOPICS_INDEX="solace_endpoints_topics" \
     SOLACE_HEALTH_INDEX="solace_health" \
+    #DATA PUBLISHER CONFIGURATION
     DATAPUBLISHER_INDEX="data_publisher_index" \
-    SPARK_MERGER_INDEX="smt_merger_logs"\
+    SMT_MERGER_INDEX="smt_merger_logs"\
+    MES_MERGER_INDEX="mes_merger_logs"\
+    IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
     VIRTUAL_ENV=/opt/venv
 
 # Setup curl
@@ -53,7 +59,7 @@ COPY python_script/ $LOGSTASH_BASE/python_scripts/
 COPY pipelines/ $LOGSTASH_BASE/pipeline
 COPY pipelines.yml $LOGSTASH_BASE/config/
 COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
+RUN mkdir $LOGSTASH_BASE/output
 ENV REQUESTS_CA_BUNDLE=$LOGSTASH_BASE/certificates/BOSCH-CA-DE_pem.cer
 # Run logstash
 CMD logstash
-

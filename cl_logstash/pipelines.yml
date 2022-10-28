@@ -1,11 +1,14 @@
 - pipeline.id: hdfs_alert
   path.config: "${LOGSTASH_BASE}/pipeline/hdfs_alert.conf"
   queue.type: persisted
+- pipeline.id: image_pipeline
+  path.config: "${LOGSTASH_BASE}/pipeline/image_pipeline.conf"
+  queue.type: persisted
 - pipeline.id: smt_merger_logs
   path.config: "${LOGSTASH_BASE}/pipeline/smt_merger_logs.conf"
   queue.type: persisted
-- pipeline.id: data_publisher
-  path.config: "${LOGSTASH_BASE}/pipeline/data_publisher.conf"
+- pipeline.id: mes_merger_logs
+  path.config: "${LOGSTASH_BASE}/pipeline/mes_merger_logs.conf"
   queue.type: persisted
 - pipeline.id: webscada_stream
   path.config: "${LOGSTASH_BASE}/pipeline/webscada_stream.conf"
@@ -90,4 +93,7 @@
   queue.type: persisted
 - pipeline.id: adapter_input
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_input.conf"
+  queue.type: persisted
+- pipeline.id: data_publisher
+  path.config: "${LOGSTASH_BASE}/pipeline/data_publisher.conf"
   queue.type: persisted
