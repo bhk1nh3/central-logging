@@ -1,4 +1,5 @@
-from msilib.schema import Class
+import  psutil
+import schedule
 import paramiko
 import json
 import time
@@ -20,6 +21,13 @@ class HDFS_monitor:
         self.__get_logstash_cred()
         self.__main_func()
 
+
+    def __get_processid(self):
+
+        PID = int(os.getppid())
+        print("Process ID:",PID,self._cluster)
+        self._processid = PID
+
     def __get_location(self,db:str,path):
         if self._pipeline == "webscada":
             location = "/proc/"+path+db
@@ -38,7 +46,7 @@ class HDFS_monitor:
         return location
 
     def __get_logstash_cred(self):
-        dir=os.path.dirname(__file__)
+        dir = os.getcwd()
         filepath = dir + "/dir_path.yml"
         with open(filepath, 'r') as file:
             hdfsconnfig = yaml.safe_load(file)
@@ -46,7 +54,6 @@ class HDFS_monitor:
         self._cred=hdfsconnfig['credentials']
         self._pipeconfig=hdfsconnfig[self._pipeline]
         self._config = hdfsconnfig['clusters'][self._cluster]
-
 
     def __hdfs_command_execution(self,client,location):
         """
@@ -61,19 +68,19 @@ class HDFS_monitor:
             location = location+str(serverdate)
 
         command = "hdfs dfs -ls -t -r " + location + " | tail -1"
-        print("Triggering Command : ", command)
+       # print("Triggering Command : ", command)
         stdin, stdout, stderr = client.exec_command(command)
         output=stdout.read().decode()
         err = stderr.read().decode()
 
         if "No such file or directory" in err:
             for x in ["/process_date=","/extract_date=","/date="]:
-                print(x)
+#                print(x)
                 if x in location:
                     index = location.find(x) #stores the index of a substring or char
                     location=location[:index]
                     command = "hdfs dfs -ls -t -r " + location + " | tail -1"
-                    print("Triggering Command : ", command)
+#                    print("Triggering Command : ", command)
                     stdin, stdout, stderr = client.exec_command(command)
                     output=stdout.read().decode()
                     err = stderr.read().decode()
@@ -86,9 +93,8 @@ class HDFS_monitor:
         #print("serverdate:",serverdate)
         return output,err,serverdate
 
-
     def __main_func(self):
-    
+
         result,client = initialize_connection(self._config['host'],self._cred['user'], self._cred['password'])
         if self._pipeline =="radar":
             database = self._config[self._pipeline]['db']
@@ -104,7 +110,7 @@ class HDFS_monitor:
 
         for db in database:
             final_output =[]
-            print("Database:",db)
+#            print("Database:",db)
             for path in paths:
                 final={}
                 location = self.__get_location(db,path)
@@ -142,7 +148,7 @@ class HDFS_monitor:
                     final_output.append(final)
                     #print('final output inside loop:',json.dumps(final_output))
                 #break
-            print("Final Output:",json.dumps(final_output))
+#            print("Final Output:",json.dumps(final_output))
             if self._data_transfer :
                 response = senddata_to_logstash(final_output,self._logstash['host'],self._logstash['port'])
                 #print(response)
@@ -155,7 +161,19 @@ class HDFS_monitor:
         client.close()
         return "Succesfully completed"
 
+def killtree(pid, including_parent=True):
+    parent = psutil.Process(pid)
+    for child in parent.children(recursive=True):
+        print ("child", child)
+        child.kill()
+    if including_parent:
+        parent.kill()
 
+def get_processid():
+#        curr_proc = multiprocessing.current_process()
+        PID = int(os.getppid())
+        print("Parent Process ID:",PID)
+        return PID
 
 def get_cli_arguments():
     """
@@ -163,17 +181,16 @@ def get_cli_arguments():
     """
     cli_parser = argparse.ArgumentParser()
     cli_parser.add_argument("--pipeline", dest="pipeline", required=True)
-    cli_var =  vars(cli_parser.parse_args())
-    return cli_var['pipeline']
+    value =  vars(cli_parser.parse_args())
+    return value['pipeline']
 
 def get_yaml_config(pipeline):
         """
             Reading the below details from dir_path yaml file
             -> host information for specific cluster
         """
-        dir=os.path.dirname(__file__)
+        dir = os.getcwd()
         filepath = dir + "/dir_path.yml"
-        print("FilePath :", filepath)
         with open(filepath, 'r') as file:
             hdfsconnfig = yaml.safe_load(file)
 
@@ -201,15 +218,14 @@ def initialize_connection(host, user, passwd):
             except  paramiko.SSHException:
                 connected = False
                 ssh_session.close()
-                print("Connection to %s failed, Retry: %s" % (host,retries))
+                #print("Connection to %s failed, Retry: %s" % (host,retries))
                 retries = retries + 1
                 continue
             else:
-                print("Successfully connected to remote machine({}) in {} time".format(host,retries))
+                #print("Successfully connected to remote machine({}) in {} time".format(host,retries))
                 return True, ssh_session
 
         return False, 'Connection to %s failed {}'.format(host)
-
 
 def getTimeDifferenceFromNow(timestamp,serverdate):
     """
@@ -239,19 +255,20 @@ def senddata_to_logstash(data,host,port):
         raise SystemExit(err2)
     return response
 
-
-
 def multiprocess():
      pipeline = get_cli_arguments()
      config =  get_yaml_config(pipeline)
-     data_transfer = False
+     data_transfer = True
      pool_obj = multiprocessing.Pool()
      result = pool_obj.map(partial(HDFS_monitor,pipeline,data_transfer),config['clusters'])
      pool_obj.terminate()
      pool_obj.join()
-     print(result)
-
+     pid = get_processid()
+     return result,pid
 
 if __name__ == "__main__":
 
-   multiprocess()
+    result,pid = multiprocess()
+    if result:
+       time.sleep(120)
+       killtree(pid)
