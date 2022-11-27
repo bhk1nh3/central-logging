@@ -1,0 +1,29 @@
+
+#VCU Queues
+
+"WujP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
+"WujP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
+"PgP1/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
+"PgP1/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
+"CljP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com" : actual_consumer
+"CljP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com" : actual_consumer
+
+
+#SMT
+"SzhP1/AOI/Pool/Json/Pool/Json/Extended/Queue|szhvm224.apac.bosch.com" : actual_consumer
+"NhP1/AOI/Pool/Json/Pool/Json/Extended/Queue|nh3vm109.apac.bosch.com" : actual_consumer
+
+
+
+
+#MWS_XML
+"AnP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|an0vm020.de.bosch.com" : actual_consumer
+"BrgP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|rt0vm1099.de.bosch.com" : actual_consumer
+"HtvP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|htvvm612.emea.bosch.com" : actual_consumer
+"MoP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|mo0vm00026.emea.bosch.com" : actual_consumer
+"NhP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|nh0vm00086.apac.bosch.com" : actual_consumer
+"RBEM/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|md0vm126.emea.bosch.com" : actual_consumer
+"RtP2/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|rt0vm1099.de.bosch.com" : actual_consumer
+"SzhP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|szhvm224.apac.bosch.com" : actual_consumer
+"SzP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|sz0vm292.de.bosch.com" : actual_consumer
+"WujP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|szhvm224.apac.bosch.com" : actual_consumer

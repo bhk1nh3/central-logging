@@ -1,0 +1,328 @@
+logstash:
+  host: si0vmc3048.de.bosch.com
+  port: 5041
+
+credentials:
+  user: dummyuser
+  password: dummypasswd
+
+mes:
+    clusters:
+      - PgP1
+      - BrgP
+      - MdP
+      - RtP2
+      - SzhP1
+      - HtvP
+      - JuP1
+      - CljP
+      - AnP
+      - SzP
+      - NhP1
+      - Mop
+    path:
+      - /mes/parsing-backup/source-data-json
+      - /mes/parsing/mes-locations/state=staged
+      - /mes/parsing/mes-results/state=staged
+      - /mes/parsing/mes-locations/state=consolidated
+      - /mes/parsing/mes-results/state=consolidated
+      - /mes/parsing-backup/mes-setups
+      - /mes/parsing-backup/mes-parts
+      - /mes/parsing-backup/mes-components
+      - /mes/parsing-backup/mes-errors
+      - /mes/parsing-backup/mes-setup-uniqueparts
+      - /mes/parsing-backup/mes-batch
+
+smt:
+  clusters:
+      - PgP1
+      - RtP2
+      - SzP
+      - BrgP
+      - HtvP
+      - SzhP1
+      - AnP
+      - CljP
+      - JuP1
+      - NhP1
+  path:
+      - /main/core/lmp_markings
+      - /main/core/rfl_solderings
+      - /main/core/sji_tests
+      - /main/core/smd_traces
+      - /main/core/spi_tests
+      - /main/core/smd_programs
+      - /main/core/spp_prints
+
+radar:
+  clusters:
+      - JuP1
+      - RtP2
+      - HtvP
+
+mws:
+  clusters:
+      - HtvP
+      - BrgP
+      - AnP
+      - NhP1
+      - MdP
+      - RtP2
+      - SzhP1
+      - SzP
+      - MoP
+  path:
+      - mws/main/   
+
+webscada:
+  clusters:
+      - RtP2
+  path:
+      - finalassembly/webscada/      
+
+vcu:
+  clusters:
+      - CljP
+      - PgP1
+      - WujP
+  path:
+      - /vcu/dispensing/vcuDispensingOutput
+      - /vcu/tightening/vcuTighteningOutputPlc   
+
+matdb:
+  clusters:
+      - CljP
+      - AnP
+      - HtvP
+      - SzhP1
+      - NhP1
+      - RtP2
+      - SzP   
+  path:
+      - /job_control
+      - /mat_blocks
+      - /mat_data
+      - /mat_history
+      - /mat_params
+      - /msd_history
+      - /msl_definition
+      - /setup_history      
+  szhp_paths:
+      - /mat_job_control
+      - /mat_mat_blocks
+      - /mat_mat_data
+      - /mat_mat_data_arch
+      - /mat_mat_history
+      - /mat_mat_params
+      - /mat_msd_history
+      - /mat_setup_history
+      - /pgp_job_control
+      - /pgp_mat_blocks
+      - /pgp_mat_blocks_historic
+      - /pgp_mat_data
+      - /pgp_mat_data_historic
+      - /pgp_mat_history
+      - /pgp_mat_params
+      - /pgp_setup_history
+      - /szhmat_job_control
+      - /szhmat_mat_blocks
+      - /szhmat_mat_data
+      - /szhmat_mat_history
+      - /szhmat_mat_params
+      - /szhmat_msd_history
+      - /szhmat_msl_definition
+      - /szhmat_setup_history
+
+clusters:
+    PgP1:
+        host: pg0vm00060.apac.bosch.com
+        ip: 10.182.1.24
+        mes:
+            - pg1mes1
+        vcu:
+            - vcu_plc_pgp1
+        smt:
+              - smt                
+    BrgP:
+        host: brgvm00185.emea.bosch.com
+        ip:  10.121.101.176
+        mes:
+              - brgmes4
+        smt:
+              - smt    
+        mws:
+              - brgmws1/main/mwsXmlSource_brgmwsm1
+              - brgmws1/main/brgmwsm1
+    MdP:
+        host: md0vm66.emea.bosch.com
+        ip:  10.100.161.26
+        mes:
+              - mdmpt04a_pps3qual
+              - mdmpt02a_pas6qual
+              - mdmpt01a_uss5qual
+              - mduss6_qual
+        mws:
+              - mddbmd01
+              - mwsXmlSource        
+    RtP2:
+        host: rt0vm773.de.bosch.com
+        ip:  10.13.47.33
+        mes:
+              - rtmes5
+              - rtp2ap1
+              - brgmes4 
+        webscada:
+              - sep_asenticsaoi_heatsink
+              - source_sep_asenticsaoi_heatsink
+              - sep_asenticsaoi_dbc
+              - source_sepVisionDBC
+        smt:
+              - smt   
+        mws:      
+              - rtmwsmd1
+              - mwsXmlSource
+        matdb:
+              - matdb               
+        radar:
+            db:
+              - radar
+            path:
+              - /brgp/sourceTransformation_data/extract_date=
+              - /brgp/mrrRtpVasapi/date=
+              - /mrr_source_data/extract_date=
+              - /mrr_xml_rtp2_vasapi/process_date=            
+    SzhP1:
+        host: szhvm094.apac.bosch.com
+        ip:  10.54.9.26
+        mes:
+              - pg1mes1
+              - sudbl50
+              - sudbl52
+              - sudbl54
+              - sudbl56
+              - sudbl58
+              - sudbl60
+              - sudbl64
+              - wujdbl11
+              - wujdbl17
+              - wujdbl32
+              - wujdbl34
+              - wujdbl36
+              - wujdbl40
+        mws:
+              - szhmwsh1
+              - mwsXmlSource
+              - mws_xml_wuj
+              - mwsXmlSourceWuj
+        smt:
+              - smt                  
+        matdb:
+              - matdb             
+    HtvP:
+        host: htvvm285.emea.bosch.com
+        ip:  10.75.3.31
+        mes:
+              - htvolap1
+              - htvolap2
+              - htvolap3
+              - htvolap4
+              - htvolap5
+        radar:
+            db:
+                - radar
+            path:
+
+                - /sourceTransformation_data/extract_date=
+                - /mrrHtvpVasapi/date=
+        smt:
+              - smt       
+        mws:
+              - mwsXmlSource
+              - mws_xml   
+        matdb:
+              - matdb                                           
+    JuP1:
+        host: ju2avm004.us.bosch.com
+        ip:  10.226.53.25
+        mes:
+              - jumes2
+              - jumes16
+              - jumes28 
+        smt:
+              - smt 
+        radar:
+            db:
+              - radar
+            path:
+              - /sourceTransformation_data/extract_date=
+              - /mrrJupVasapi/date=                          
+    CljP:
+        host: cljvm089.emea.bosch.com
+        ip:  10.74.71.26
+        mes:
+              - cljap02
+              - cljap03
+              - cljap04
+        vcu:
+              - ecur_plc    
+        smt:
+              - smt 
+        matdb:
+              - matdb                                       
+    AnP:
+        host: an0vm004.de.bosch.com
+        ip:  10.17.115.23
+        mes:
+              - anpquery
+              - anpolapsar
+              - anphybridolap
+              - anpcd4olap
+              - anpbsolap
+        mws:
+              - mwsXmlSource
+              - mws_xml        
+        smt:
+              - smt 
+        matdb:
+              - matdb
+    SzP:
+        host: sz0vm143.de.bosch.com
+        ip:  10.27.35.33
+        mes:
+              - szpmesrep_quality
+        mws:
+              - szmwsmd1
+              - mwsXmlSource      
+        smt:
+              - smt   
+        matdb:
+              - matdb                            
+    NhP1:
+        host: nh3vm078.apac.bosch.com
+        ip:  10.166.33.26
+        mes:
+              - nhopc09
+        mws:
+              - nhmwsmd1
+              - mwsXmlSource              
+        smt:
+              - smt  
+        matdb:
+              - matdb                
+    MoP:
+        host: mo0vm004.emea.bosch.com
+        ip:  10.81.9.26
+        cluster: MoP
+        mes:
+              - momes2
+        mws:
+              - momwsmd1
+              - mwsXmlSource        
+    WujP:
+        host: szhvm094.apac.bosch.com
+        ip:  10.54.9.26
+        vcu:
+            - vcu_plc_wujp  
+   
+
+

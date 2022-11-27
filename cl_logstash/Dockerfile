@@ -1,0 +1,65 @@
+FROM rb-dtr.de.bosch.com/centralized_logging/logstash:7.16.1
+
+ENV LOGSTASH_DEBUG=false \
+    LOGSTASH_BASE=/usr/share/logstash \
+    # ADAPTER STREAM CONFIGURATION
+    ADAPTER_INDEX="adapter_stream" \
+    ADAPTER_QUALITY_INDEX="adapter_quality_index" \
+    ADAPTER_STARTUP_INDEX="adapter_startup" \
+    ADAPTER_STARTUP_SOURCE_INDEX="adapter_startup_source" \
+    ADAPTER_AIMODELSERVER_INDEX="adapter_stream_ai_scoring" \
+    # WEBSCADA STREAM CONFIGURATION
+    WEBSCADA_STREAM_INDEX="webscada_stream" \
+        #HDFS MONITORING CONFIGURATION
+    HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
+    HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
+    HDFS_MONITOR_RADAR_INDEX="hdfs_monitor_radar"\
+    HDFS_MONITOR_MWS_INDEX="hdfs_monitor_mws"\
+    HDFS_MONITOR_WEBSCADA_INDEX="hdfs_monitor_webscada"\
+    HDFS_MONITOR_VCU_INDEX="hdfs_monitor_vcu"\
+    HDFS_MONITOR_MATDB_INDEX="hdfs_monitor_matdb"\
+    HDFS_ALERT_INDEX="hdfs_alerts_index"\
+    # VASAPI STREAM CONFIGURATION
+    VASAPI_STREAM_INDEX="vasapi_stream" \
+    # CLOUDERA MANAGER CONFIGURATION
+    CLOUDERA_MANAGER_INDEX="cloudera_manager" \
+    CLOUDERA_MANAGER_SCHEDULE_INTERVAL=10 \
+    # SOLACE CONFIGURATION
+    SOLACE_MONITOR_SCHEDULE_INTERVAL=180\
+    SOLACE_MONITOR_SCHEDULE_INTERVAL_FMIN=240\
+    SOLACE_ENDPOINTS_QUEUES_INDEX="solace_endpoints_queues" \
+    SOLACE_ENDPOINTS_TOPICS_INDEX="solace_endpoints_topics" \
+    SOLACE_HEALTH_INDEX="solace_health" \
+    #DATA PUBLISHER CONFIGURATION
+    DATAPUBLISHER_INDEX="data_publisher_index" \
+    SMT_MERGER_INDEX="smt_merger_logs"\
+    MES_MERGER_INDEX="mes_merger_logs"\
+    IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
+    VIRTUAL_ENV=/opt/venv
+
+# Setup curl
+USER root
+RUN yum install -y curl
+# Setup python environment
+RUN yum install -y python3
+RUN python3 -m venv $VIRTUAL_ENV
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+RUN python -m pip install --upgrade pip==20.2.4
+COPY requirements.txt requirements.txt
+RUN pip install -r requirements.txt
+# Clean base image
+RUN rm -f $LOGSTASH_BASE/pipeline/logstash.conf
+RUN rm -f $LOGSTASH_BASE/pipelines.yml
+RUN rm -f $LOGSTASH_BASE/config/logstash.yml
+# Install plugins
+RUN $LOGSTASH_BASE/bin/logstash-plugin install logstash-output-syslog
+# Copy configuration files and certificates
+COPY logstash.yml $LOGSTASH_BASE/config/
+COPY python_script/ $LOGSTASH_BASE/python_scripts/
+COPY pipelines/ $LOGSTASH_BASE/pipeline
+COPY pipelines.yml $LOGSTASH_BASE/config/
+COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
+RUN mkdir $LOGSTASH_BASE/output
+ENV REQUESTS_CA_BUNDLE=$LOGSTASH_BASE/certificates/BOSCH-CA-DE_pem.cer
+# Run logstash
+CMD logstash

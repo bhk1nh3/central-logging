@@ -1,0 +1,26 @@
+logstash:
+  host: si0vmc3048.de.bosch.com
+  port: 5047
+
+credentials:
+  user: dummyuser
+  password: dummypasswd
+
+
+greplist:
+   - merge.MergeWorker
+   - E 'ERROR | WARN'
+   - Spark application started
+   - status
+
+clusters:
+
+      RtP2:
+          host: rt0vm773.de.bosch.com
+          applications:
+            - t_rtp2ap1_proc-mes-process-tables-merger_0_to_1376.conf
+            - t_rtp2ap1_proc-mes-process-tables-merger_1377_to_2030.conf
+            - t_rtp2ap1_proc-mes-process-tables-merger_2032_to_402.conf	
+
+
+
