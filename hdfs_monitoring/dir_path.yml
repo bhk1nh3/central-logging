@@ -78,7 +78,14 @@ webscada:
   clusters:
       - RtP2
   path:
-      - finalassembly/webscada/      
+      - /proc/finalassembly/webscada/sep_asenticsaoi_dbc
+      - /proc/finalassembly/webscada/sep_asenticsaoi_heatsink
+      - /proc/finalassembly/webscada/source_sep_asenticsaoi_heatsink
+      - /proc/finalassembly/webscada/source_sepVisionDBC
+      - /test/pe/webscada/bww_bonder_test
+      - /test/pe/webscada/ilb_laserbonder_aoi
+      - /test/pe/webscada/source_pm5_viscom_aoi
+      - /test/pe/webscada/test_source_bww_bonder  
 
 vcu:
   clusters:
@@ -172,10 +179,7 @@ clusters:
               - rtp2ap1
               - brgmes4 
         webscada:
-              - sep_asenticsaoi_heatsink
-              - source_sep_asenticsaoi_heatsink
-              - sep_asenticsaoi_dbc
-              - source_sepVisionDBC
+              - webscada
         smt:
               - smt   
         mws:      
