@@ -20,8 +20,6 @@ class HDFS_monitor:
         self._data_transfer=data_transfer
         self.__get_logstash_cred()
         self.__main_func()
-
-
     def __get_processid(self):
 
         PID = int(os.getppid())
@@ -30,14 +28,9 @@ class HDFS_monitor:
 
     def __get_location(self,db:str,path):
         if self._pipeline == "webscada":
-            location = "/proc/"+path+db
+            location = path
         elif self._pipeline == "mws":
-                if self._cluster == "BrgP":
-                    if  "mwsXmlSource" in db :
-                        location = "/proc/"+db+"/extract_date="
-                    else :
-                        location = "/proc/"+db+"/result_date="
-                elif  "mwsXmlSource" in db :
+                if  "mwsXmlSource" in db :
                     location = "/proc/"+path+db+"/extract_date="
                 else:
                     location = "/proc/"+path+db+"/result_date="
@@ -68,7 +61,7 @@ class HDFS_monitor:
             location = location+str(serverdate)
 
         command = "hdfs dfs -ls -t -r " + location + " | tail -1"
-       # print("Triggering Command : ", command)
+        # print("Triggering Command : ", command)
         stdin, stdout, stderr = client.exec_command(command)
         output=stdout.read().decode()
         err = stderr.read().decode()
@@ -100,7 +93,10 @@ class HDFS_monitor:
             database = self._config[self._pipeline]['db']
             paths = self._config[self._pipeline]['path']
         elif self._pipeline == "matdb" and self._cluster == "SzhP1":
-            self._path=self._pipeconfig['szhp_paths']
+            paths=self._pipeconfig['szhp_paths']
+            database = self._config[self._pipeline]
+        elif self._pipeline == "matdb" and self._cluster == "PgP1":
+            paths=self._pipeconfig['pgp_paths']
             database = self._config[self._pipeline]
         else:
             database = self._config[self._pipeline]
@@ -116,7 +112,7 @@ class HDFS_monitor:
                 location = self.__get_location(db,path)
                 output,error,serverdate = self.__hdfs_command_execution(client,location)
                 #print("Query Output:",output,len(output))
-                if error :
+                if error and output =="":
                     #parsing the ouptut of the hdfs command
                     print("Error :",error)
                     continue
@@ -129,7 +125,8 @@ class HDFS_monitor:
                     filename = rawlist[-1]
                     timestamp =  str(rawlist[-3]) +" "+ str(rawlist[-2])
                     diff_min = getTimeDifferenceFromNow(timestamp,serverdate)
-                    format_date= str(datetime.date.today())
+                    self._filesize = self.__get_file_size(client)
+#                    format_date= str(datetime.date.today())
                     final=  {
                                 "filename": filename,
                                 "last_updated": timestamp,
@@ -140,8 +137,7 @@ class HDFS_monitor:
                                 "time_diff_min" : diff_min,
                                 "pipeline": self._pipeline,
                             "current_plant_time": serverdate,
-                                "database": db,
-                                "format_date" : format_date
+                                "database": db
                             }
 
                     #print("output:",final)
@@ -272,3 +268,4 @@ if __name__ == "__main__":
     if result:
        time.sleep(120)
        killtree(pid)
+       
