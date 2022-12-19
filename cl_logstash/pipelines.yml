@@ -1,6 +1,9 @@
 - pipeline.id: hdfs_alert
   path.config: "${LOGSTASH_BASE}/pipeline/hdfs_alert.conf"
   queue.type: persisted
+- pipeline.id: shiftbook_status
+  path.config: "${LOGSTASH_BASE}/pipeline/shiftbook.conf"
+  queue.type: persisted
 - pipeline.id: image_pipeline
   path.config: "${LOGSTASH_BASE}/pipeline/image_pipeline.conf"
   queue.type: persisted
