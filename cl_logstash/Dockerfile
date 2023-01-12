@@ -36,6 +36,7 @@ ENV LOGSTASH_DEBUG=false \
     MES_MERGER_INDEX="mes_merger_logs"\
     IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
     SHIFTBOOK_INDEX="shiftbook_logs"\
+    RBEM_WINLOG_INDEX="rbem_winlog_logs"\
     VIRTUAL_ENV=/opt/venv
 
 # Setup curl

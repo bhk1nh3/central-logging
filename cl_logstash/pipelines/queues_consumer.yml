@@ -1,26 +1,19 @@
-#VCU Queues
 
-"WujP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
-"WujP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
-"PgP1/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
-"PgP1/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
-"CljP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com" : actual_consumer
-"CljP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com" : actual_consumer
 
 #MES
 "PgP1/MES/OGG/CDC/Pg1mes1/JsonTransac/Raw/Queue|pg0vm00018.apac.bosch.com" : actual_consumer
 
-#webscada
-"CljP/VCU/PLC/StationError/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com" : actual_consumer
-
 #Radar
 "RtP2/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|rt0vm00352.de.bosch.com" : actual_consumer
 "BrgP/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|brgvm00127.emea.bosch.com" : actual_consumer
+"WujP/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|wujvm00065.apac.bosch.com": actual_consumer
 
 #MWS_XML
 "AnP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|an0vm00030.de.bosch.com" : actual_consumer
 "BrgP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|brgvm00127.emea.bosch.com" : actual_consumer
+"CljP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|cljvm00356.emea.bosch.com" : actual_consumer
 "HtvP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|htvvm00724.emea.bosch.com" : actual_consumer
+"JuP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|ju2vm00257.us.bosch.com"  : actual_consumer
 "MoP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|mo0vm00026.emea.bosch.com" : actual_consumer
 "NhP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|nh0vm00086.apac.bosch.com" : actual_consumer
 "RBEM/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|md0vm00158.emea.bosch.com" : actual_consumer
@@ -28,6 +21,7 @@
 "SzhP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|szhvm00387.apac.bosch.com" : actual_consumer
 "SzP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|sz0vm292.de.bosch.com" : actual_consumer
 "WujP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|wujvm00065.apac.bosch.com" : actual_consumer
+
 
 #SMT Queues
 #AnP
@@ -150,3 +144,22 @@
 "SzP/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
 "SzP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
 "SzP/SPP/Ekra/Json/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
+
+#wjup
+"WujP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com": actual_consumer
+"WujP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com": actual_consumer
+"WujP/VCU/PLC/StationError/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com": actual_consumer
+
+#clj webscada
+"CljP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com": actual_consumer
+"CljP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com":actual_consumer
+"CljP/VCU/PLC/StationError/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com": actual_consumer
+
+#Pgp1 webscada
+"PgP1/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
+"PgP1/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
+"PgP1/VCU/PLC/StationError/Vasapi/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
+
+
+"PgP1/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
+"PgP1/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
