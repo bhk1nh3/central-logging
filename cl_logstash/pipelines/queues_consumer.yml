@@ -6,6 +6,7 @@
 #Radar
 "RtP2/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|rt0vm00352.de.bosch.com" : actual_consumer
 "BrgP/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|brgvm00127.emea.bosch.com" : actual_consumer
+"WujP/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|wujvm00065.apac.bosch.com": actual_consumer
 
 #MWS_XML
 "AnP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|an0vm00030.de.bosch.com" : actual_consumer
