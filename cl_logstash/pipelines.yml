@@ -7,6 +7,9 @@
 - pipeline.id: ecu_heartbeat_logs
   path.config: "${LOGSTASH_BASE}/pipeline/ecu_heartbeat.conf"
   queue.type: persisted
+- pipeline.id: ecu_filebeat_logs
+  path.config: "${LOGSTASH_BASE}/pipeline/ecu_filebeat.conf"
+  queue.type: persisted
 - pipeline.id: rbem_winlog_events
   path.config: "${LOGSTASH_BASE}/pipeline/rbem_winlog.conf"
   queue.type: persisted
