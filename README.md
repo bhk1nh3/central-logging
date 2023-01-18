@@ -57,8 +57,8 @@ to get in contact with you or provide feedback.
 ### Maintainers <a name="maintainers"></a>
 
 * Florian Jetter (AE/PJ-SW43)
-* Rahul Dey (AE/MSD-IN)
-* Hannes Wolf (AE/PJ-SW43)
+* Kumar Rahul (AE/MSD-DAP-IN)
+* Hari Priya S (AE/MSD-DAP-IN) 
 
 ### Contributors <a name="contributors"></a>
 

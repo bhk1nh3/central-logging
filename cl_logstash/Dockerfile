@@ -37,6 +37,8 @@ ENV LOGSTASH_DEBUG=false \
     IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
     SHIFTBOOK_INDEX="shiftbook_logs"\
     RBEM_WINLOG_INDEX="rbem_winlog_logs"\
+    ECU_HEARTBEAT_INDEX="ecu_heartbeat_index"\    
+    ECU_FILEBEAT_INDEX="ecu_filebeat_index"\
     VIRTUAL_ENV=/opt/venv
 
 # Setup curl
