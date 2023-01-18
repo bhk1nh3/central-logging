@@ -1,9 +1,9 @@
 #AnP MES
-"anphybridolappipeline|an0vm020.de.bosch.com": actual_consumer
-"anpcd4olappipeline|an0vm020.de.bosch.com": actual_consumer
-"anpbsolappipeline|an0vm020.de.bosch.com": actual_consumer
-"anpquerypipeline|an0vm020.de.bosch.com": actual_consumer
-"anpolapsarpipeline|an0vm020.de.bosch.com": actual_consumer
+"anphybridolappipeline|an0vm00030.de.bosch.com": actual_consumer
+"anpcd4olappipeline|an0vm00030.de.bosch.com": actual_consumer
+"anpbsolappipeline|an0vm00030.de.bosch.com": actual_consumer
+"anpquerypipeline|an0vm00030.de.bosch.com": actual_consumer
+"anpolapsarpipeline|an0vm00030.de.bosch.com": actual_consumer
 
 #BrgP
 "brgmes4pipeline|brgvm00127.emea.bosch.com": actual_consumer
