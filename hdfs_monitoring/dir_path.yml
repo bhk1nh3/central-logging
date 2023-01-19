@@ -199,7 +199,6 @@ clusters:
         host: szhvm094.apac.bosch.com
         ip:  10.54.9.26
         mes:
-              - pg1mes1
               - sudbl50
               - sudbl52
               - sudbl54
