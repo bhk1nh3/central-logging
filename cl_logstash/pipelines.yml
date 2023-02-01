@@ -4,6 +4,9 @@
 - pipeline.id: shiftbook_status
   path.config: "${LOGSTASH_BASE}/pipeline/shiftbook.conf"
   queue.type: persisted
+- pipeline.id: cluster_health
+  path.config: "${LOGSTASH_BASE}/pipeline/cluster_health.conf"
+  queue.type: persisted
 - pipeline.id: ecu_heartbeat_logs
   path.config: "${LOGSTASH_BASE}/pipeline/ecu_heartbeat.conf"
   queue.type: persisted

@@ -10,7 +10,7 @@ ENV LOGSTASH_DEBUG=false \
     ADAPTER_AIMODELSERVER_INDEX="adapter_stream_ai_scoring" \
     # WEBSCADA STREAM CONFIGURATION
     WEBSCADA_STREAM_INDEX="webscada_stream" \
-        #HDFS MONITORING CONFIGURATION
+    #HDFS MONITORING CONFIGURATION
     HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
     HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
     HDFS_MONITOR_RADAR_INDEX="hdfs_monitor_radar"\
@@ -39,6 +39,7 @@ ENV LOGSTASH_DEBUG=false \
     RBEM_WINLOG_INDEX="rbem_winlog_logs"\
     ECU_HEARTBEAT_INDEX="ecu_heartbeat_index"\    
     ECU_FILEBEAT_INDEX="ecu_filebeat_index"\
+    CLUSTER_HEALTH_INDEX="cluster_health_index"\
     VIRTUAL_ENV=/opt/venv
 
 # Setup curl
