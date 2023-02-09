@@ -1,0 +1,197 @@
+logstash:
+  host: si0vmc3048.de.bosch.com
+  port: 5045
+
+credentials:
+  user: dummyuser
+  password: dummypasswd
+
+
+smt:
+  greplist:
+    - merge.MergeWorker
+    - E 'ERROR | WARN'
+    - Spark application started
+    - status
+
+  clusters:
+        AnP:
+            host: an0vm004.de.bosch.com
+            applications:
+              - ANP.main.smt.ndm.parquet.merger.conf
+              - ANP.main.smt.parquet.merger.conf
+              - ANP.main.spi.text.merger.conf_application.conf
+              - ANP.main.spi.parquet.merger.conf_application.conf
+              
+        BrgP:
+            host: brgvm00185.emea.bosch.com
+            applications:
+              - BRGP.main.smt.ndm.parquet.merger.conf
+              - BRGP.main.smt.parquet.merger.conf
+              - BRGP.main.spi.text.merger.conf_application.conf
+              - BRGP.main.spi.parquet.merger.conf_application.conf
+              
+        CljP:
+            host: cljvm089.emea.bosch.com
+            applications:
+              - CLJP.main.smt.parquet.merger.conf
+              - CLJP.main.smt.ndm.parquet.merger.conf
+              - CLJP.main.spi.text.merger.conf_application.conf
+              - CLJP.main.spi.parquet.merger.conf_application.conf            
+              
+        HtvP:
+            host: htvvm285.emea.bosch.com
+            applications:
+              - HTVP.main.smt.parquet.merger.conf
+              - HTVP.main.spi.text.merger.conf_application.conf
+              - HTVP.main.spi.parquet.merger.conf_application.conf
+              - HTVP.main.smt.ndm.parquet.merger.conf
+
+
+
+        JuP:
+            host: ju2avm004.us.bosch.com
+            applications:
+              - JUP1.main.smt.ndm.parquet.merger.conf
+              - JUP1.main.smt.parquet.merger.conf
+              - JUP1.main.spi.text.merger.conf_application.conf
+              - JUP1.main.spi.parquet.merger.conf_application.conf
+              
+
+        MoP:
+            host: mo0vm004.emea.bosch.com
+            applications:
+              - MOP.main.smt.ndm.parquet.merger.conf
+              - MOP.main.smt.parquet.merger.conf
+              - MOP.main.spi.text.merger.conf_application.conf
+              - MOP.main.spi.parquet.merger.conf_application.conf         
+
+
+        Nh3P:
+            host: nh3vm078.apac.bosch.com
+            applications:
+              - NH3P.main.smt.ndm.parquet.merger.conf
+              - NH3P.main.smt.parquet.merger.conf
+              - NH3P.main.spi.text.merger.conf_application.conf
+              - NH3P.main.spi.parquet.merger.conf_application.conf
+              
+        PgP1:
+            host: pg0vm00060.apac.bosch.com
+            applications:
+              - PGP1.main.smt.ndm.parquet.merger.conf
+              - PGP1.main.smt.parquet.merger.conf
+              - PGP1.main.spi.text.merger.conf_application.conf
+              - PGP1.main.spi.parquet.merger.conf_application.conf
+        RtP2:
+            host: rt0vm773.de.bosch.com
+            applications:
+              - RTP2.main.smt.ndm.parquet.merger.conf
+              - RTP2.main.smt.parquet.merger.conf
+              - RTP2.main.spi.text.merger.conf_application.conf
+              - RTP2.main.spi.parquet.merger.conf_application.conf            
+
+        SzhP1:
+            host: szhvm094.apac.bosch.com
+            applications:
+              - SZHP1.main.smt.ndm.parquet.merger.conf
+              - SZHP1.main.smt.parquet.merger.conf
+              - SZHP1.main.spi.text.merger.conf_application.conf
+              - SZHP1.main.spi.parquet.merger.conf_application.conf
+
+        SzP:
+            host: sz0vm143.de.bosch.com
+            applications:
+              - SZP.main.smt.ndm.parquet.merger.conf
+              - SZP.main.smt.parquet.merger.conf
+              - SZP.main.spi.text.merger.conf_application.conf
+              - SZP.main.spi.parquet.merger.conf_application.conf
+
+mes:
+  greplist:
+    - merge.MergeWorker
+    - E 'ERROR | WARN'
+    - Spark application started
+    - status
+
+  clusters:
+
+        RtP2:
+            host: rt0vm773.de.bosch.com
+            applications:
+              - t_rtp2ap1_proc-mes-process-tables-merger_0_to_1376.conf
+              - t_rtp2ap1_proc-mes-process-tables-merger_1377_to_2030.conf
+              - t_rtp2ap1_proc-mes-process-tables-merger_2032_to_402.conf
+
+mws:
+  greplist:
+    - merge.MergeWorker
+    - duplicate
+    - E 'ERROR | WARN'
+    - Spark application started
+    - status
+
+
+  clusters:
+
+        AnP:
+            host: an0vm004.de.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+
+        BrgP:
+            host: brgvm00185.emea.bosch.com
+            applications:
+              - t_mws_proc-BRGP.proc.main.mws_xml.source.merger.conf
+
+        CljP:
+            host: cljvm089.emea.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+
+        HtvP:
+            host: htvvm285.emea.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+
+        JuP:
+            host: ju2avm004.us.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+
+
+        MoP:
+            host: mo0vm004.emea.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+        MdP:
+            host: md0vm66.emea.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+
+
+        Nh3P:
+            host: nh3vm078.apac.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+
+        PgP1:
+            host: pg0vm00060.apac.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+        RtP2:
+            host: rt0vm773.de.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+
+        SzhP1:
+            host: szhvm094.apac.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+              - t_mws_proc-mws-proc-parquet-merger-wuj.conf
+
+        SzP:
+            host: sz0vm143.de.bosch.com
+            applications:
+              - t_mws_proc-mws-proc-parquet-merger.conf
+
+
