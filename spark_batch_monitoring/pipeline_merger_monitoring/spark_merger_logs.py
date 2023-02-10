@@ -6,24 +6,24 @@ import os
 from datetime import datetime
 import argparse
 import yaml
-import schedule
 import base64
-import multiprocessing
-import sys
 from pygrok import Grok
+from threading import Thread
 
 class Spark_Merger:
 
-    def __init__(self, cluster: str) -> None:
-        self._cluster= cluster
+    def __init__(self, pipeline: str, cluster: str, greplist: list) :
+        self._pipeline= pipeline
+        self._cluster = cluster
+        self._grep_list = greplist
         self.__get_logstash_cred()
-        self.__get_yaml_config(cluster,self._filepath)
         self.__mainfunc()
+
 
     def __get_logstash_cred(self):
         # dir = os.getcwd()
         dir=os.path.dirname(__file__)
-        filepath = dir + "\mes_input.yml"
+        filepath = dir + "\merger_input.yml"
         print("FilePath :", filepath)
         with open(filepath, 'r') as file:
             hdfsconnfig = yaml.safe_load(file)
@@ -31,22 +31,10 @@ class Spark_Merger:
         self._logstash_port=hdfsconnfig['logstash']['port']
         self._user=hdfsconnfig['credentials']['user']
         self._password=hdfsconnfig['credentials']['password']
-        self._filepath=filepath        
-        self._grep_list=hdfsconnfig['greplist']
-
-    def __get_yaml_config(self,cluster,filepath):
-        """
-            Reading the below details from dir_path yaml file
-            -> host information for specific cluster
-        """
-        with open(filepath, 'r') as file:
-            hdfsconnfig = yaml.safe_load(file)
-        print(hdfsconnfig['clusters'])
-        print(cluster)
-        self._config=hdfsconnfig['clusters'][cluster]
-        self._host=self._config['host']
-        self._applications = self._config['applications']
-
+        self._filepath=filepath    
+        self._host=hdfsconnfig[self._pipeline]['clusters'][self._cluster]['host']
+        self._applications = hdfsconnfig[self._pipeline]['clusters'][self._cluster]['applications']   
+        
     def __ssh_command_execution(self,client,application):
             """
                 Creates the HDFS command with dbname and hdfs path and executes it in remote machine
@@ -65,7 +53,9 @@ class Spark_Merger:
             else:
                 print("Merger apllication id not able to fetch")
                 return None, app_id
-    def __mainfunc(self):        
+
+    def __mainfunc(self): 
+      
         result,client = initialize_connection(self._host,self._user, self._password)
         if not result:
             print("Connection Failed")
@@ -95,8 +85,10 @@ class Spark_Merger:
                                 "message": log['log_message'],
                                 "application_name": app,
                                 "logger_name":log['loggername'],
-                                "hostname" : self._config['host'],
-                                "cluster" : self._cluster
+                                "hostname" : self._host,
+                                "cluster" : self._cluster,
+                                
+                                "pipeline" : self._pipeline
                                 }
                         except TypeError:
                                 print("TypeError has occurred")
@@ -105,12 +97,12 @@ class Spark_Merger:
     #                     print(final)
                     print(len(final_output))
     #                print(final_output)
-                    response = senddata_to_logstash(final_output,self._logstash_host,self._logstash_port)
-                    print(response)
-                    if response.status_code ==200:
-                        print("Successfully ingested data into logstash")
-                    else:
-                        print("Not able to send the data to logstash")
+                    # response = senddata_to_logstash(final_output,self._logstash_host,self._logstash_port)
+                    # print(response)
+                    # if response.status_code ==200:
+                    #     print("Successfully ingested data into logstash")
+                    # else:
+                    #     print("Not able to send the data to logstash")
 
             client.close()
             print('successfully process completed')
@@ -185,16 +177,27 @@ def log_parser(merger_logs):
         print("After parsing logs:",len(output))
         return output
 
-
+def get_yaml_config(pipeline):
+    """
+        Reading the below details from dir_path yaml file
+        -> host information for specific cluster
+    """
+    dir=os.path.dirname(__file__)
+    filepath = dir + "\merger_input.yml"    
+    with open(filepath, 'r') as file:
+        hdfsconnfig = yaml.safe_load(file)
+    clusters=hdfsconnfig[pipeline]['clusters']
+    grep_list=hdfsconnfig[pipeline]['greplist']   
+    return clusters,grep_list
 
 def get_cli_arguments():
     """
         Extract the pipeline argument passed to function during cli call
     """
     cli_parser = argparse.ArgumentParser()
-    cli_parser.add_argument("--cluster", dest="cluster", required=True)
+    cli_parser.add_argument("--pipeline", dest="pipeline", required=True)
     cli_var =  vars(cli_parser.parse_args())
-    return cli_var['cluster']
+    return cli_var['pipeline']
 
 def senddata_to_logstash(data,host,port):
         """
@@ -215,12 +218,21 @@ def senddata_to_logstash(data,host,port):
         return response
 
 
-
-
-def start_func()-> None:
-    cluster = get_cli_arguments()
-    Spark_Merger(cluster)
-
 if __name__ == "__main__":
+    start_time= datetime.now()
+    threads = []
+    pipeline = get_cli_arguments()
+    clusters,greplist = get_yaml_config(pipeline)
+    print(clusters)
+    for cluster in clusters:
+        print("Starting",cluster)
+        process = Thread(target=Spark_Merger, args=[pipeline,cluster,greplist])
+        process.start()
+        threads.append(process)
 
-    start_func()
+    for process in threads:
+        process.join()    
+    
+    end_time=datetime.now()
+    print(start_time,end_time)
+    print('Finished reading from Hive table', (end_time-start_time).seconds/60.0,' minutes')
