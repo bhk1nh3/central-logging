@@ -36,6 +36,7 @@ ENV LOGSTASH_DEBUG=false \
     MES_MERGER_INDEX="mes_merger_logs"\
     IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
     SHIFTBOOK_INDEX="shiftbook_logs"\
+    SHIFTBOOK_FOLDER_MONITOR_INDEX="shiftbook_folder_logs"\
     RBEM_WINLOG_INDEX="rbem_winlog_logs"\
     ECU_HEARTBEAT_INDEX="ecu_heartbeat_index"\    
     ECU_FILEBEAT_INDEX="ecu_filebeat_index"\
