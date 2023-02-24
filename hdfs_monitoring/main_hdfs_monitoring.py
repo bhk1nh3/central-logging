@@ -20,20 +20,28 @@ class HDFS_monitor:
         self._data_transfer=data_transfer
         self.__get_logstash_cred()
         self.__main_func()
-    def __get_processid(self):
 
-        PID = int(os.getppid())
-        print("Process ID:",PID,self._cluster)
-        self._processid = PID
+
+    def __mes_path_check(self,client):
+        status=1
+        filename = ""
+        file_size = 0
+        if self._diff_min > 60:
+            filename = self._filename.replace("consolidated", "staged")
+            file_size = self.__get_file_size(client,filename)
+            if file_size >  0:
+                status = 0
+                print(status,filename,file_size)
+        return status,filename,file_size
+
 
     def __get_location(self,db:str,path):
         if self._pipeline == "webscada":
             location = path
         elif self._pipeline == "mws":
-                if  "mwsXmlSource" in db :
-                    location = "/proc/"+path+db+"/extract_date="
-                else:
-                    location = "/proc/"+path+db+"/result_date="
+                location = "/proc/"+path+db
+        elif db == "mes_processes":
+            location = path
         else:
             location = "/proc/"+db+path
         return location
@@ -48,43 +56,54 @@ class HDFS_monitor:
         self._pipeconfig=hdfsconnfig[self._pipeline]
         self._config = hdfsconnfig['clusters'][self._cluster]
 
+
     def __hdfs_command_execution(self,client,location):
         """
             Creates the HDFS command with dbname and hdfs path and executes it in remote machine
             Checks for server current time
         """
-        if self._pipeline == "mws" or self._pipeline == "radar":
-            command = 'date "+%Y-%m-%d"'
-            stdin, stdout, stderr = client.exec_command(command)
-            serverdate=stdout.read().decode()
-            serverdate = serverdate.rstrip()
-            location = location+str(serverdate)
-
-        command = "hdfs dfs -ls -t -r " + location + " | tail -1"
-        # print("Triggering Command : ", command)
+        if self._pipeline == "smt":
+             command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=*/meslineno=*/eventcreatedon=*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
+        else:
+             command = " hdfs dfs -ls -R " + location + "  | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
+        print("Triggering Command : ", command)
         stdin, stdout, stderr = client.exec_command(command)
         output=stdout.read().decode()
         err = stderr.read().decode()
+        print("Output:",output)
 
-        if "No such file or directory" in err:
-            for x in ["/process_date=","/extract_date=","/date="]:
-#                print(x)
-                if x in location:
-                    index = location.find(x) #stores the index of a substring or char
-                    location=location[:index]
-                    command = "hdfs dfs -ls -t -r " + location + " | tail -1"
-#                    print("Triggering Command : ", command)
-                    stdin, stdout, stderr = client.exec_command(command)
-                    output=stdout.read().decode()
-                    err = stderr.read().decode()
-                    break
+        if "No such file or directory" in err or len(output) == 0:
+             print("**************************************************************************************************")
+             command = "hdfs dfs -ls -R " + location + "  |sort -k6,7 | tail -1"
+             print("Triggering Command : ", command)
+             stdin, stdout, stderr = client.exec_command(command)
+             output=stdout.read().decode()
+             err = stderr.read().decode()
+             print("Output:",output)
+
         self._location = location
         command = 'date "+%Y-%m-%d %T"'
         stdin, stdout, stderr = client.exec_command(command)
         serverdate=stdout.read().decode()
         serverdate = serverdate.rstrip()
-        #print("serverdate:",serverdate)
-        return output,err,serverdate
+
+        command = 'date'
+        stdin, stdout, stderr = client.exec_command(command)
+        format_date=stdout.read().decode()
+        format_date = format_date.rstrip()
+
+#        print("serverdate:",serverdate,format_date)
+        return output,err,serverdate,format_date
+
+    def __get_file_size(self,client,filename):
+        command = " hdfs dfs -du -s " + filename
+        print("Triggering Command : ", command)
+        stdin, stdout, stderr = client.exec_command(command)
+        output=stdout.read().decode()
+        rawlist = [y for y in (x.strip() for x in output.split(' ')) if y]
+        filesize = round(int(rawlist[0])*0.00000095367432,2)
+        print("Filesize:",filesize)
+        return filesize
 
     def __main_func(self):
 
@@ -98,6 +117,14 @@ class HDFS_monitor:
         elif self._pipeline == "matdb" and self._cluster == "PgP1":
             paths=self._pipeconfig['pgp_paths']
             database = self._config[self._pipeline]
+        elif self._pipeline == "vcu" and self._cluster == "CljP":
+            pathname= self._cluster +"_path"
+            paths=self._pipeconfig[pathname]
+            database = self._config[self._pipeline]
+        elif self._pipeline == "webscada":
+            pathname= self._cluster +"_path"
+            paths=self._pipeconfig[pathname]
+            database = self._config[self._pipeline]
         else:
             database = self._config[self._pipeline]
             paths = self._pipeconfig['path']
@@ -107,10 +134,12 @@ class HDFS_monitor:
         for db in database:
             final_output =[]
 #            print("Database:",db)
+            if self._pipeline == "mes" and self._cluster == "NhP1" and db == "mes_processes":
+                  paths=self._pipeconfig['epm_path']
             for path in paths:
                 final={}
                 location = self.__get_location(db,path)
-                output,error,serverdate = self.__hdfs_command_execution(client,location)
+                output,error,serverdate,format_date = self.__hdfs_command_execution(client,location)
                 #print("Query Output:",output,len(output))
                 if error and output =="":
                     #parsing the ouptut of the hdfs command
@@ -122,25 +151,35 @@ class HDFS_monitor:
                     #parsing the ouptut of the hdfs command
                     print("Parsing the output lines")
                     rawlist = [y for y in (x.strip() for x in output.split(' ')) if y]
-                    filename = rawlist[-1]
+                    self._filename = rawlist[-1]
                     timestamp =  str(rawlist[-3]) +" "+ str(rawlist[-2])
-                    diff_min = getTimeDifferenceFromNow(timestamp,serverdate)
-                    self._filesize = self.__get_file_size(client)
+
+                    self._diff_min = getTimeDifferenceFromNow(timestamp,serverdate)
+                    self._filesize = self.__get_file_size(client,self._filename)
+                    self._stage_path_check_value= 1
+                    stage_file = ""
+                    stage_size = 1
+                    if self._pipeline == "mes" and "state=consolidated" in self._location:
+                        self._stage_path_check_value,stage_file,stage_size  = self.__mes_path_check(client)
 #                    format_date= str(datetime.date.today())
                     final=  {
-                                "filename": filename,
+                                "filename": self._filename,
                                 "last_updated": timestamp,
                                 "location": self._location,
                                 "hostname" : self._config['host'],
                                 "ip_address" :self._config['ip'],
                                 "cluster" : self._cluster,
-                                "time_diff_min" : diff_min,
+                                "time_diff_min" : self._diff_min,
                                 "pipeline": self._pipeline,
                             "current_plant_time": serverdate,
-                                "database": db
+                                "database": db,
+                                "file_size_mb" : self._filesize,
+                                "stage_path_check_value" : self._stage_path_check_value,
+                                "staged_path" : stage_file,
+                                "stage_file_size": stage_size
                             }
 
-                    #print("output:",final)
+                    print("output:",final)
                     final_output.append(final)
                     #print('final output inside loop:',json.dumps(final_output))
                 #break
@@ -157,11 +196,13 @@ class HDFS_monitor:
         client.close()
         return "Succesfully completed"
 
+
 def killtree(pid, including_parent=True):
     parent = psutil.Process(pid)
     for child in parent.children(recursive=True):
         print ("child", child)
         child.kill()
+
     if including_parent:
         parent.kill()
 
@@ -170,6 +211,8 @@ def get_processid():
         PID = int(os.getppid())
         print("Parent Process ID:",PID)
         return PID
+
+
 
 def get_cli_arguments():
     """
@@ -186,7 +229,10 @@ def get_yaml_config(pipeline):
             -> host information for specific cluster
         """
         dir = os.getcwd()
+#        dir=os.path.dirname(__file__)
+#        print(dir)
         filepath = dir + "/dir_path.yml"
+#        print("FilePath :", filepath)
         with open(filepath, 'r') as file:
             hdfsconnfig = yaml.safe_load(file)
 
@@ -214,14 +260,15 @@ def initialize_connection(host, user, passwd):
             except  paramiko.SSHException:
                 connected = False
                 ssh_session.close()
-                #print("Connection to %s failed, Retry: %s" % (host,retries))
+                print("Connection to %s failed, Retry: %s" % (host,retries))
                 retries = retries + 1
                 continue
             else:
-                #print("Successfully connected to remote machine({}) in {} time".format(host,retries))
+                print("Successfully connected to remote machine({}) in {} time".format(host,retries))
                 return True, ssh_session
 
         return False, 'Connection to %s failed {}'.format(host)
+
 
 def getTimeDifferenceFromNow(timestamp,serverdate):
     """
@@ -251,6 +298,8 @@ def senddata_to_logstash(data,host,port):
         raise SystemExit(err2)
     return response
 
+
+
 def multiprocess():
      pipeline = get_cli_arguments()
      config =  get_yaml_config(pipeline)
@@ -262,10 +311,10 @@ def multiprocess():
      pid = get_processid()
      return result,pid
 
+
 if __name__ == "__main__":
 
     result,pid = multiprocess()
     if result:
        time.sleep(120)
        killtree(pid)
-       
