@@ -76,7 +76,7 @@
 #Rtp2 Webscada
 "sepvisiondbcpipeline|rt0vm00352.de.bosch.com": actual_consumer
 "sepvisionheatsinkpipeline|rt0vm00352.de.bosch.com": actual_consumer
-"proc_pe_main_SpiPM5Pipeline|rt0vm1099.de.bosch.com": actual_consumer
+"proc_pe_main_SpiPM5Pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "pdbpickplacepipeline|rt0vm00352.de.bosch.com": actual_consumer
 "viscom_aoi_pm5_pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "cu_bonder|rt0vm00352.de.bosch.com": actual_consumer
