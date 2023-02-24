@@ -53,6 +53,7 @@ smt:
       - /main/core/spi_tests
       - /main/core/smd_programs
       - /main/core/spp_prints
+      - /main/core/inspections
 
 radar:
   clusters:
