@@ -1,3 +1,4 @@
+
 logstash:
   host: si0vmc3048.de.bosch.com
   port: 5045
@@ -10,7 +11,7 @@ credentials:
 smt:
   greplist:
     - merge.MergeWorker
-    - E 'ERROR | WARN'
+    - -E 'ERROR | WARN'
     - Spark application started
     - status
 
@@ -22,7 +23,7 @@ smt:
               - ANP.main.smt.parquet.merger.conf
               - ANP.main.spi.text.merger.conf_application.conf
               - ANP.main.spi.parquet.merger.conf_application.conf
-              
+
         BrgP:
             host: brgvm00185.emea.bosch.com
             applications:
@@ -30,15 +31,15 @@ smt:
               - BRGP.main.smt.parquet.merger.conf
               - BRGP.main.spi.text.merger.conf_application.conf
               - BRGP.main.spi.parquet.merger.conf_application.conf
-              
+
         CljP:
             host: cljvm089.emea.bosch.com
             applications:
               - CLJP.main.smt.parquet.merger.conf
               - CLJP.main.smt.ndm.parquet.merger.conf
               - CLJP.main.spi.text.merger.conf_application.conf
-              - CLJP.main.spi.parquet.merger.conf_application.conf            
-              
+              - CLJP.main.spi.parquet.merger.conf_application.conf
+
         HtvP:
             host: htvvm285.emea.bosch.com
             applications:
@@ -56,7 +57,7 @@ smt:
               - JUP1.main.smt.parquet.merger.conf
               - JUP1.main.spi.text.merger.conf_application.conf
               - JUP1.main.spi.parquet.merger.conf_application.conf
-              
+
 
         MoP:
             host: mo0vm004.emea.bosch.com
@@ -64,7 +65,7 @@ smt:
               - MOP.main.smt.ndm.parquet.merger.conf
               - MOP.main.smt.parquet.merger.conf
               - MOP.main.spi.text.merger.conf_application.conf
-              - MOP.main.spi.parquet.merger.conf_application.conf         
+              - MOP.main.spi.parquet.merger.conf_application.conf
 
 
         Nh3P:
@@ -74,7 +75,7 @@ smt:
               - NH3P.main.smt.parquet.merger.conf
               - NH3P.main.spi.text.merger.conf_application.conf
               - NH3P.main.spi.parquet.merger.conf_application.conf
-              
+
         PgP1:
             host: pg0vm00060.apac.bosch.com
             applications:
@@ -88,7 +89,7 @@ smt:
               - RTP2.main.smt.ndm.parquet.merger.conf
               - RTP2.main.smt.parquet.merger.conf
               - RTP2.main.spi.text.merger.conf_application.conf
-              - RTP2.main.spi.parquet.merger.conf_application.conf            
+              - RTP2.main.spi.parquet.merger.conf_application.conf
 
         SzhP1:
             host: szhvm094.apac.bosch.com
@@ -109,9 +110,10 @@ smt:
 mes:
   greplist:
     - merge.MergeWorker
-    - E 'ERROR | WARN'
+    - -E 'ERROR | WARN'
     - Spark application started
     - status
+    - -E 'WARN_MERGER | ERROR_MERGER'
 
   clusters:
 
@@ -126,9 +128,10 @@ mws:
   greplist:
     - merge.MergeWorker
     - duplicate
-    - E 'ERROR | WARN'
+    - -E 'ERROR | WARN'
     - Spark application started
     - status
+    - -E 'WARN_MERGER | ERROR_MERGER'
 
 
   clusters:
