@@ -4,22 +4,23 @@ logstash:
 
 credentials:
   user: dummyuser
-  password: dummypasswd
+  password : dummypass
 
 mes:
     clusters:
+      - SzhP1
       - PgP1
       - BrgP
       - MdP
       - RtP2
-      - SzhP1
       - HtvP
       - JuP1
       - CljP
       - AnP
       - SzP
       - NhP1
-      - Mop
+      - MoP
+
     path:
       - /mes/parsing-backup/source-data-json
       - /mes/parsing/mes-locations/state=staged
@@ -32,10 +33,14 @@ mes:
       - /mes/parsing-backup/mes-errors
       - /mes/parsing-backup/mes-setup-uniqueparts
       - /mes/parsing-backup/mes-batch
+    epm_path:
+      - /proc/mes_processes/db_managed/epm_mold_material_webui_output
+
 
 smt:
   clusters:
       - PgP1
+      - MdP
       - RtP2
       - SzP
       - BrgP
@@ -45,6 +50,7 @@ smt:
       - CljP
       - JuP1
       - NhP1
+      - MoP
   path:
       - /main/core/lmp_markings
       - /main/core/rfl_solderings
@@ -53,16 +59,21 @@ smt:
       - /main/core/spi_tests
       - /main/core/smd_programs
       - /main/core/spp_prints
+      - /main/core/plc_errors
       - /main/core/inspections
 
 radar:
   clusters:
+      - WujP
       - JuP1
       - RtP2
       - HtvP
+      - BrgP
 
 mws:
   clusters:
+      - JuP1
+      - CljP
       - HtvP
       - BrgP
       - AnP
@@ -73,39 +84,90 @@ mws:
       - SzP
       - MoP
   path:
-      - mws/main/   
+      - mws/main/
 
 webscada:
   clusters:
+      - SzhP1
+      - PgP1
       - RtP2
-  path:
+      - SzP
+      - WujP
+      - CljP
+
+  CljP_path:
+      - /proc/ecur_plc/vcu/source_station_error_matrix
+      - /proc/ecur_plc/vcu/station_error_matrix
+      - /proc/ecur_plc/vcu/dispensing/vcuDispensingOutput
+      - /proc/ecur_plc/vcu/dispensing/vcuArchiveOutput
+      - /proc/ecur_plc/vcu/tightening/vcuArchiveOutputPlc
+      - /proc/ecur_plc/vcu/tightening/vcuTighteningOutputPlc
+
+  WujP_path:
+      - /proc/vcu_plc_wujp/vcu/dispensing/vcuDispensingOutput
+      - /proc/vcu_plc_wujp/vcu/dispensing/vcuArchiveOutput
+      - /proc/vcu_plc_wujp/vcu/tightening/vcuArchiveOutputPlc
+      - /proc/vcu_plc_wujp/vcu/tightening/vcuTighteningOutputPlc
+      - /proc/vcu_plc_wujp/vcu/station_error_matrix
+      - /proc/vcu_plc_wujp/vcu/source_station_error_matrix
+
+  RtP2_path:
       - /proc/finalassembly/webscada/sep_asenticsaoi_dbc
       - /proc/finalassembly/webscada/sep_asenticsaoi_heatsink
       - /proc/finalassembly/webscada/source_sep_asenticsaoi_heatsink
       - /proc/finalassembly/webscada/source_sepVisionDBC
-      - /test/pe/webscada/bww_bonder_test
-      - /test/pe/webscada/ilb_laserbonder_aoi
+      - /proc/pe/webscada/bww_kns_bonder
+      - /proc/pe/webscada/source_bww_kns_bonder
       - /test/pe/webscada/source_pm5_viscom_aoi
-      - /test/pe/webscada/test_source_bww_bonder  
+      - /test/pe/webscada/pbd_pick_place_chip_source
+      - /test/pe/webscada/pbd_pick_place_chip
+      - /proc/pe/main/archive/spi_sinterpasteinspection_base
+      - /proc/pe/main/core/spi_sinterpasteinspection_base
 
-vcu:
-  clusters:
-      - CljP
-      - PgP1
-      - WujP
-  path:
-      - /vcu/dispensing/vcuDispensingOutput
-      - /vcu/tightening/vcuTighteningOutputPlc   
+  SzP_path:
+      - /proc/pressfit/webscada/source_pindata
+      - /proc/pressfit/webscada/pindata_pinLocationResults
+      - /proc/pressfit/webscada/pindata_pinSetup
+      - /proc/pressfit/webscada/pindata_pinSingleResults
+      - /proc/pressfit/webscada/pindata_pinMaterials
+      - /proc/pressfit/webscada/pindata_pinPart
+
+  PgP1_path:
+      - /proc/vcu_plc_pgp1/vcu/dispensing/vcuArchiveOutput
+      - /proc/vcu_plc_pgp1/vcu/dispensing/vcuDispensingOutput
+      - /proc/vcu_plc_pgp1/vcu/tightening/vcuArchiveOutputPlc
+      - /proc/vcu_plc_pgp1/vcu/tightening/vcuTighteningOutputPlc
+      - /proc/vcu_plc_pgp1/vcu/source_station_error_matrix
+      - /proc/vcu_plc_pgp1/vcu/station_error_matrix
+
+  SzhP1_path:
+      - /proc/ib2_promaster_nanjing/cc_c100/c100_trace/cc_ArchiveOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c100/c100_trace/cc_c110TraceOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c110/c110_trace/cc_ArchiveOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c110/c110_trace/cc_c110TraceOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c120/c120_trace/cc_ArchiveOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c120/c120_trace/cc_c120TraceOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c100/c100_header/cc_ArchiveOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c100/c100_header/cc_c100TraceOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c110/c110_header/cc_ArchiveOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c110/c110_header/cc_c110TraceOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c120/c120_header/cc_ArchiveOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c120/c120_header/cc_c120TraceOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c010/c010_trace/cc_ArchiveOutputPlc
+      - /proc/ib2_promaster_nanjing/cc_c010/c010_trace/cc_c010TraceOutputPlc
+
 
 matdb:
   clusters:
+      - PgP1
+      - BrgP
       - CljP
       - AnP
       - HtvP
       - SzhP1
       - NhP1
       - RtP2
-      - SzP   
+      - SzP
   path:
       - /job_control
       - /mat_blocks
@@ -114,7 +176,7 @@ matdb:
       - /mat_params
       - /msd_history
       - /msl_definition
-      - /setup_history      
+      - /setup_history
   szhp_paths:
       - /mat_job_control
       - /mat_mat_blocks
@@ -124,14 +186,6 @@ matdb:
       - /mat_mat_params
       - /mat_msd_history
       - /mat_setup_history
-      - /pgp_job_control
-      - /pgp_mat_blocks
-      - /pgp_mat_blocks_historic
-      - /pgp_mat_data
-      - /pgp_mat_data_historic
-      - /pgp_mat_history
-      - /pgp_mat_params
-      - /pgp_setup_history
       - /szhmat_job_control
       - /szhmat_mat_blocks
       - /szhmat_mat_data
@@ -140,6 +194,15 @@ matdb:
       - /szhmat_msd_history
       - /szhmat_msl_definition
       - /szhmat_setup_history
+  pgp_paths:
+      - /pgp_msl_definition
+      - /pgp_job_control
+      - /pgp_setup_history
+      - /pgp_mat_blocks
+      - /pgp_mat_history
+      - /pgp_msd_history
+      - /pgp_mat_data
+      - /pgp_mat_params
 
 clusters:
     PgP1:
@@ -147,20 +210,33 @@ clusters:
         ip: 10.182.1.24
         mes:
             - pg1mes1
-        vcu:
-            - vcu_plc_pgp1
         smt:
-              - smt                
+              - smt
+        matdb:
+              - matdb
+        webscada:
+              - webscada
+
+
     BrgP:
         host: brgvm00185.emea.bosch.com
         ip:  10.121.101.176
         mes:
               - brgmes4
         smt:
-              - smt    
+              - smt
+        matdb:
+              - matdb
         mws:
-              - brgmws1/main/mwsXmlSource_brgmwsm1
-              - brgmws1/main/brgmwsm1
+              - mwsXmlSource
+              - mws_xml
+        radar:
+            db:
+                - radar
+            path:
+                - /mrr_xml_raw_vasapi_source/
+                - /mrr_xml_raw_vasapi/
+
     MdP:
         host: md0vm66.emea.bosch.com
         ip:  10.100.161.26
@@ -170,35 +246,40 @@ clusters:
               - mdmpt01a_uss5qual
               - mduss6_qual
         mws:
-              - mddbmd01
-              - mwsXmlSource        
+              - mwsXmlSource
+              - mws_xml
+        smt:
+              - smt
+
     RtP2:
         host: rt0vm773.de.bosch.com
         ip:  10.13.47.33
         mes:
               - rtmes5
               - rtp2ap1
-              - brgmes4 
+              - brgmes4
         webscada:
               - webscada
         smt:
-              - smt   
-        mws:      
-              - rtmwsmd1
+              - smt
+        mws:
               - mwsXmlSource
+              - mws_xml
         matdb:
-              - matdb               
+              - matdb
         radar:
             db:
               - radar
             path:
-              - /brgp/sourceTransformation_data/extract_date=
-              - /brgp/mrrRtpVasapi/date=
-              - /mrr_source_data/extract_date=
-              - /mrr_xml_rtp2_vasapi/process_date=            
+              - /mrr_xml_raw_vasapi_source/
+              - /mrr_xml_raw_vasapi/
     SzhP1:
         host: szhvm094.apac.bosch.com
         ip:  10.54.9.26
+
+        webscada:
+              - webscada
+
         mes:
               - sudbl50
               - sudbl52
@@ -214,14 +295,14 @@ clusters:
               - wujdbl36
               - wujdbl40
         mws:
-              - szhmwsh1
+              - mws_xml
               - mwsXmlSource
               - mws_xml_wuj
               - mwsXmlSourceWuj
         smt:
-              - smt                  
+              - smt
         matdb:
-              - matdb             
+              - matdb
     HtvP:
         host: htvvm285.emea.bosch.com
         ip:  10.75.3.31
@@ -236,30 +317,35 @@ clusters:
                 - radar
             path:
 
-                - /sourceTransformation_data/extract_date=
-                - /mrrHtvpVasapi/date=
+                - /sourceTransformation_data/
+                - /xml_raw_vasapi/
         smt:
-              - smt       
+              - smt
         mws:
               - mwsXmlSource
-              - mws_xml   
+              - mws_xml
         matdb:
-              - matdb                                           
+              - matdb
     JuP1:
         host: ju2avm004.us.bosch.com
         ip:  10.226.53.25
         mes:
               - jumes2
               - jumes16
-              - jumes28 
+              - jumes28
+              - jumes29
         smt:
-              - smt 
+              - smt
+        mws:
+              - mwsXmlSource
+              - mws_xml
+
         radar:
             db:
               - radar
             path:
-              - /sourceTransformation_data/extract_date=
-              - /mrrJupVasapi/date=                          
+              - /sourceTransformation_data/
+              - /xml_raw_vasapi/
     CljP:
         host: cljvm089.emea.bosch.com
         ip:  10.74.71.26
@@ -267,12 +353,17 @@ clusters:
               - cljap02
               - cljap03
               - cljap04
-        vcu:
-              - ecur_plc    
         smt:
-              - smt 
+              - smt
+        webscada:
+              - webscada
+
+        mws:
+              - mwsXmlSource
+              - mws_xml
+
         matdb:
-              - matdb                                       
+              - matdb
     AnP:
         host: an0vm004.de.bosch.com
         ip:  10.17.115.23
@@ -284,9 +375,9 @@ clusters:
               - anpbsolap
         mws:
               - mwsXmlSource
-              - mws_xml        
+              - mws_xml
         smt:
-              - smt 
+              - smt
         matdb:
               - matdb
     SzP:
@@ -295,24 +386,28 @@ clusters:
         mes:
               - szpmesrep_quality
         mws:
-              - szmwsmd1
-              - mwsXmlSource      
+              - mwsXmlSource
+              - mws_xml
         smt:
-              - smt   
+              - smt
         matdb:
-              - matdb                            
+              - matdb
+        webscada:
+              - webscada
+
     NhP1:
         host: nh3vm078.apac.bosch.com
         ip:  10.166.33.26
         mes:
               - nhopc09
+              - mes_processes
         mws:
-              - nhmwsmd1
-              - mwsXmlSource              
+              - mwsXmlSource
+              - mws_xml
         smt:
-              - smt  
+              - smt
         matdb:
-              - matdb                
+              - matdb
     MoP:
         host: mo0vm004.emea.bosch.com
         ip:  10.81.9.26
@@ -320,13 +415,20 @@ clusters:
         mes:
               - momes2
         mws:
-              - momwsmd1
-              - mwsXmlSource        
+              - mws_xml
+              - mwsXmlSource
+        smt:
+              - smt
+
     WujP:
         host: szhvm094.apac.bosch.com
         ip:  10.54.9.26
-        vcu:
-            - vcu_plc_wujp  
-   
-
+        webscada:
+              - webscada
+        radar:
+            db:
+                - radar
+            path:
+                - /mrr_xml_raw_vasapi_source/
+                - /mrr_xml_raw_vasapi/
 
