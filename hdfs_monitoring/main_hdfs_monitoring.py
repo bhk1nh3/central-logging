@@ -136,6 +136,11 @@ class HDFS_monitor:
 #            print("Database:",db)
             if self._pipeline == "mes" and self._cluster == "NhP1" and db == "mes_processes":
                   paths=self._pipeconfig['epm_path']
+            elif  self._pipeline == "mes" and self._cluster == "AnP" and db == "anpbsolap":
+                  paths = [ elem for elem in paths if elem not in ["/mes/parsing-backup/mes-components"]]
+            elif  self._pipeline == "mes" and self._cluster == "RtP2" and db == "rtmes5":
+                  paths = [ elem for elem in paths if elem not in ["/mes/parsing-backup/mes-errors"]]
+
             for path in paths:
                 final={}
                 location = self.__get_location(db,path)
