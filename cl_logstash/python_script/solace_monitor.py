@@ -8,6 +8,7 @@ import json
 from typing import List
 import os
 from xml.etree import ElementTree
+import xmltodict
 
 # official python libraries
 import requests
@@ -206,23 +207,22 @@ class SolaceInterface:
         except requests.exceptions.RequestException as err2:
             raise SystemExit(err2)
         else:
+            spoolusage = 0
+            num_messages_spooled = 0
+            data_dict = xmltodict.parse(response.content)
+            str_data = json.dumps(data_dict)
+            json_data = json.loads(str_data)
+
             try:
                 if "error" not in str(response.content):
-                    if ElementTree.fromstring(response.content).findall(".//current-spool-usage-in-mb")[0].text:
-                       spoolusage = round(float(
-                       ElementTree.fromstring(response.content)
-                       .findall(".//current-spool-usage-in-mb")[0].text
-                       ),3)
-                       num_messages_spooled = int(
-                       ElementTree.fromstring(response.content)
-                       .findall(".//num-messages-spooled")[0].text
-                       )
-                       return spoolusage, num_messages_spooled
-                else:
-                    return 0, 0
-            except IndexError as err:
+                    if "current-spool-usage-in-mb"in str_data:
+                       spoolusage = round(float(id_generator(json_data,"current-spool-usage-in-mb")),3)
+                       num_messages_spooled = int(id_generator(json_data,"num-messages-spooled") )
+
+            except Exception as err:
                raise SystemExit(err)
 
+            return spoolusage, num_messages_spooled
 
 
     @staticmethod
@@ -269,6 +269,13 @@ class SolaceInterface:
             }
         )
 
+def id_generator(json_data,key):
+    for k, v in json_data.items():
+        if k == key:
+            return v
+        elif isinstance(v, dict):
+            for id_val in id_generator(v,key):
+                return id_val
 
 def get_cli_arguments() -> dict:
     """ Extract arguments passed to function during cli call"""
