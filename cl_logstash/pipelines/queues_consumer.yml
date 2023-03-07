@@ -173,5 +173,5 @@
 "PgP1/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
 "PgP1/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
 "PgP1/VCU/PLC/StationError/Vasapi/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
-
+"PgP1/L216/PLC/OpticalBonding/Pool/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer"
 

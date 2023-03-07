@@ -139,6 +139,8 @@ webscada:
       - /proc/vcu_plc_pgp1/vcu/tightening/vcuTighteningOutputPlc
       - /proc/vcu_plc_pgp1/vcu/source_station_error_matrix
       - /proc/vcu_plc_pgp1/vcu/station_error_matrix
+      - /proc/vcu_plc_pgp1/vcu/hybrid_optical_bonding
+      - /proc/vcu_plc_pgp1/vcu/source_hybrid_optical_bonding
 
   SzhP1_path:
       - /proc/ib2_promaster_nanjing/cc_c100/c100_trace/cc_ArchiveOutputPlc
