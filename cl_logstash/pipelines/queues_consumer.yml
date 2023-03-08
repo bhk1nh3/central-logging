@@ -35,7 +35,9 @@
 "AnP/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
 "AnP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
 "AnP/SPP/Ekra/PartProcessed/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
-"Anp/Inspections/Pool/PartProcessed/Pool/Json/Extended/Queue|an0vm020.de.bosch.com": actual_consumer
+"AnP/Inspections/Pool/PartProcessed/Pool/Json/Extended/Queue|an0vm020.de.bosch.com": actual_consumer
+"AnP/SMD/ASM/ProgramDataEvent/Pool/Json/Extended/Queue|an0vm020.de.bosch.com": actual_consumer
+"AnP/SMD/ASM/TraceDataEvent/Pool/Json/Extended/Queue|an0vm020.de.bosch.com": actual_consumer
 
 #BrgP
 "BrgP/AOI/Pool/PartProcessed/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
@@ -47,6 +49,8 @@
 "BrgP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
 "BrgP/SPP/Ekra/PartProcessed/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
 "BrgP/Inspections/Pool/PartProcessed/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com": actual_consumer
+"BrgP/SMD/ASM/ProgramDataEvent/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com": actual_consumer
+"BrgP/SMD/ASM/TraceDataEvent/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com": actual_consumer
 
 #CljP
 "CljP/AOI/Pool/PartProcessed/Pool/Json/Extended/Queue|cljvm00356.emea.bosch.com":  actual_consumer

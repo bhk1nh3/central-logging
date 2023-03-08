@@ -19,7 +19,7 @@ smt:
         AnP:
             host: an0vm004.de.bosch.com
             applications:
-              - ANP.main.smt.ndm.parquet.merger.conf
+              - ANP.main.smt.nd.parquet.merger.conf
               - ANP.main.smt.parquet.merger.conf
               - ANP.main.spi.text.merger.conf_application.conf
               - ANP.main.spi.parquet.merger.conf_application.conf
@@ -27,7 +27,7 @@ smt:
         BrgP:
             host: brgvm00185.emea.bosch.com
             applications:
-              - BRGP.main.smt.ndm.parquet.merger.conf
+              - BRGP.main.smt.nd.parquet.merger.conf
               - BRGP.main.smt.parquet.merger.conf
               - BRGP.main.spi.text.merger.conf_application.conf
               - BRGP.main.spi.parquet.merger.conf_application.conf
@@ -36,7 +36,7 @@ smt:
             host: cljvm089.emea.bosch.com
             applications:
               - CLJP.main.smt.parquet.merger.conf
-              - CLJP.main.smt.ndm.parquet.merger.conf
+              - CLJP.main.smt.nd.parquet.merger.conf
               - CLJP.main.spi.text.merger.conf_application.conf
               - CLJP.main.spi.parquet.merger.conf_application.conf
 
@@ -46,14 +46,14 @@ smt:
               - HTVP.main.smt.parquet.merger.conf
               - HTVP.main.spi.text.merger.conf_application.conf
               - HTVP.main.spi.parquet.merger.conf_application.conf
-              - HTVP.main.smt.ndm.parquet.merger.conf
+              - HTVP.main.smt.nd.parquet.merger.conf
 
 
 
         JuP:
             host: ju2avm004.us.bosch.com
             applications:
-              - JUP1.main.smt.ndm.parquet.merger.conf
+              - JUP1.main.smt.nd.parquet.merger.conf
               - JUP1.main.smt.parquet.merger.conf
               - JUP1.main.spi.text.merger.conf_application.conf
               - JUP1.main.spi.parquet.merger.conf_application.conf
@@ -62,7 +62,7 @@ smt:
         MoP:
             host: mo0vm004.emea.bosch.com
             applications:
-              - MOP.main.smt.ndm.parquet.merger.conf
+              - MOP.main.smt.nd.parquet.merger.conf
               - MOP.main.smt.parquet.merger.conf
               - MOP.main.spi.text.merger.conf_application.conf
               - MOP.main.spi.parquet.merger.conf_application.conf
@@ -71,7 +71,7 @@ smt:
         Nh3P:
             host: nh3vm078.apac.bosch.com
             applications:
-              - NH3P.main.smt.ndm.parquet.merger.conf
+              - NH3P.main.smt.nd.parquet.merger.conf
               - NH3P.main.smt.parquet.merger.conf
               - NH3P.main.spi.text.merger.conf_application.conf
               - NH3P.main.spi.parquet.merger.conf_application.conf
@@ -79,14 +79,14 @@ smt:
         PgP1:
             host: pg0vm00060.apac.bosch.com
             applications:
-              - PGP1.main.smt.ndm.parquet.merger.conf
+              - PGP1.main.smt.nd.parquet.merger.conf
               - PGP1.main.smt.parquet.merger.conf
               - PGP1.main.spi.text.merger.conf_application.conf
               - PGP1.main.spi.parquet.merger.conf_application.conf
         RtP2:
             host: rt0vm773.de.bosch.com
             applications:
-              - RTP2.main.smt.ndm.parquet.merger.conf
+              - RTP2.main.smt.nd.parquet.merger.conf
               - RTP2.main.smt.parquet.merger.conf
               - RTP2.main.spi.text.merger.conf_application.conf
               - RTP2.main.spi.parquet.merger.conf_application.conf
@@ -94,7 +94,7 @@ smt:
         SzhP1:
             host: szhvm094.apac.bosch.com
             applications:
-              - SZHP1.main.smt.ndm.parquet.merger.conf
+              - SZHP1.main.smt.nd.parquet.merger.conf
               - SZHP1.main.smt.parquet.merger.conf
               - SZHP1.main.spi.text.merger.conf_application.conf
               - SZHP1.main.spi.parquet.merger.conf_application.conf
@@ -102,7 +102,7 @@ smt:
         SzP:
             host: sz0vm143.de.bosch.com
             applications:
-              - SZP.main.smt.ndm.parquet.merger.conf
+              - SZP.main.smt.nd.parquet.merger.conf
               - SZP.main.smt.parquet.merger.conf
               - SZP.main.spi.text.merger.conf_application.conf
               - SZP.main.spi.parquet.merger.conf_application.conf
