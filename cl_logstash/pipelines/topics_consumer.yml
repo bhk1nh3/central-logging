@@ -27,6 +27,8 @@
 "jumes2pipeline|ju2vm00257.us.bosch.com": actual_consumer
 "jumes16pipeline|ju2vm00257.us.bosch.com": actual_consumer
 "jumes29pipeline|ju2vm00257.us.bosch.com": actual_consumer
+"jumes9pipeline|ju2vm00257.us.bosch.com": actual_consumer
+"jumes11pipeline|ju2vm00257.us.bosch.com": actual_consumer
 
 #MdP MES
 "mduss6_qualpipeline|md0vm00158.emea.bosch.com": actual_consumer
