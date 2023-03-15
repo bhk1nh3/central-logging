@@ -33,6 +33,7 @@ mes:
     - /mes/parsing-backup/mes-errors
     - /mes/parsing-backup/mes-setup-uniqueparts
     - /mes/parsing-backup/mes-batch
+    - /mes/parsing-backup/mes-uniqueparts
   epm_path:
     - /proc/mes_processes/db_managed/epm_mold_material_webui_output
 
@@ -342,6 +343,8 @@ clusters:
       - jumes16
       - jumes28
       - jumes29
+      - jumes9
+      - jumes11
     smt:
       - smt
     mws:
