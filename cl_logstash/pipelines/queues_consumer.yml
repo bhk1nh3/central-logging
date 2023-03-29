@@ -23,6 +23,7 @@
 "SzhP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|szhvm00387.apac.bosch.com" : actual_consumer
 "SzP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|sz0vm292.de.bosch.com" : actual_consumer
 "WujP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|wujvm00065.apac.bosch.com" : actual_consumer
+"PgP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|pg0vm00018.apac.bosch.com": actual_consumer
 
 
 #SMT Queues
