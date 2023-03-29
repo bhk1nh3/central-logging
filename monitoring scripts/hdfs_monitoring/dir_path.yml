@@ -90,6 +90,7 @@ mws:
     - SzhP1
     - SzP
     - MoP
+    - PgP1
   path:
     - mws/main/
 
@@ -225,6 +226,9 @@ clusters:
       - matdb
     webscada:
       - webscada
+    mws:
+      - mwsXmlSource
+      - mws_xml
 
 
   BrgP:
