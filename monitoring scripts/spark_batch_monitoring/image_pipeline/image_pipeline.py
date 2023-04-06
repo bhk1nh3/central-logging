@@ -11,6 +11,7 @@ import schedule
 import base64
 import sys
 from pygrok import Grok
+import multiprocessing
 
 class Spark_Merger:
 
