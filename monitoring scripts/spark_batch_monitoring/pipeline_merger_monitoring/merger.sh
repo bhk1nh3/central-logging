@@ -13,5 +13,4 @@ do
    end_time="$(date)"
    echo "Ended $pipeline Merger Logger script  at $end_time" >> $merger_log
 
-   rm sample.txt
 done
