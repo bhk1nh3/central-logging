@@ -41,6 +41,7 @@ mes:
 smt:
   clusters:
     - PgP1
+    - WujP
     - MdP
     - RtP2
     - SzP
@@ -453,5 +454,6 @@ clusters:
       path:
         - /mrr_xml_raw_vasapi_source/
         - /mrr_xml_raw_vasapi/
-
+    smt:
+      - smt
 

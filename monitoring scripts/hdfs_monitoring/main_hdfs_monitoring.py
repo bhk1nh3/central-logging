@@ -63,7 +63,12 @@ class HDFS_monitor:
             Checks for server current time
         """
         if self._pipeline == "smt":
-            command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=*/meslineno=*/eventcreatedon=*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
+            if  self._cluster == "SzhP1":
+                command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=369W*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
+            elif self._cluster == "WujP":
+                command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=369V*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
+            else:
+                command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=*/meslineno=*/eventcreatedon=*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
         else:
             command = " hdfs dfs -ls -R " + location + "  | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
         print("Triggering Command : ", command)
@@ -125,7 +130,11 @@ class HDFS_monitor:
             pathname= self._cluster +"_path"
             paths=self._pipeconfig[pathname]
             database = self._config[self._pipeline]
-        elif self._pipeline == "smt" and self._cluster == "AnP" or self._cluster == "BrgP":
+        elif self._pipeline == "smt" and  self._cluster == "AnP":
+            database = self._config[self._pipeline]
+            paths=self._pipeconfig['smd_asm_paths'] +  self._pipeconfig['path']
+            print("Smt Paths:",paths)
+        elif self._pipeline == "smt" and  self._cluster == "BrgP":
             database = self._config[self._pipeline]
             paths=self._pipeconfig['smd_asm_paths'] +  self._pipeconfig['path']
             print("Smt Paths:",paths)
