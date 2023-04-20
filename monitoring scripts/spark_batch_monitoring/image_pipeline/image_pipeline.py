@@ -11,6 +11,7 @@ import base64
 import sys
 from pygrok import Grok
 import re
+import multiprocessing
 
 class Spark_Merger:
 
