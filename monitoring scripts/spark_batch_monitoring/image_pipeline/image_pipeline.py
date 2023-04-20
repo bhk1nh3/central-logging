@@ -1,4 +1,3 @@
-
 import paramiko
 import json
 import time
@@ -11,7 +10,7 @@ import schedule
 import base64
 import sys
 from pygrok import Grok
-import multiprocessing
+import re
 
 class Spark_Merger:
 
@@ -71,6 +70,7 @@ class Spark_Merger:
         else:
             print("Merger apllication id not able to fetch")
             return None, app_id
+
     def __mainfunc(self):
         result,client = initialize_connection(self._host,self._user, self._password)
         if not result:
@@ -174,10 +174,11 @@ def get_yarn_logs(client,app_id,app_name):
     command= "yarn logs -applicationId {} | grep {}".format(app_id,app_name)
     print(command)
     stdin, stdout, stderr = client.exec_command(command)
-
     sample=stdout.read().decode()
     print("Mergers logs are fetched")
-    merger_logs = sample.strip().split('\n')
+    date_pattern = r'[0-9]{1,2}/[0-9]{1,2}/[0-9]{2,4}\s'
+    ptrn = r"(?i){date_pattern}.+?(?={date_pattern}|$)".format(date_pattern=date_pattern)
+    merger_logs = re.findall(ptrn, sample.replace('\n', '').replace('=','').replace('*',''))
     # print(merger_logs)
     return merger_logs
 
@@ -225,4 +226,3 @@ def start_func()-> None:
 if __name__ == "__main__":
 
     start_func()
-
