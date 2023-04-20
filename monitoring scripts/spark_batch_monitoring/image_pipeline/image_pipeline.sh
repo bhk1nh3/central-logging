@@ -7,10 +7,10 @@ conda activate pyodbc_test
 for cluster in Si01
 do
    start_time="$(date)"
-   echo "Started $cluster SMT Merger Logger script at $start_time" >> $merger_log
+   echo "Started $cluster image pipeline Merger Logger script at $start_time" >> $merger_log
    python /home/dte1nh3/merger_logs/image_pipeline.py  --cluster $cluster
 
    end_time="$(date)"
-   echo "Ended $cluster SMT Merger Logger script  at $end_time" >> $merger_log
+   echo "Ended $cluster image pipeline Merger Logger script  at $end_time" >> $merger_log
 
 done

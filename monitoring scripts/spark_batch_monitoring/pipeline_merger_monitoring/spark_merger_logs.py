@@ -1,3 +1,4 @@
+import multiprocessing
 import paramiko
 import json
 import time
@@ -9,6 +10,7 @@ import yaml
 import base64
 from pygrok import Grok
 from threading import Thread
+import re
 
 class Spark_Merger:
 
@@ -110,6 +112,7 @@ class Spark_Merger:
             print('successfully process completed')
 
 def initialize_connection(host, user, passwd):
+
     MAX_RETRIES = 10
     retries = 0
     connected = False
@@ -158,15 +161,15 @@ def get_merger_application_id(client,application):
     else:
         return False,error
 
-
 def get_yarn_logs(client,app_id,app_name):
     command= "yarn logs -applicationId {} | grep {}".format(app_id,app_name)
     print(command)
     stdin, stdout, stderr = client.exec_command(command)
-
     sample=stdout.read().decode()
     print("Mergers logs are fetched")
-    merger_logs = sample.strip().split('\n')
+    date_pattern = r'[0-9]{1,2}/[0-9]{1,2}/[0-9]{2,4}\s'
+    ptrn = r"(?i){date_pattern}.+?(?={date_pattern}|$)".format(date_pattern=date_pattern)
+    merger_logs = re.findall(ptrn, sample.replace('\n', '').replace('=','').replace('*',''))
     # print(merger_logs)
     return merger_logs
 
@@ -239,3 +242,4 @@ if __name__ == "__main__":
     end_time=datetime.now()
     print(start_time,end_time)
     print('Finished reading from Hive table', (end_time-start_time).seconds/60.0,' minutes')
+
