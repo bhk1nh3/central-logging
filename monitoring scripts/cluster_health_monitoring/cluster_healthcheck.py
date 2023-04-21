@@ -31,8 +31,11 @@ class Cloudera_Healthcheck:
         self.__assign_cluster_health(temp)
         self.__create_cluster_health_record()
         self.__get_hdfs_node_health()
+        self.__close_session()
         self.__senddata_to_logstash()
 
+    def __close_session(self):
+        self._session.close()
 
     def __add_output(self,data):
         for temprecord in data:
@@ -58,14 +61,15 @@ class Cloudera_Healthcheck:
         url ="https://"+self.host+":"+str(port)+basic_url+"/"+self._clustername+"/services/HDFS/roles"
         header = { "Content-Type":"application/json","Accept":"application/json"}
         try:
-            get_content=requests.get(url, headers=header, auth = HTTPBasicAuth(self.cred['user'],self.cred['passwd']),  allow_redirects=True, verify = False)
+
+            get_content = self._session.get(url,headers=header,allow_redirects=True, verify = False)
         except requests.exceptions.HTTPError as err:
             raise SystemExit(err)
         except requests.exceptions.RequestException as err2:
             raise SystemExit(err2)
         else:
             json_obj = get_content.json()
-            records = self.__process_hdfs_health(json_obj['items'])
+            records = self.__process_hdfs_health(json_obj['items'])            
             return records
 
     def __process_hdfs_health(self, data):
@@ -133,7 +137,10 @@ class Cloudera_Healthcheck:
 
         header = { "Content-Type":"application/json","Accept":"application/json"}
         try:
-            get_content=requests.get(url, headers=header, auth = HTTPBasicAuth(self.cred['user'],self.cred['passwd']),  allow_redirects=True, verify = False)
+            with requests.Session() as session:
+                session.auth = (self.cred['user'],self.cred['passwd'])
+                get_content = session.get(url,headers=header,allow_redirects=True, verify = False)           
+                self._session =session 
         except requests.exceptions.HTTPError as err:
             raise SystemExit(err)
         except requests.exceptions.RequestException as err2:
@@ -190,7 +197,7 @@ class Cloudera_Healthcheck:
             url ="https://"+self.host+":"+str(port)+basic_url+"/"+self._clustername+"/services"
             header = { "Content-Type":"application/json","Accept":"application/json"}
             try:
-                get_content=requests.get(url, headers=header, auth = HTTPBasicAuth(self.cred['user'],self.cred['passwd']),  allow_redirects=True, verify = False)
+                get_content = self._session.get(url,headers=header,allow_redirects=True, verify = False)                
             except requests.exceptions.HTTPError as err:
                 raise SystemExit(err)
             except requests.exceptions.RequestException as err2:
