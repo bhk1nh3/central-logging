@@ -40,6 +40,7 @@ ENV LOGSTASH_DEBUG=false \
     RBEM_WINLOG_INDEX="rbem_winlog_logs"\
     ECU_HEARTBEAT_INDEX="ecu_heartbeat_index"\    
     ECU_FILEBEAT_INDEX="ecu_filebeat_index"\
+    KPILOGS_INDEX="kpi_logs_index"\
     CLUSTER_HEALTH_INDEX="cluster_health_index"\
     VIRTUAL_ENV=/opt/venv
 
