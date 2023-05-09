@@ -40,7 +40,9 @@ class HDFS_monitor:
         if self._pipeline == "webscada":
             location = path
         elif self._pipeline == "mws":
-                location = "/proc/"+path+db
+            location = "/proc/"+path+db
+        elif self._pipeline == "mes_dp":
+            location = "/proc/vasapi/"+ db + path
         elif db == "mes_processes":
             location = path
         else:
@@ -340,4 +342,3 @@ if __name__ == "__main__":
     if result:
        time.sleep(120)
        killtree(pid)
-

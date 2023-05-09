@@ -1,7 +1,7 @@
 #!/bin/bash
 clusterlog=cluster_log.txt
 rm $clusterlog
-source /opt/cloudera/parcels/bdps_anaconda-2020.03.13-111534/etc/profile.d/conda.sh
+source /opt/Anaconda/anaconda3/etc/profile.d/conda.sh
 conda activate py37
 
 

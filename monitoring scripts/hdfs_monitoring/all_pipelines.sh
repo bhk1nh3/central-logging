@@ -2,7 +2,7 @@
 
 log=log_file.txt
 rm $log
-source /local/home/rbadmin_app2/anaconda3/etc/profile.d/conda.sh
+source /opt/Anaconda/anaconda3/etc/profile.d/conda.sh
 conda activate base
 
 for pipe in smt mws radar vcu webscada matdb
