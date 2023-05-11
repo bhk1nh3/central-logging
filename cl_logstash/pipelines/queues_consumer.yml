@@ -4,6 +4,9 @@
 #MES
 "PgP1/MES/OGG/CDC/Pg1mes1/JsonTransac/Raw/Queue|pg0vm00018.apac.bosch.com" : actual_consumer
 
+#ActiveAlignment
+"HtvP/ActiveAlignment/Pool/AEI/Csv/Pool/Json/Standardized/Queue|htvvm00724.emea.bosch.com": actual_consumer
+
 
 #Radar
 "RtP2/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|rt0vm00352.de.bosch.com" : actual_consumer

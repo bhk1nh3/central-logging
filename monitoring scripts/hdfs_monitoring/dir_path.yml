@@ -164,6 +164,13 @@ webscada:
       - /proc/ib2_promaster_nanjing/cc_c120/c120_header/cc_ArchiveOutputPlc
       - /proc/ib2_promaster_nanjing/cc_c120/c120_header/cc_c120TraceOutputPlc
 
+activealignment:
+  clusters:
+      - HtvP
+
+  HtvP_path:
+      - /proc/video_vs/active_alignment/main/core/data
+
 
 matdb:
   clusters:
@@ -338,6 +345,8 @@ clusters:
               - mws_xml
         matdb:
               - matdb
+        activealignment:
+              - activealignment
     JuP1:
         host: ju2avm004.us.bosch.com
         ip:  10.226.53.25
