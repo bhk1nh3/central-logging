@@ -1,4 +1,3 @@
-
 import  psutil
 import schedule
 import paramiko
@@ -68,14 +67,14 @@ class HDFS_monitor:
             Checks for server current time
         """
         if self._pipeline == "smt":
-            if  self._cluster == "SzhP1":
+             if  self._cluster == "SzhP1":
                 command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=369W*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
-            elif self._cluster == "WujP":
+             elif self._cluster == "WujP":
                 command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=369V*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
-            else:
+             else:
                 command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=*/meslineno=*/eventcreatedon=*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
         else:
-            command = " hdfs dfs -ls -R " + location + "  | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
+             command = " hdfs dfs -ls -R " + location + "  | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
         print("Triggering Command : ", command)
         stdin, stdout, stderr = client.exec_command(command)
         output=stdout.read().decode()
@@ -83,13 +82,13 @@ class HDFS_monitor:
         print("Output:",output)
 
         if "No such file or directory" in err or len(output) == 0:
-            print("**************************************************************************************************")
-            command = "hdfs dfs -ls -R " + location + "  |sort -k6,7 | tail -1"
-            print("Triggering Command : ", command)
-            stdin, stdout, stderr = client.exec_command(command)
-            output=stdout.read().decode()
-            err = stderr.read().decode()
-            print("Output:",output)
+             print("**************************************************************************************************")
+             command = "hdfs dfs -ls -R " + location + "  |sort -k6,7 | tail -1"
+             print("Triggering Command : ", command)
+             stdin, stdout, stderr = client.exec_command(command)
+             output=stdout.read().decode()
+             err = stderr.read().decode()
+             print("Output:",output)
 
         self._location = location
         command = 'date "+%Y-%m-%d %T"'
@@ -102,7 +101,7 @@ class HDFS_monitor:
         format_date=stdout.read().decode()
         format_date = format_date.rstrip()
 
-        #        print("serverdate:",serverdate,format_date)
+#        print("serverdate:",serverdate,format_date)
         return output,err,serverdate,format_date
 
     def __get_file_size(self,client,filename):
@@ -136,13 +135,13 @@ class HDFS_monitor:
             paths=self._pipeconfig[pathname]
             database = self._config[self._pipeline]
         elif self._pipeline == "smt" and  self._cluster == "AnP":
-            database = self._config[self._pipeline]
-            paths=self._pipeconfig['smd_asm_paths'] +  self._pipeconfig['path']
-            print("Smt Paths:",paths)
+               database = self._config[self._pipeline]
+               paths=self._pipeconfig['smd_asm_paths'] +  self._pipeconfig['path']
+               print("Smt Paths:",paths)
         elif self._pipeline == "smt" and  self._cluster == "BrgP":
-            database = self._config[self._pipeline]
-            paths=self._pipeconfig['smd_asm_paths'] +  self._pipeconfig['path']
-            print("Smt Paths:",paths)
+               database = self._config[self._pipeline]
+               paths=self._pipeconfig['smd_asm_paths'] +  self._pipeconfig['path']
+               print("Smt Paths:",paths)
         elif self._pipeline == "activealignment":
             pathname= self._cluster +"_path"
             paths=self._pipeconfig[pathname]
@@ -204,23 +203,23 @@ class HDFS_monitor:
                         stage_size = 1
                         if self._pipeline == "mes" and "state=consolidated" in self._location:
                             self._stage_path_check_value,stage_file,stage_size  = self.__mes_path_check(client)
-                        #                    format_date= str(datetime.date.today())
+    #                    format_date= str(datetime.date.today())
                         final=  {
-                            "filename": self._filename,
-                            "last_updated": timestamp,
-                            "location": self._location,
-                            "hostname" : self._config['host'],
-                            "ip_address" :self._config['ip'],
-                            "cluster" : self._cluster,
-                            "time_diff_min" : self._diff_min,
-                            "pipeline": self._pipeline,
-                            "current_plant_time": serverdate,
-                            "database": self._db,
-                            "file_size_mb" : self._filesize,
-                            "stage_path_check_value" : self._stage_path_check_value,
-                            "staged_path" : stage_file,
-                            "stage_file_size": stage_size
-                        }
+                                    "filename": self._filename,
+                                    "last_updated": timestamp,
+                                    "location": self._location,
+                                    "hostname" : self._config['host'],
+                                    "ip_address" :self._config['ip'],
+                                    "cluster" : self._cluster,
+                                    "time_diff_min" : self._diff_min,
+                                    "pipeline": self._pipeline,
+                                "current_plant_time": serverdate,
+                                    "database": self._db,
+                                    "file_size_mb" : self._filesize,
+                                    "stage_path_check_value" : self._stage_path_check_value,
+                                    "staged_path" : stage_file,
+                                    "stage_file_size": stage_size
+                                }
 
                         print("output:",final)
                         final_output.append(final)
@@ -247,14 +246,14 @@ def killtree(pid, including_parent=True):
         parent.kill()
 
 def get_processid():
-    #        curr_proc = multiprocessing.current_process()
-    PID = int(os.getppid())
-    print("Parent Process ID:",PID)
-    return PID
+#        curr_proc = multiprocessing.current_process()
+        PID = int(os.getppid())
+        print("Parent Process ID:",PID)
+        return PID
 
 def get_cur_path():
     if platform != "win32":
-        path = str(os.path.abspath(os.getcwd())) +"/"
+            path = str(os.path.abspath(os.getcwd())) +"/"
     else:
         path = str(os.path.dirname(__file__)) + "\\"
     return path
@@ -270,16 +269,16 @@ def get_cli_arguments():
     return value['pipeline']
 
 def get_yaml_config(pipeline):
-    """
-        Reading the below details from dir_path yaml file
-        -> host information for specific cluster
-    """
-    filepath = get_cur_path() + "dir_path.yml"
-    with open(filepath, 'r') as file:
-        hdfsconnfig = yaml.safe_load(file)
+        """
+            Reading the below details from dir_path yaml file
+            -> host information for specific cluster
+        """
+        filepath = get_cur_path() + "dir_path.yml"
+        with open(filepath, 'r') as file:
+            hdfsconnfig = yaml.safe_load(file)
 
-    hosts=hdfsconnfig[pipeline]
-    return hosts
+        hosts=hdfsconnfig[pipeline]
+        return hosts
 
 def initialize_credentials(user,passwd):
     # Decoding the username and password which is using for connecting remote machine
@@ -288,28 +287,28 @@ def initialize_credentials(user,passwd):
     return user,passwd
 
 def initialize_connection(host, user, passwd):
-    MAX_RETRIES = 5
-    retries = 0
-    connected = False
-    user,passwd = initialize_credentials(user,passwd)
+        MAX_RETRIES = 5
+        retries = 0
+        connected = False
+        user,passwd = initialize_credentials(user,passwd)
 
-    while retries <= MAX_RETRIES and connected == False:
-        try:
-            connected = True
-            ssh_session = paramiko.SSHClient()
-            ssh_session.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-            ssh_session.connect(host, username=user, password=passwd)
-        except  paramiko.SSHException:
-            connected = False
-            ssh_session.close()
-            print("Connection to %s failed, Retry: %s" % (host,retries))
-            retries = retries + 1
-            continue
-        else:
-            print("Successfully connected to remote machine({}) in {} time".format(host,retries))
-            return True, ssh_session
+        while retries <= MAX_RETRIES and connected == False:
+            try:
+                connected = True
+                ssh_session = paramiko.SSHClient()
+                ssh_session.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                ssh_session.connect(host, username=user, password=passwd)
+            except  paramiko.SSHException:
+                connected = False
+                ssh_session.close()
+                print("Connection to %s failed, Retry: %s" % (host,retries))
+                retries = retries + 1
+                continue
+            else:
+                print("Successfully connected to remote machine({}) in {} time".format(host,retries))
+                return True, ssh_session
 
-    return False, 'Connection to %s failed {}'.format(host)
+        return False, 'Connection to %s failed {}'.format(host)
 
 
 def getTimeDifferenceFromNow(timestamp,serverdate):
@@ -343,20 +342,20 @@ def senddata_to_logstash(data,host,port):
 
 
 def multiprocess():
-    pipeline = get_cli_arguments()
-    config =  get_yaml_config(pipeline)
-    data_transfer = True
-    pool_obj = multiprocessing.Pool()
-    result = pool_obj.map(partial(HDFS_monitor,pipeline,data_transfer),config['clusters'])
-    pool_obj.terminate()
-    pool_obj.join()
-    pid = get_processid()
-    return result,pid
+     pipeline = get_cli_arguments()
+     config =  get_yaml_config(pipeline)
+     data_transfer = True
+     pool_obj = multiprocessing.Pool()
+     result = pool_obj.map(partial(HDFS_monitor,pipeline,data_transfer),config['clusters'])
+     pool_obj.terminate()
+     pool_obj.join()
+     pid = get_processid()
+     return result,pid
 
 
 if __name__ == "__main__":
 
     result,pid = multiprocess()
     if result:
-        time.sleep(120)
-        killtree(pid)
+       time.sleep(120)
+       killtree(pid)
