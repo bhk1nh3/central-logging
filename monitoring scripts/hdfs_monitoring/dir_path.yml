@@ -176,6 +176,7 @@ matdb:
       - NhP1
       - RtP2
       - SzP
+      - JuP1
   path:
       - /job_control
       - /mat_blocks
@@ -359,7 +360,8 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
-
+        matdb:
+              - matdb
         radar:
             db:
               - radar
