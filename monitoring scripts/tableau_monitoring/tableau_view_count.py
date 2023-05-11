@@ -1,0 +1,163 @@
+import os
+from threading import Thread
+import xmltodict
+import requests
+import json
+from sys import path, platform
+import yaml
+from requests.auth import HTTPBasicAuth
+import warnings
+warnings.filterwarnings('ignore')
+login_header = { "Content-Type":"application/json","Accept":"application/json"}
+logstash_ip= "si0vmc3048.de.bosch.com"
+logstash_port = 5056
+
+class Tableau_View_Monitor:
+
+
+    def __init__(self,cluster_info):
+        self.__initialize_cluster_info(cluster_info)
+        self._login_data = self.__get_login_cred()
+        self.__build_login_url()
+        self.__main_function()
+
+    def __initialize_cluster_info(self,cluster_info):
+        print(cluster_info)
+        self._api_version = 3.12
+        self._cluster=cluster_info['cluster']
+        self._token_name = cluster_info['token_name']
+        self._token_secret = cluster_info['token_secret']
+        self._tableau_server = cluster_info['tableau_server']
+        self._content_url = cluster_info['content_url']
+        self._project_name = cluster_info['project_name']
+
+    def __get_login_cred(self):
+       with open("cred.json") as f:
+        login_data = json.loads(f.read() % {"tokenname": self._token_name, "tokensecret": self._token_secret, "contentUrl": self._content_url }  )
+        return  login_data
+
+    def __build_login_url(self):
+       self._login_url = "{}/api/{}/auth/signin".format(self._tableau_server,self._api_version)
+
+    def __build_query_allworkbooks_url(self):
+           return  "{0}/api/{1}/sites/{2}/workbooks?filter=projectName:eq:{3}".format(self._tableau_server,self._api_version,self._site_id,self._project_name)
+
+    def __build_query_workbook_info(self):
+           return  "{0}/api/{1}/sites/{2}/workbooks/{3}/views?includeUsageStatistics=True".format(self._tableau_server,self._api_version,self._site_id,self._workbook_id)
+
+    def __get_new_token_session(self):
+        print("Logging in to Tableau Server : {}".format(self._cluster))
+        print("url is :{} , login data :{}".format(self._login_url,self._login_data))
+
+        try:
+            response = requests.post(self._login_url, data = json.dumps(self._login_data), headers=login_header, verify = False)
+            # print ('\nHTTP code:', response.status_code, '-- response:', response, '\n')
+
+        except Exception as e:
+            print(e)
+            return 0,0
+        else:
+            data =json.loads(response.content)
+            return data['credentials']['token'], data['credentials']['site']['id']
+
+    def __get_all_workbooks(self):
+        print("Starting to fetch all workbook information : {}".format(self._cluster))
+        self._query_all_workbooks_url = self.__build_query_allworkbooks_url()
+        self._api_cal_header = { "Content-Type":"application/json","Accept":"application/json", "X-Tableau-Auth": self._temp_token}
+        try:
+            response = requests.get(self._query_all_workbooks_url, headers=self._api_cal_header, verify=False)
+            # print ('\nHTTP code:', response.status_code, '-- response:', response, '\n')
+
+        except Exception as e:
+            print(e)
+        else:
+            data =json.loads(response.content)
+            return data['workbooks']['workbook']
+
+    def __get_all_views_count(self):
+        self._query_workbook_info_url = self.__build_query_workbook_info()
+        # print(self._query_workbook_info_url)
+        try:
+            response = requests.get(self._query_workbook_info_url, headers=self._api_cal_header, verify=False)
+            # print ('\nHTTP code:', response.status_code, '-- response:', response, '\n')
+
+        except Exception as e:
+            print(e)
+        else:
+            views_list = 0
+            data =json.loads(response.content)
+            views = data['views']['view']
+            for view in views:
+                views_list += int(view['usage']['totalViewCount'])
+            return views_list
+
+    def __main_function(self):
+        final_list=[]
+        self._temp_token, self._site_id = self.__get_new_token_session()
+        if self._site_id != 0:
+            self._workbook_list = self.__get_all_workbooks()
+
+            for workbook in self._workbook_list:
+                final={}
+                self._workbook_id = workbook['id']
+                self._workbook_name = workbook['name']
+                webpageUrl = workbook['webpageUrl']
+                self._view_count = self.__get_all_views_count()
+                final = {
+                    "workbook_name" : self._workbook_name,
+                    "workbook_id" : self._workbook_id,
+                    "cluster" : self._cluster,
+                    "project_name": self._project_name,
+                    "webpageUrl" : webpageUrl,
+                    "view_count": self._view_count
+                }
+                final_list.append(final)
+        print(final_list)
+        response = senddata_to_logstash(final_list,logstash_ip,logstash_port)
+        print(response)
+        if response.status_code ==200:
+            print("Successfully ingested data into logstash")
+        else:
+            print("Not able to send the data to logstash")
+
+def senddata_to_logstash(data,host,port):
+    """
+        Sends the output data to logstash server using REST API
+    """
+
+    url = 'http://{0}:{1}'.format(host,port)
+    #print("Logstash Connection:",url)
+    print("Sending data to logstash")
+    headers={"Content-Type": "application/json","Accept": "application/json"}
+    try:
+        response = requests.put(url, data=json.dumps(data),headers=headers)
+        response.raise_for_status()
+    except requests.exceptions.HTTPError as err:
+        raise SystemExit(err)
+    except requests.exceptions.RequestException as err2:
+        raise SystemExit(err2)
+    return response
+
+def get_yaml_config():
+        if platform != "win32":
+            path = str(os.path.abspath(os.getcwd())) +"/"
+        else:
+            path = str(os.path.dirname(__file__)) + "\\"
+
+        filepath = path + "configuration.yml"
+        with open(filepath, 'r') as file:
+            clusters_data = yaml.safe_load(file)
+        return clusters_data
+
+if __name__ == "__main__":
+
+    clusters_info = get_yaml_config()
+    threads = []
+
+    for cluster_detail in clusters_info['clusters']:
+        process = Thread(target=Tableau_View_Monitor, args=[cluster_detail])
+        process.start()
+        threads.append(process)
+
+    for process in threads:
+        process.join()
