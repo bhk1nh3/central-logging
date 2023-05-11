@@ -11,6 +11,7 @@ import argparse
 import yaml
 import schedule
 import base64
+from sys import platform
 import multiprocessing
 from functools import partial
 
@@ -21,6 +22,7 @@ class HDFS_monitor:
         self._data_transfer=data_transfer
         self.__get_logstash_cred()
         self.__main_func()
+
 
 
     def __mes_path_check(self,client):
@@ -35,30 +37,28 @@ class HDFS_monitor:
                 print(status,filename,file_size)
         return status,filename,file_size
 
-
-    def __get_location(self,db:str,path):
+    def __build_location(self):
+        
         if self._pipeline == "webscada":
-            location = path
+            location = self._path
         elif self._pipeline == "mws":
-            location = "/proc/"+path+db
+            location = "/proc/"+self._path+self._db
         elif self._pipeline == "mes_dp":
-            location = "/proc/vasapi/"+ db + path
-        elif db == "mes_processes":
-            location = path
+            location = "/proc/vasapi/"+ self._db + self._path
+        elif self._db == "mes_processes":
+            location = self._path         
         else:
-            location = "/proc/"+db+path
-        return location
+            location = "/proc/"+self._db+self._path
+        return location      
 
     def __get_logstash_cred(self):
-        dir = os.getcwd()
-        filepath = dir + "/dir_path.yml"
+        filepath = get_cur_path() + "dir_path.yml"
         with open(filepath, 'r') as file:
             hdfsconnfig = yaml.safe_load(file)
         self._logstash=hdfsconnfig['logstash']
         self._cred=hdfsconnfig['credentials']
         self._pipeconfig=hdfsconnfig[self._pipeline]
         self._config = hdfsconnfig['clusters'][self._cluster]
-
 
     def __hdfs_command_execution(self,client,location):
         """
@@ -113,9 +113,9 @@ class HDFS_monitor:
         print("Filesize:",filesize)
         return filesize
 
-    def __main_func(self):
-
-        result,client = initialize_connection(self._config['host'],self._cred['user'], self._cred['password'])
+    def __get_path_info(self):
+        database=[]
+        paths =[]
         if self._pipeline =="radar":
             database = self._config[self._pipeline]['db']
             paths = self._config[self._pipeline]['path']
@@ -140,83 +140,93 @@ class HDFS_monitor:
         elif self._pipeline == "smt" and  self._cluster == "BrgP":
                database = self._config[self._pipeline]
                paths=self._pipeconfig['smd_asm_paths'] +  self._pipeconfig['path']
-               print("Smt Paths:",paths)
+               print("Smt Paths:",paths)             
         else:
             database = self._config[self._pipeline]
-            paths = self._pipeconfig['path']
+            paths = self._pipeconfig['path']  
+        return database,paths
+
+    def __check_exclude_path(self): 
+        flag = False  
+        temp_key = self._pipeline+"|"+self._cluster+"|"+self._db+"|"+self._path
+        filepath = get_cur_path() + "exclude_paths.yml"
+        with open(filepath, 'r') as file:
+            exclude_paths = yaml.safe_load(file)   
+        # print("Exclude paths:", exclude_paths)   
+        if temp_key in exclude_paths.keys():
+            flag = True
+        return flag 
+
+
+    def __main_func(self):
+
+        result,client = initialize_connection(self._config['host'],self._cred['user'], self._cred['password'])
+        self._database,self._paths = self.__get_path_info()
+
         if not result:
             return client
-
-        for db in database:
+        for db in self._database:
             final_output =[]
-#            print("Database:",db)
-            if self._pipeline == "mes" and self._cluster == "NhP1" and db == "mes_processes":
-                  paths=self._pipeconfig['epm_path']
-            elif  self._pipeline == "mes" and self._cluster == "AnP" and db == "anpbsolap":
-                  paths = [ elem for elem in paths if elem not in ["/mes/parsing-backup/mes-components"]]
-            elif  self._pipeline == "mes" and self._cluster == "RtP2" and db == "rtmes5":
-                  paths = [ elem for elem in paths if elem not in ["/mes/parsing-backup/mes-errors"]]
-            elif  self._pipeline == "mes" and self._cluster == "CljP" :
-                  if db == "cljap02" or db =="cljap03":
-                       paths = [ elem for elem in paths if elem not in ["/mes/parsing-backup/mes-components"]]
-
-            for path in paths:
+            self._db = db
+            if self._pipeline == "mes" and self._cluster == "NhP1" and self._db == "mes_processes":
+                self._paths=self._pipeconfig['epm_path']
+            for path in self._paths:
                 final={}
-                location = self.__get_location(db,path)
-                output,error,serverdate,format_date = self.__hdfs_command_execution(client,location)
-                #print("Query Output:",output,len(output))
-                if error and output =="":
-                    #parsing the ouptut of the hdfs command
-                    print("Error :",error)
-                    continue
-                elif len(output) == 0:
-                    continue
-                else:
-                    #parsing the ouptut of the hdfs command
-                    print("Parsing the output lines")
-                    rawlist = [y for y in (x.strip() for x in output.split(' ')) if y]
-                    self._filename = rawlist[-1]
-                    timestamp =  str(rawlist[-3]) +" "+ str(rawlist[-2])
+                self._path=path
+                flag = self.__check_exclude_path()
+                print("Exclude path check : ",flag)
+                if flag is False:
+                    location = self.__build_location()
+                    output,error,serverdate,format_date = self.__hdfs_command_execution(client,location)
+                    if error and output =="":
+                        #parsing the ouptut of the hdfs command
+                        print("Error :",error)
+                        continue
+                    elif len(output) == 0:
+                        continue
+                    else:
+                        #parsing the ouptut of the hdfs command
+                        print("Parsing the output lines")
+                        rawlist = [y for y in (x.strip() for x in output.split(' ')) if y]
+                        self._filename = rawlist[-1]
+                        timestamp =  str(rawlist[-3]) +" "+ str(rawlist[-2])
 
-                    self._diff_min = getTimeDifferenceFromNow(timestamp,serverdate)
-                    self._filesize = self.__get_file_size(client,self._filename)
-                    self._stage_path_check_value= 1
-                    stage_file = ""
-                    stage_size = 1
-                    if self._pipeline == "mes" and "state=consolidated" in self._location:
-                        self._stage_path_check_value,stage_file,stage_size  = self.__mes_path_check(client)
-#                    format_date= str(datetime.date.today())
-                    final=  {
-                                "filename": self._filename,
-                                "last_updated": timestamp,
-                                "location": self._location,
-                                "hostname" : self._config['host'],
-                                "ip_address" :self._config['ip'],
-                                "cluster" : self._cluster,
-                                "time_diff_min" : self._diff_min,
-                                "pipeline": self._pipeline,
-                            "current_plant_time": serverdate,
-                                "database": db,
-                                "file_size_mb" : self._filesize,
-                                "stage_path_check_value" : self._stage_path_check_value,
-                                "staged_path" : stage_file,
-                                "stage_file_size": stage_size
-                            }
+                        self._diff_min = getTimeDifferenceFromNow(timestamp,serverdate)
+                        self._filesize = self.__get_file_size(client,self._filename)
+                        self._stage_path_check_value= 1
+                        stage_file = ""
+                        stage_size = 1
+                        if self._pipeline == "mes" and "state=consolidated" in self._location:
+                            self._stage_path_check_value,stage_file,stage_size  = self.__mes_path_check(client)
+    #                    format_date= str(datetime.date.today())
+                        final=  {
+                                    "filename": self._filename,
+                                    "last_updated": timestamp,
+                                    "location": self._location,
+                                    "hostname" : self._config['host'],
+                                    "ip_address" :self._config['ip'],
+                                    "cluster" : self._cluster,
+                                    "time_diff_min" : self._diff_min,
+                                    "pipeline": self._pipeline,
+                                "current_plant_time": serverdate,
+                                    "database": self._db,
+                                    "file_size_mb" : self._filesize,
+                                    "stage_path_check_value" : self._stage_path_check_value,
+                                    "staged_path" : stage_file,
+                                    "stage_file_size": stage_size
+                                }
 
-                    print("output:",final)
-                    final_output.append(final)
-                    #print('final output inside loop:',json.dumps(final_output))
-                #break
-#            print("Final Output:",json.dumps(final_output))
+                        print("output:",final)
+                        final_output.append(final)
+                        #print('final output inside loop:',json.dumps(final_output))
             if self._data_transfer :
                 response = senddata_to_logstash(final_output,self._logstash['host'],self._logstash['port'])
-                #print(response)
                 if response.status_code ==200:
                     print("Successfully ingested data into logstash")
                 else:
                     print("Not able to send the data to logstash")
 
-            #break
+
         client.close()
         return "Succesfully completed"
 
@@ -236,6 +246,12 @@ def get_processid():
         print("Parent Process ID:",PID)
         return PID
 
+def get_cur_path():
+    if platform != "win32":
+            path = str(os.path.abspath(os.getcwd())) +"/"
+    else:
+        path = str(os.path.dirname(__file__)) + "\\"
+    return path
 
 
 def get_cli_arguments():
@@ -252,11 +268,7 @@ def get_yaml_config(pipeline):
             Reading the below details from dir_path yaml file
             -> host information for specific cluster
         """
-        dir = os.getcwd()
-#        dir=os.path.dirname(__file__)
-#        print(dir)
-        filepath = dir + "/dir_path.yml"
-#        print("FilePath :", filepath)
+        filepath = get_cur_path() + "dir_path.yml"
         with open(filepath, 'r') as file:
             hdfsconnfig = yaml.safe_load(file)
 
