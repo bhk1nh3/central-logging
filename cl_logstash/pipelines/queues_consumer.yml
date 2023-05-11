@@ -9,6 +9,8 @@
 "RtP2/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|rt0vm00352.de.bosch.com" : actual_consumer
 "BrgP/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|brgvm00127.emea.bosch.com" : actual_consumer
 "WujP/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|wujvm00065.apac.bosch.com": actual_consumer
+"HtvP/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|htvvm00724.emea.bosch.com": actual_consumer
+"JuP1/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|ju2vm00257.us.bosch.com": actual_consumer
 
 #MWS_XML
 "AnP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|an0vm00030.de.bosch.com" : actual_consumer
@@ -163,6 +165,10 @@
 "SzP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
 "SzP/SPP/Ekra/PartProcessed/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
 "SzP/Inspections/Pool/PartProcessed/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com": actual_consumer
+
+#Rtp2 webscada
+"que/pm5bwwknsbonder/bww/v1/csv2json/json/n/rtp2/main|rt0vm00352.de.bosch.com": actual_consumer
+
 
 #wjup webscada
 "WujP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com": actual_consumer

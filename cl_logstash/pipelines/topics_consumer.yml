@@ -52,9 +52,7 @@
 "rtmes5pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "brgmes4pipeline|rt0vm00352.de.bosch.com": actual_consumer
 
-#RtP2 Radar
-"htvpradarpipeline|htvvm612.emea.bosch.com": actual_consumer
-"jup1radarpipeline|ju2vm00257.us.bosch.com": actual_consumer
+
 
 
 #SzP MES
@@ -88,7 +86,7 @@
 "proc_pe_main_SpiPM5Pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "pdbpickplacepipeline|rt0vm00352.de.bosch.com": actual_consumer
 "viscom_aoi_pm5_pipeline|rt0vm00352.de.bosch.com": actual_consumer
-"cu_bonder|rt0vm00352.de.bosch.com": actual_consumer
+
 
 #szhp webscada
 "webscada_ib2_cc_c100_trace|szhvm224.apac.bosch.com": actual_consumer
