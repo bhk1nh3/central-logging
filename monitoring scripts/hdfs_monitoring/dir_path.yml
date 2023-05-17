@@ -375,8 +375,10 @@ clusters:
             db:
               - radar
             path:
-              - /sourceTransformation_data/
-              - /xml_raw_vasapi/
+              - /mrr_xml_raw_vasapi_source/
+              - /mrr_xml_raw_vasapi/
+
+
     CljP:
         host: cljvm089.emea.bosch.com
         ip:  10.74.71.26
