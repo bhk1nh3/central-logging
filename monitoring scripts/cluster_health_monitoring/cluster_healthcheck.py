@@ -20,6 +20,7 @@ def initialize_credentials(user,passwd):
 class Cloudera_Healthcheck:
 
     def __init__(self,clus_info: dict) -> None:
+        self.data_nodes=[]
         self._records =[]
         self._test_records=[]
         self.cluster = clus_info['cluster']
@@ -31,6 +32,7 @@ class Cloudera_Healthcheck:
         self.__assign_cluster_health(temp)
         self.__create_cluster_health_record()
         self.__get_hdfs_node_health()
+        self._get_reasons()
         self.__close_session()
         self.__senddata_to_logstash()
 
@@ -69,27 +71,43 @@ class Cloudera_Healthcheck:
             raise SystemExit(err2)
         else:
             json_obj = get_content.json()
-            records = self.__process_hdfs_health(json_obj['items'])            
+            records = self.__process_hdfs_health(json_obj['items'])
             return records
 
     def __process_hdfs_health(self, data):
-        data_nodes=[]
+        # data_nodes=[]
         for roles in data:
             if roles['type'] == "DATANODE":
-            #    print(roles)
-               temp={}
-               temp['cluster'] = self.cluster
-               temp['node_name'] = roles['name']
-               temp['cluster_healthcheck_name'] = "hdfs_node_health"
-               roles.pop('name')
-               roles.update(temp)
-               data_nodes.append(roles)
-        data = self.__add_output(data_nodes)
+                #    print(roles)
+                temp={}
+                temp['cluster'] = self.cluster
+                temp['node_name'] = roles['name']
+                temp['cluster_healthcheck_name'] = "hdfs_node_health"
+                roles.pop('name')
+                roles.update(temp)
+                self.data_nodes.append(roles)
+        data = self.__add_output(self.data_nodes)
+
+    def _get_reasons(self):
+        for record in self._test_records:
+            # print(record)
+            if (record['healthsummary'] == "BAD" or record['healthsummary'] == "CONCERNING") and record['service_name']=="HDFS":
+                list_reasons=[]
+                for node in self.data_nodes:
+                    if  (node['entityStatus'] == "BAD_HEALTH" or node['entityStatus'] == "CONCERNING_HEALTH"):
+                        for each in node['healthChecks']:
+                            if each['summary'] == 'BAD'or each['summary'] == 'CONCERNING':
+                                temp = "Node: {0} | State: {1} | Reason: {2}\n".format(node['node_name'],each['summary'],each['name'])
+                                list_reasons.append(temp)
+                    record['failure_reason'] = list_reasons
+            else:
+                record['failure_reason'] = "NOT_Available"
+        self.__add_output(self._test_records)
 
     def __get_process_data(self):
-        final =[]
         temp=[]
         data =self._test_records
+        self._test_records=[]
         for item in data:
             if item['service_name'] in monitor_services:
                 if len(item['healthChecks']) == 0:
@@ -99,9 +117,11 @@ class Cloudera_Healthcheck:
                     temp['summary'] = item['healthsummary']
                     templ.append(temp)
                     item['healthChecks'] =templ
-                final.append(item)
-        self.__add_output(final)
-        return final
+                self._test_records.append(item)
+        # self._get_reasons()
+        return self._test_records
+        # print(final)
+
 
     def __assign_cluster_health(self,temp):
         final_status ={}
@@ -139,8 +159,8 @@ class Cloudera_Healthcheck:
         try:
             with requests.Session() as session:
                 session.auth = (self.cred['user'],self.cred['passwd'])
-                get_content = session.get(url,headers=header,allow_redirects=True, verify = False)           
-                self._session =session 
+                get_content = session.get(url,headers=header,allow_redirects=True, verify = False)
+                self._session =session
         except requests.exceptions.HTTPError as err:
             raise SystemExit(err)
         except requests.exceptions.RequestException as err2:
@@ -176,16 +196,16 @@ class Cloudera_Healthcheck:
             for temp in output:
                 record = {}
                 record =  {
-                "cluster" : self.cluster,
-                "cluster_healthcheck_name" : "service_health",
-                "cluster_name" : temp['clusterRef']['clusterName'],
-                "healthChecks" : temp['healthChecks'],
-                "service_name"  : temp['name'],
-                "service_display_name" : temp['displayName'],
-                "maintenancemode" : temp['maintenanceMode'],
-                "serviceurl" : temp['serviceUrl'],
-                "entitystatus" : temp['entityStatus'],
-                "healthsummary"  : temp['healthSummary']
+                    "cluster" : self.cluster,
+                    "cluster_healthcheck_name" : "service_health",
+                    "cluster_name" : temp['clusterRef']['clusterName'],
+                    "healthChecks" : temp['healthChecks'],
+                    "service_name"  : temp['name'],
+                    "service_display_name" : temp['displayName'],
+                    "maintenancemode" : temp['maintenanceMode'],
+                    "serviceurl" : temp['serviceUrl'],
+                    "entitystatus" : temp['entityStatus'],
+                    "healthsummary"  : temp['healthSummary']
                 }
                 self._test_records.append(record)
         else:
@@ -197,7 +217,7 @@ class Cloudera_Healthcheck:
             url ="https://"+self.host+":"+str(port)+basic_url+"/"+self._clustername+"/services"
             header = { "Content-Type":"application/json","Accept":"application/json"}
             try:
-                get_content = self._session.get(url,headers=header,allow_redirects=True, verify = False)                
+                get_content = self._session.get(url,headers=header,allow_redirects=True, verify = False)
             except requests.exceptions.HTTPError as err:
                 raise SystemExit(err)
             except requests.exceptions.RequestException as err2:
@@ -220,4 +240,3 @@ if __name__ == "__main__":
 
     for process in threads:
         process.join()
-
