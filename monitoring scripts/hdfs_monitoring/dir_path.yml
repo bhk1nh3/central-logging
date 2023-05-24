@@ -184,6 +184,7 @@ matdb:
       - RtP2
       - SzP
       - JuP1
+      - MdP
   path:
       - /job_control
       - /mat_blocks
@@ -269,6 +270,8 @@ clusters:
               - mws_xml
         smt:
               - smt
+        matdb:
+              - matdb
 
     RtP2:
         host: rt0vm773.de.bosch.com
