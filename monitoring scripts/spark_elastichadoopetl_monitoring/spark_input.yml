@@ -1,3 +1,5 @@
+# Configuration file for ElasticHadoop ETL to mention vasapi applications, cluster machine details and credentials
+
 logstash:
   host: si0vmc3048.de.bosch.com
   port: 5055
