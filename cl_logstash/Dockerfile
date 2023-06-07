@@ -1,5 +1,6 @@
 FROM rb-dtr.de.bosch.com/centralized_logging/logstash:7.16.1
 
+
 ENV LOGSTASH_DEBUG=false \
     LOGSTASH_BASE=/usr/share/logstash \
     # ADAPTER STREAM CONFIGURATION
@@ -10,15 +11,15 @@ ENV LOGSTASH_DEBUG=false \
     ADAPTER_AIMODELSERVER_INDEX="adapter_stream_ai_scoring" \
     # WEBSCADA STREAM CONFIGURATION
     WEBSCADA_STREAM_INDEX="webscada_stream" \
-    #HDFS MONITORING CONFIGURATION
+        #HDFS MONITORING CONFIGURATION
     HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
-    HDFS_MONITOR_ACTALI_INDEX="hdfs_monitor_activealignment"\
     HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
     HDFS_MONITOR_RADAR_INDEX="hdfs_monitor_radar"\
     HDFS_MONITOR_MWS_INDEX="hdfs_monitor_mws"\
     HDFS_MONITOR_WEBSCADA_INDEX="hdfs_monitor_webscada"\
     HDFS_MONITOR_VCU_INDEX="hdfs_monitor_vcu"\
     HDFS_MONITOR_MATDB_INDEX="hdfs_monitor_matdb"\
+    HDFS_MONITOR_ACTALI_INDEX="hdfs_monitor_activealignment"\
     HDFS_ALERT_INDEX="hdfs_alerts_index"\
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
@@ -33,16 +34,21 @@ ENV LOGSTASH_DEBUG=false \
     SOLACE_HEALTH_INDEX="solace_health" \
     #DATA PUBLISHER CONFIGURATION
     DATAPUBLISHER_INDEX="data_publisher_index" \
-    SMT_MERGER_INDEX="smt_merger_logs"\
-    MES_MERGER_INDEX="mes_merger_logs"\
+    MERGER_INDEX="merger_logs_index"\
     IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
     SHIFTBOOK_INDEX="shiftbook_logs"\
     SHIFTBOOK_FOLDER_MONITOR_INDEX="shiftbook_folder_logs"\
+    #TPT_LOGS_INDEX="tpt_logs"\
+    TPTLOGS_INDEX="tptlogs_index"\
+    TASK_LOGS_INDEX="task_logs"\
     RBEM_WINLOG_INDEX="rbem_winlog_logs"\
-    ECU_HEARTBEAT_INDEX="ecu_heartbeat_index"\    
     ECU_FILEBEAT_INDEX="ecu_filebeat_index"\
-    KPILOGS_INDEX="kpi_logs_index"\
+    ECU_HEARTBEAT_INDEX="ecu_heartbeat_index"\
     CLUSTER_HEALTH_INDEX="cluster_health_index"\
+    INDEX_STORAGE_REPORT_INDEX="index_storage_report"\
+    KPILOGS_INDEX="kpi_logs_index"\
+    SPARK_ADAPTER_INDEX="elastic_hadoop_logs_index"\
+    TABLEAU_VIEW_INDEX="tableau_view_index"\
     VIRTUAL_ENV=/opt/venv
 
 # Setup curl
