@@ -1,11 +1,10 @@
+#Configuration file for Cluster health monitoring which contains cluster info, logstash info and monitoring services list
 
 basic_url = "/api/v33/clusters"
 port = 7183
 user = "dummyuser"
 password="dummypass"
-
 monitor_services =["YARN","hive","HDFS","impala","hbase"]
-
 logstash_host= "si0vmc3048.de.bosch.com"
 logstash_port= 5053
 

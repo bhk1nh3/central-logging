@@ -1,16 +1,16 @@
-merger_log=merger_log.txt
+#!/bin/bash
+merger_log=image_pipeline.txt
 rm $merger_log
-
-source /opt/cloudera/parcels/bdps_anaconda-2020.03.13-111534/etc/profile.d/conda.sh
-conda activate pyodbc_test
+source /opt/Anaconda/anaconda3/etc/profile.d/conda.sh
+conda activate py37
 
 for cluster in Si01
 do
    start_time="$(date)"
-   echo "Started $cluster image pipeline Merger Logger script at $start_time" >> $merger_log
-   python /home/dte1nh3/merger_logs/image_pipeline.py  --cluster $cluster
+   echo "Started $cluster image pipeline  Logger script at $start_time" >> $merger_log
+
+   python image_pipeline.py  --cluster $cluster
 
    end_time="$(date)"
-   echo "Ended $cluster image pipeline Merger Logger script  at $end_time" >> $merger_log
-
+   echo "Ended $cluster image pipeline  Logger script  at $end_time" >> $merger_log
 done

@@ -1,3 +1,4 @@
+# Configuration file for HDFS Monitoring to mention pipelines, hdfs paths, cluster machine details and credentials
 
 logstash:
   host: si0vmc3048.de.bosch.com
@@ -38,6 +39,17 @@ mes:
     epm_path:
       - /proc/mes_processes/db_managed/epm_mold_material_webui_output
 
+mes_dp:
+    clusters:
+      - Si02
+    path:
+      - /vasapi/dp_errors/parquet_output
+      - /vasapi/dp_components_ab/parquet_output
+      - /vasapi/parameter_results/parquet_output
+      - /vasapi/part_results/parquet_output
+      - /vasapi/source_data_json_components
+      - /vasapi/source_data_json_partdetails
+      - /vasapi/source_data_json_groups
 
 smt:
   clusters:
@@ -150,27 +162,12 @@ webscada:
       - /proc/vcu_plc_pgp1/vcu/source_hybrid_optical_bonding
       - /proc/vcu_plc_pgp1/vcu/hybrid_optical_bonding
 
-  SzhP1_path:
-      - /proc/ib2_promaster_nanjing/cc_c100/c100_trace/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c100/c100_trace/cc_c110TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c110/c110_trace/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c110/c110_trace/cc_c110TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c120/c120_trace/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c120/c120_trace/cc_c120TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c100/c100_header/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c100/c100_header/cc_c100TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c110/c110_header/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c110/c110_header/cc_c110TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c120/c120_header/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c120/c120_header/cc_c120TraceOutputPlc
-
 activealignment:
   clusters:
       - HtvP
 
   HtvP_path:
       - /proc/video_vs/active_alignment/main/core/data
-
 
 matdb:
   clusters:
@@ -185,6 +182,7 @@ matdb:
       - SzP
       - JuP1
       - MdP
+
   path:
       - /job_control
       - /mat_blocks
@@ -372,8 +370,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
-        matdb:
-              - matdb
+
         radar:
             db:
               - radar
@@ -381,7 +378,8 @@ clusters:
               - /mrr_xml_raw_vasapi_source/
               - /mrr_xml_raw_vasapi/
 
-
+        matdb:
+             - matdb
     CljP:
         host: cljvm089.emea.bosch.com
         ip:  10.74.71.26
@@ -470,4 +468,8 @@ clusters:
         smt:
               - smt
 
-
+    Si02:
+        host: si0vm2142.de.bosch.com
+        ip:  10.58.196.65
+        mes_dp:
+              - quality_data_testing

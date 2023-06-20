@@ -1,10 +1,12 @@
+# Configuration file for Image Pipeline to mention vasapi applications, grep list, cluster machine details and credentials
+
 logstash:
   host: si0vmc3048.de.bosch.com
   port: 5046
 
 credentials:
   user: dummyuser
-  password: dummypasswd
+  password : dummypass
 
 
 greplist:
@@ -14,14 +16,9 @@ greplist:
    - status
 
 
-
-
-
 clusters:
       Si01:
           host: si0vm1863.de.bosch.com
           applications:
             - AI4AOI-Image-Pipeline
             - AIPM5-Image-Pipeline
-
-			
