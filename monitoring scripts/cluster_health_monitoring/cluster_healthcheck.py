@@ -26,14 +26,11 @@ class Cloudera_Healthcheck:
         self.data_nodes=[]
         self._records =[]
         self._test_records=[]
-        self.livy_record=[]
-        self.yarn_record=[]
-        self.webhdfs_record=[]
-        self.cluster = clus_info['cluster']
-        self.host = clus_info['host']
         self.livyoutput=()
         self.yarnoutput=()
         self.webhdfsoutput=()
+        self.cluster = clus_info['cluster']
+        self.host = clus_info['host']
         self.cred = initialize_credentials(user,password)
         self.__get_cluster_health()
         self.__get_cluster_services_health()
@@ -123,6 +120,7 @@ class Cloudera_Healthcheck:
                 self.yarn_path = filepath
 
     def __process_webhdfs_data(self, data):
+        webhdfs_record=[]
         # processing the required data in the required format for server changing alert of webhdfs service
         for obj in data:
             obj['alerting'] = 'no'
@@ -137,8 +135,8 @@ class Cloudera_Healthcheck:
                 obj['check'] = "webhdfs_server_changes"
                 if exdata[self.cluster] == self.webhdfsoutput:
                     obj['server']=self.webhdfsoutput
-                    self.webhdfs_record.append(obj)
-                    data = self.__add_output(self.webhdfs_record)
+                    webhdfs_record.append(obj)
+                    data = self.__add_output(webhdfs_record)
                     print("webhdfs Output is the same, neglecting.")
                     return
                 else:
@@ -152,8 +150,8 @@ class Cloudera_Healthcheck:
                         print("webhdfs Output written to JSON file with alerting.")
                     obj['server']=self.webhdfsoutput
                     # print(obj['server'])
-                    self.webhdfs_record.append(obj)
-                    data = self.__add_output(self.webhdfs_record)
+                    webhdfs_record.append(obj)
+                    data = self.__add_output(webhdfs_record)
 
     def __get_livy_data(self):
         # Fetch the livy data using REST API
@@ -172,6 +170,7 @@ class Cloudera_Healthcheck:
 
     def __process_livy_data(self, data):
         # processing the required data in the required format for server changing alert of livy service
+        livy_record=[]
         for obj in data:
             obj['alerting'] = 'no'
             if obj['type'] == "LIVY_SERVER":
@@ -185,8 +184,8 @@ class Cloudera_Healthcheck:
                 obj['check'] = "livy_server_changes"
                 if exdata[self.cluster] == self.livyoutput:
                     obj['server']=self.livyoutput
-                    self.livy_record.append(obj)
-                    data = self.__add_output(self.livy_record)
+                    livy_record.append(obj)
+                    data = self.__add_output(livy_record)
                     print("livy Output is the same, neglecting.")
                     return
                 else:
@@ -199,8 +198,8 @@ class Cloudera_Healthcheck:
                         json.dump(exdata, file)
                         print("livy Output written to JSON file.")
                     obj['server']=self.livyoutput
-                    self.livy_record.append(obj)
-                    data = self.__add_output(self.livy_record)
+                    livy_record.append(obj)
+                    data = self.__add_output(livy_record)
 
     def __get_yarn_data(self):
         # Fetch the yarn data using REST API
@@ -219,6 +218,7 @@ class Cloudera_Healthcheck:
 
     def __process_yarn_data(self, data):
         # processing the required data in the required format for server changing alert of yarn service
+        yarn_record=[]
         for obj in data:
             obj['alerting'] = 'no'
             if obj['type'] == "RESOURCEMANAGER":
@@ -232,8 +232,8 @@ class Cloudera_Healthcheck:
                 obj['check'] = "yarn_server_changes"
                 if exdata[self.cluster] == self.yarnoutput:
                     obj['server']=self.yarnoutput
-                    self.yarn_record.append(obj)
-                    data = self.__add_output(self.yarn_record)
+                    yarn_record.append(obj)
+                    data = self.__add_output(yarn_record)
                     print("yarn Output is the same, neglecting.")
                     return
                 else:
@@ -246,8 +246,8 @@ class Cloudera_Healthcheck:
                         json.dump(exdata, file)
                         print("yarn Output written to JSON file with alerting.")
                     obj['server']=self.yarnoutput
-                    self.yarn_record.append(obj)
-                    data = self.__add_output(self.yarn_record)
+                    yarn_record.append(obj)
+                    data = self.__add_output(yarn_record)
                 break
 
 
