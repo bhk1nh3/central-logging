@@ -1,5 +1,8 @@
 import json
 import sys
+import os
+import platform
+import re
 import base64
 import requests
 from threading import Thread
@@ -23,6 +26,9 @@ class Cloudera_Healthcheck:
         self.data_nodes=[]
         self._records =[]
         self._test_records=[]
+        self.livyoutput=()
+        self.yarnoutput=()
+        self.webhdfsoutput=()
         self.cluster = clus_info['cluster']
         self.host = clus_info['host']
         self.cred = initialize_credentials(user,password)
@@ -31,7 +37,10 @@ class Cloudera_Healthcheck:
         temp = self.__get_process_data()
         self.__assign_cluster_health(temp)
         self.__create_cluster_health_record()
+        self. __load_json()
         self.__get_hdfs_node_health()
+        self.__get_livy_data()
+        self.__get_yarn_data()
         self._get_reasons()
         self.__close_session()
         self.__senddata_to_logstash()
@@ -87,6 +96,160 @@ class Cloudera_Healthcheck:
                 roles.update(temp)
                 self.data_nodes.append(roles)
         data = self.__add_output(self.data_nodes)
+
+    def __load_json(self):
+        # loading the json files for livy, yarn and webhdfs alerting
+        jsonlist = ['livy.json', 'webhdfs.json', 'yarn.json']
+        self.livy_path = None
+        self.webhdfs_path = None
+        self.yarn_path = None
+
+        for file in jsonlist:
+            if platform != "win32":
+                path = str(os.path.abspath(os.getcwd())) + "/"
+            else:
+                path = str(os.path.dirname(__file__)) + "\\"
+
+            filepath = path + file
+
+            if file == 'livy.json':
+                self.livy_path = filepath
+            elif file == 'webhdfs.json':
+                self.webhdfs_path = filepath
+            elif file == 'yarn.json':
+                self.yarn_path = filepath
+
+    def __process_webhdfs_data(self, data):
+        webhdfs_record=[]
+        # processing the required data in the required format for server changing alert of webhdfs service
+        for obj in data:
+            obj['alerting'] = 'no'
+            if obj['type'] == "NAMENODE" and obj['haStatus'] == "ACTIVE":
+                self.webhdfsoutput = obj['hostRef']['hostname']
+                try:
+                    with open(self.webhdfs_path,'r') as file:
+                        exdata = json.load(file)
+                except FileNotFoundError:
+                    exdata = {}
+                obj['cluster'] = self.cluster
+                obj['check'] = "webhdfs_server_changes"
+                if exdata[self.cluster] == self.webhdfsoutput:
+                    obj['server']=self.webhdfsoutput
+                    webhdfs_record.append(obj)
+                    data = self.__add_output(webhdfs_record)
+                    print("webhdfs Output is the same, neglecting.")
+                    return
+                else:
+                    if exdata[self.cluster] == "None":
+                        obj['alerting'] = 'no'
+                    else:
+                        obj['alerting'] = 'yes'
+                    exdata[self.cluster] = self.webhdfsoutput
+                    with open(self.webhdfs_path, 'w') as file:
+                        json.dump(exdata, file)
+                        print("webhdfs Output written to JSON file with alerting.")
+                    obj['server']=self.webhdfsoutput
+                    # print(obj['server'])
+                    webhdfs_record.append(obj)
+                    data = self.__add_output(webhdfs_record)
+
+    def __get_livy_data(self):
+        # Fetch the livy data using REST API
+        url ="https://"+self.host+":"+str(port)+basic_url+"/"+self._clustername+"/services/livy/roles"
+        header = { "Content-Type":"application/json","Accept":"application/json"}
+        try:
+            get_content=requests.get(url, headers=header, auth = HTTPBasicAuth(self.cred['user'],self.cred['passwd']),  allow_redirects=True, verify = False)
+        except requests.exceptions.HTTPError as err:
+            raise SystemExit(err)
+        except requests.exceptions.RequestException as err2:
+            raise SystemExit(err2)
+        else:
+            json_obj = get_content.json()
+            records = self.__process_livy_data(json_obj['items'])
+            return records
+
+    def __process_livy_data(self, data):
+        # processing the required data in the required format for server changing alert of livy service
+        livy_record=[]
+        for obj in data:
+            obj['alerting'] = 'no'
+            if obj['type'] == "LIVY_SERVER":
+                self.livyoutput = obj['hostRef']['hostname']
+                try:
+                    with open(self.livy_path,'r') as file:
+                        exdata = json.load(file)
+                except FileNotFoundError:
+                    exdata = {}
+                obj['cluster'] = self.cluster
+                obj['check'] = "livy_server_changes"
+                if exdata[self.cluster] == self.livyoutput:
+                    obj['server']=self.livyoutput
+                    livy_record.append(obj)
+                    data = self.__add_output(livy_record)
+                    print("livy Output is the same, neglecting.")
+                    return
+                else:
+                    if exdata[self.cluster] == "None":
+                        obj['alerting'] = 'no'
+                    else:
+                        obj['alerting'] = 'yes'
+                    exdata[self.cluster] = self.livyoutput
+                    with open(self.livy_path, 'w') as file:
+                        json.dump(exdata, file)
+                        print("livy Output written to JSON file.")
+                    obj['server']=self.livyoutput
+                    livy_record.append(obj)
+                    data = self.__add_output(livy_record)
+
+    def __get_yarn_data(self):
+        # Fetch the yarn data using REST API
+        url ="https://"+self.host+":"+str(port)+basic_url+"/"+self._clustername+"/services/YARN/roles"
+        header = { "Content-Type":"application/json","Accept":"application/json"}
+        try:
+            get_content=requests.get(url, headers=header, auth = HTTPBasicAuth(self.cred['user'],self.cred['passwd']),  allow_redirects=True, verify = False)
+        except requests.exceptions.HTTPError as err:
+            raise SystemExit(err)
+        except requests.exceptions.RequestException as err2:
+            raise SystemExit(err2)
+        else:
+            json_obj = get_content.json()
+            records = self.__process_yarn_data(json_obj['items'])
+            return records
+
+    def __process_yarn_data(self, data):
+        # processing the required data in the required format for server changing alert of yarn service
+        yarn_record=[]
+        for obj in data:
+            obj['alerting'] = 'no'
+            if obj['type'] == "RESOURCEMANAGER":
+                self.yarnoutput = obj['hostRef']['hostname']
+                try:
+                    with open(self.yarn_path,'r') as file:
+                        exdata = json.load(file)
+                except FileNotFoundError:
+                    exdata = {}
+                obj['cluster'] = self.cluster
+                obj['check'] = "yarn_server_changes"
+                if exdata[self.cluster] == self.yarnoutput:
+                    obj['server']=self.yarnoutput
+                    yarn_record.append(obj)
+                    data = self.__add_output(yarn_record)
+                    print("yarn Output is the same, neglecting.")
+                    return
+                else:
+                    if exdata[self.cluster] == "None":
+                        obj['alerting'] = 'no'
+                    else:
+                        obj['alerting'] = 'yes'
+                    exdata[self.cluster] = self.yarnoutput
+                    with open(self.yarn_path, 'w') as file:
+                        json.dump(exdata, file)
+                        print("yarn Output written to JSON file with alerting.")
+                    obj['server']=self.yarnoutput
+                    yarn_record.append(obj)
+                    data = self.__add_output(yarn_record)
+                break
+
 
     def _get_reasons(self):
         for record in self._test_records:
