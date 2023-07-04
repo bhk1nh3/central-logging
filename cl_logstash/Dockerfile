@@ -13,6 +13,7 @@ ENV LOGSTASH_DEBUG=false \
     WEBSCADA_STREAM_INDEX="webscada_stream" \
         #HDFS MONITORING CONFIGURATION
     HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
+    HDFS_MONITOR_MES_DP_INDEX="hdfs_monitor_mes_dp"\
     HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
     HDFS_MONITOR_RADAR_INDEX="hdfs_monitor_radar"\
     HDFS_MONITOR_MWS_INDEX="hdfs_monitor_mws"\
