@@ -5,7 +5,7 @@ rm $merger_log
 source /opt/cloudera/parcels/bdps_anaconda-2020.03.13-111534/etc/profile.d/conda.sh
 conda activate pyodbc_test
 
-for pipeline in mes smt mws
+for pipeline in mes_dp mes smt mws
 do
    start_time="$(date)"
    echo "Started $pipeline Merger Logger script at $start_time" >> $merger_log
