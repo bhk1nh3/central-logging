@@ -2,3 +2,7 @@
 "mes|CljP|cljap02|/mes/parsing-backup/mes-components": false
 "mes|CljP|cljap03|/mes/parsing-backup/mes-components": false
 "mes|RtP2|rtmes5|/mes/parsing-backup/mes-errors": false
+"mes|RtP2|rtmes5|/mes/parsing-backup/mes-setups": false
+"mes|RtP2|rtmes5|/mes/parsing-backup/mes-setup-uniqueparts": false
+"mes|RtP2|rtmes5|/mes/parsing-backup/mes-parts": false
+"mes|RtP2|rtmes5|/mes/parsing-backup/mes-batch": false

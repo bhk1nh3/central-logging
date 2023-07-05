@@ -127,10 +127,15 @@ webscada:
       - /proc/pe/webscada/bww_kns_bonder
       - /proc/pe/webscada/source_bww_kns_bonder
       - /test/pe/webscada/source_pm5_viscom_aoi
-      - /test/pe/webscada/pbd_pick_place_chip_source
-      - /test/pe/webscada/pbd_pick_place_chip
+      - /proc/pe/webscada/pbd_pick_place_chip_source
+      - /proc/pe/webscada/pbd_pick_place_chip
       - /proc/pe/main/archive/spi_sinterpasteinspection_base
       - /proc/pe/main/core/spi_sinterpasteinspection_base
+      - /proc/pe/db_managed/pm5_qdas_loop_lsb
+      - /proc/pe/db_managed/pm5_qdas_pull_bww
+      - /proc/pe/db_managed/pm5_qdas_pull_lsb
+      - /proc/pe/db_managed/pm5_qdas_shear_lsb
+
 
   SzP_path:
       - /proc/pressfit/webscada/source_pindata
