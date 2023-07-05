@@ -7,13 +7,45 @@ credentials:
   user: dummyuser
   password: dummypasswd
 
+mes_dp:
+  greplist:
+    - -i 'duplicate'
+    - -E 'ERROR | WARN'
+    - -i 'Spark application started'
+    - -i 'Final app status:'
+
+  clusters:
+        AnP:
+            host: an0vm004.de.bosch.com
+            applications:
+              - aeanpprod-test-mes-dp-merger-source
+              - aeanpprod-test-mes-dp-merger-parquet
+
+        RtP2:
+            host: rt0vm773.de.bosch.com
+            applications:
+              - aertp2prod-test-mes-dp-merger-source
+              - aertp2prod-test-mes-dp-merger-parquet
+
+        SzhP1:
+            host: szhvm094.apac.bosch.com
+            applications:
+              - aeszhp1prod-test-mes-dp-merger-source
+              - aeszhp1prod-test-mes-dp-merger-parquet
+
+        MdP:
+            host: md0vm66.emea.bosch.com
+            applications:
+              - aemdpprod-test-mes-dp-merger-source
+              - aemdpprod-test-mes-dp-merger-parquet
 
 smt:
   greplist:
-    - merge.MergeWorker
+    - -i 'duplicate'
     - -E 'ERROR | WARN'
-    - Spark application started
-    - status
+    - -i 'Spark application started'
+    - -i 'Final app status:'
+
 
   clusters:
         AnP:
@@ -109,11 +141,10 @@ smt:
 
 mes:
   greplist:
-    - merge.MergeWorker
+    - -i 'duplicate'
     - -E 'ERROR | WARN'
-    - Spark application started
-    - status
-    - -E 'WARN_MERGER | ERROR_MERGER'
+    - -i 'Spark application started'
+    - -i 'Final app status:'
 
   clusters:
 
@@ -126,13 +157,10 @@ mes:
 
 mws:
   greplist:
-    - merge.MergeWorker
-    - duplicate
+    - -i 'duplicate'
     - -E 'ERROR | WARN'
-    - Spark application started
-    - status
-    - -E 'WARN_MERGER | ERROR_MERGER'
-
+    - -i 'Spark application started'
+    - -i 'Final app status:'
 
   clusters:
 
