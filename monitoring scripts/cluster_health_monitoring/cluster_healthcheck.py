@@ -349,7 +349,7 @@ class Cloudera_Healthcheck:
             record = self.__process_cluster_health(json_obj['items'])
             return record
 
-    def __process_cluster_health(self,output: list) ->:
+    def __process_cluster_health(self,output: list) -> None:
         """ Process the output of cluster health rest api and create a final record dict """
         self.flag=True
 
