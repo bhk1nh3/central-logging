@@ -241,6 +241,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
 
 
     BrgP:
@@ -255,6 +256,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         radar:
             db:
                 - radar
@@ -273,6 +275,8 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
+
         smt:
               - smt
         matdb:
@@ -292,6 +296,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         matdb:
               - matdb
         radar:
@@ -326,6 +331,7 @@ clusters:
               - mwsXmlSource
               - mws_xml_wuj
               - mwsXmlSourceWuj
+              - mws_impala
         smt:
               - smt
         matdb:
@@ -351,6 +357,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         matdb:
               - matdb
         activealignment:
@@ -377,6 +384,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         matdb:
               - matdb
         radar:
@@ -402,6 +410,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
 
         matdb:
               - matdb
@@ -417,6 +426,8 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
+
         smt:
               - smt
         matdb:
@@ -429,6 +440,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         smt:
               - smt
         matdb:
@@ -445,6 +457,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         smt:
               - smt
         matdb:
@@ -458,6 +471,7 @@ clusters:
         mws:
               - mws_xml
               - mwsXmlSource
+              - mws_impala
         smt:
               - smt
 
