@@ -1,4 +1,4 @@
-FROM rb-dtr.de.bosch.com/centralized_logging/logstash:7.16.1
+FROM bcr-de01.inside.bosch.cloud/centralized_logging/logstash_8_8_1:latest
 
 
 ENV LOGSTASH_DEBUG=false \
@@ -54,9 +54,11 @@ ENV LOGSTASH_DEBUG=false \
 
 # Setup curl
 USER root
-RUN yum install -y curl
+RUN apt-get clean
+RUN apt-get update && apt-get install -y curl
 # Setup python environment
-RUN yum install -y python3
+RUN apt-get install -y python3
+RUN apt-get install -y python3.8-venv
 RUN python3 -m venv $VIRTUAL_ENV
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 RUN python -m pip install --upgrade pip==20.2.4
