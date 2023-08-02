@@ -64,10 +64,11 @@ smt:
       - /main/core/spp_prints
       - /main/core/plc_errors
       - /main/core/inspections
-
-  smd_asm_paths:
       - /main/core/smd_asm_programs
       - /main/core/smd_asm_traces
+
+  ict_paths:
+      - /main/core/ict_tests
 
 radar:
   clusters:

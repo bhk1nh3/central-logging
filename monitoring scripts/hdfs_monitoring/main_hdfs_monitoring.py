@@ -134,14 +134,12 @@ class HDFS_monitor:
             pathname= self._cluster +"_path"
             paths=self._pipeconfig[pathname]
             database = self._config[self._pipeline]
-        elif self._pipeline == "smt" and  self._cluster == "AnP":
-               database = self._config[self._pipeline]
-               paths=self._pipeconfig['smd_asm_paths'] +  self._pipeconfig['path']
-               print("Smt Paths:",paths)
-        elif self._pipeline == "smt" and  self._cluster == "BrgP":
-               database = self._config[self._pipeline]
-               paths=self._pipeconfig['smd_asm_paths'] +  self._pipeconfig['path']
-               print("Smt Paths:",paths)
+        elif self._pipeline == "smt" and  self._cluster == "CljP":
+            database = self._config[self._pipeline]
+            paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path']
+        elif self._pipeline == "smt" and  self._cluster == "HtvP":
+            database = self._config[self._pipeline]
+            paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path']
         elif self._pipeline == "activealignment":
             pathname= self._cluster +"_path"
             paths=self._pipeconfig[pathname]
