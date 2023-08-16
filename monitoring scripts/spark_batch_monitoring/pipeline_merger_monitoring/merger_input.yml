@@ -39,6 +39,30 @@ mes_dp:
               - aemdpprod-test-mes-dp-merger-source
               - aemdpprod-test-mes-dp-merger-parquet
 
+        CljP:
+            host: cljvm089.emea.bosch.com
+            applications:
+              - aecljpprod-test-mes-dp-merger-source
+              - aecljpprod-test-mes-dp-merger-parquet
+
+        HtvP:
+            host: htvvm285.emea.bosch.com
+            applications:
+              - aehtvpprod-test-mes-dp-merger-source
+              - aehtvpprod-test-mes-dp-merger-parquet
+        SzP:
+            host: sz0vm143.de.bosch.com
+            applications:
+              - aeszpprod-test-mes-dp-merger-source
+              - aeszpprod-test-mes-dp-merger-parquet
+
+        JuP:
+            host: ju2avm004.us.bosch.com
+            applications:
+              - aejup1prod-test-mes-dp-merger-source
+              - aejup1prod-test-mes-dp-merger-parquet
+
+
 smt:
   greplist:
     - -i 'duplicate'
