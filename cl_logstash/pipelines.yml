@@ -1,31 +1,44 @@
 - pipeline.id: hdfs_alert
   path.config: "${LOGSTASH_BASE}/pipeline/hdfs_alert.conf"
   queue.type: persisted
-- pipeline.id: kpi_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/kpi_logs.conf"
-- pipeline.id: shiftbook_status
-  path.config: "${LOGSTASH_BASE}/pipeline/shiftbook.conf"
+- pipeline.id: tableau_monitor
+  path.config: "${LOGSTASH_BASE}/pipeline/tableau_monitor.conf"
   queue.type: persisted
-- pipeline.id: cluster_health
-  path.config: "${LOGSTASH_BASE}/pipeline/cluster_health.conf"
-  queue.type: persisted
-- pipeline.id: ecu_heartbeat_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/ecu_heartbeat.conf"
-  queue.type: persisted
-- pipeline.id: ecu_filebeat_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/ecu_filebeat.conf"
-  queue.type: persisted
-- pipeline.id: rbem_winlog_events
-  path.config: "${LOGSTASH_BASE}/pipeline/rbem_winlog.conf"
+- pipeline.id: elastichadoop_logs
+  path.config: "${LOGSTASH_BASE}/pipeline/elastichadoop_logs.conf"
   queue.type: persisted
 - pipeline.id: image_pipeline
   path.config: "${LOGSTASH_BASE}/pipeline/image_pipeline.conf"
   queue.type: persisted
-- pipeline.id: smt_merger_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/smt_merger_logs.conf"
+- pipeline.id: image_pipelinev2
+  path.config: "${LOGSTASH_BASE}/pipeline/image_pipelinev2.conf"
   queue.type: persisted
-- pipeline.id: mes_merger_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/mes_merger_logs.conf"
+- pipeline.id: index_storage_report
+  path.config: "${LOGSTASH_BASE}/pipeline/index_storage_report.conf"
+  queue.type: persisted
+- pipeline.id: kpi_logs
+  path.config: "${LOGSTASH_BASE}/pipeline/kpi_logs.conf"
+  queue.type: persisted
+- pipeline.id: ecu_filebeat_logs
+  path.config: "${LOGSTASH_BASE}/pipeline/ecu_filebeat.conf"
+  queue.type: persisted
+- pipeline.id: cluster_health
+  path.config: "${LOGSTASH_BASE}/pipeline/cluster_health.conf"
+  queue.type: persisted
+- pipeline.id: tpt_logs
+  path.config: "${LOGSTASH_BASE}/pipeline/tpt_logs.conf"
+  queue.type: persisted
+- pipeline.id: ecu_heartbeat_logs
+  path.config: "${LOGSTASH_BASE}/pipeline/ecu_heartbeat.conf"
+  queue.type: persisted
+- pipeline.id: shiftbook_status
+  path.config: "${LOGSTASH_BASE}/pipeline/shiftbook.conf"
+  queue.type: persisted
+- pipeline.id: rbem_winlog_events
+  path.config: "${LOGSTASH_BASE}/pipeline/rbem_winlog.conf"
+  queue.type: persisted
+- pipeline.id: merger_logs
+  path.config: "${LOGSTASH_BASE}/pipeline/merger_logs.conf"
   queue.type: persisted
 - pipeline.id: webscada_stream
   path.config: "${LOGSTASH_BASE}/pipeline/webscada_stream.conf"
@@ -105,15 +118,18 @@
 - pipeline.id: adapter_stream
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_stream.conf"
   queue.type: persisted
-- pipeline.id: adapter_tensorflow
-  path.config: "${LOGSTASH_BASE}/pipeline/adapter_tensorflow.conf"
-  queue.type: persisted
 - pipeline.id: adapter_modelserver.conf
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_modelserver.conf"
   queue.type: persisted
 - pipeline.id: adapter_input
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_input.conf"
   queue.type: persisted
+- pipeline.id: adapter_tensorflow
+  path.config: "${LOGSTASH_BASE}/pipeline/adapter_tensorflow.conf"
+  queue.type: persisted
 - pipeline.id: data_publisher
   path.config: "${LOGSTASH_BASE}/pipeline/data_publisher.conf"
+  queue.type: persisted
+- pipeline.id: mesdp_datacompleteness
+  path.config: "${LOGSTASH_BASE}/pipeline/mesdp_datacompleteness.conf"
   queue.type: persisted

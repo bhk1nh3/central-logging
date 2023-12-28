@@ -1,4 +1,3 @@
-
 "CM_use_case_sensor_altura_fresadora" : "true"
 "CockpitChart_PAs" : "true"
 "CockpitChart_FAs" : "true"
@@ -30,3 +29,4 @@
 "UpdateSMDtypeData" : "true"
 "UpdateSupermarketData" : "true"
 "CT_homologations_RBAC" : "true"
+"PAS6_Contraconectores" : "true"
