@@ -1,3 +1,5 @@
+#mention the paths which are not required monitoring in te format- "pipeline|cluster|database|path": false
+
 "mes|AnP|anpbsolap|/mes/parsing-backup/mes-components": false
 "mes|CljP|cljap02|/mes/parsing-backup/mes-components": false
 "mes|CljP|cljap03|/mes/parsing-backup/mes-components": false
