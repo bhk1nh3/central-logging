@@ -1,3 +1,4 @@
+# Configuration file for Merger application monitoring to mention vasapi applications, grep list, cluster machine details and credentials
 
 logstash:
   host: si0vmc3048.de.bosch.com
@@ -5,62 +6,22 @@ logstash:
 
 credentials:
   user: dummyuser
-  password: dummypasswd
+  password: dummypassword
 
-mes_dp:
+webscada:
   greplist:
     - -i 'duplicate'
     - -E 'ERROR | WARN'
     - -i 'Spark application started'
     - -i 'Final app status:'
 
-  clusters:
-        AnP:
-            host: an0vm004.de.bosch.com
-            applications:
-              - aeanpprod-test-mes-dp-merger-source
-              - aeanpprod-test-mes-dp-merger-parquet
 
+  clusters:
         RtP2:
             host: rt0vm773.de.bosch.com
             applications:
-              - aertp2prod-test-mes-dp-merger-source
-              - aertp2prod-test-mes-dp-merger-parquet
-
-        SzhP1:
-            host: szhvm094.apac.bosch.com
-            applications:
-              - aeszhp1prod-test-mes-dp-merger-source
-              - aeszhp1prod-test-mes-dp-merger-parquet
-
-        MdP:
-            host: md0vm66.emea.bosch.com
-            applications:
-              - aemdpprod-test-mes-dp-merger-source
-              - aemdpprod-test-mes-dp-merger-parquet
-
-        CljP:
-            host: cljvm089.emea.bosch.com
-            applications:
-              - aecljpprod-test-mes-dp-merger-source
-              - aecljpprod-test-mes-dp-merger-parquet
-
-        HtvP:
-            host: htvvm285.emea.bosch.com
-            applications:
-              - aehtvpprod-test-mes-dp-merger-source
-              - aehtvpprod-test-mes-dp-merger-parquet
-        SzP:
-            host: sz0vm143.de.bosch.com
-            applications:
-              - aeszpprod-test-mes-dp-merger-source
-              - aeszpprod-test-mes-dp-merger-parquet
-
-        JuP:
-            host: ju2avm004.us.bosch.com
-            applications:
-              - aejup1prod-test-mes-dp-merger-source
-              - aejup1prod-test-mes-dp-merger-parquet
+              - aertp2prod-proc-webscada-wafflepack-merger-archive
+              - aertp2prod-proc-webscada-wafflepack-merger-target
 
 
 smt:
@@ -69,7 +30,6 @@ smt:
     - -E 'ERROR | WARN'
     - -i 'Spark application started'
     - -i 'Final app status:'
-
 
   clusters:
         AnP:
@@ -106,13 +66,13 @@ smt:
 
 
 
-        JuP:
-            host: ju2avm004.us.bosch.com
-            applications:
-              - JUP1.main.smt.nd.parquet.merger.conf
-              - JUP1.main.smt.parquet.merger.conf
-              - JUP1.main.spi.text.merger.conf_application.conf
-              - JUP1.main.spi.parquet.merger.conf_application.conf
+#        JuP:
+#            host: ju2avm004.us.bosch.com
+#            applications:
+#              - JUP1.main.smt.nd.parquet.merger.conf
+#              - JUP1.main.smt.parquet.merger.conf
+#              - JUP1.main.spi.text.merger.conf_application.conf
+#              - JUP1.main.spi.parquet.merger.conf_application.conf
 
 
         MoP:
@@ -170,6 +130,7 @@ mes:
     - -i 'Spark application started'
     - -i 'Final app status:'
 
+
   clusters:
 
         RtP2:
@@ -180,6 +141,7 @@ mes:
               - t_rtp2ap1_proc-mes-process-tables-merger_2032_to_402.conf
 
 mws:
+
   greplist:
     - -i 'duplicate'
     - -E 'ERROR | WARN'
@@ -208,10 +170,10 @@ mws:
             applications:
               - t_mws_proc-mws-proc-parquet-merger.conf
 
-        JuP:
-            host: ju2avm004.us.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
+#        JuP:
+#            host: ju2avm004.us.bosch.com
+#            applications:
+#              - t_mws_proc-mws-proc-parquet-merger.conf
 
 
         MoP:
@@ -248,5 +210,4 @@ mws:
             host: sz0vm143.de.bosch.com
             applications:
               - t_mws_proc-mws-proc-parquet-merger.conf
-
 

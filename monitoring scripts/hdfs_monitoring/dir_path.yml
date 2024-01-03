@@ -1,3 +1,4 @@
+# Configuration file for HDFS Monitoring to mention pipelines, hdfs paths, cluster machine details and credentials
 
 logstash:
   host: si0vmc3048.de.bosch.com
@@ -5,7 +6,7 @@ logstash:
 
 credentials:
   user: dummyuser
-  password : dummypass
+  password : dummypassword
 
 mes:
     clusters:
@@ -38,6 +39,80 @@ mes:
     epm_path:
       - /proc/mes_processes/db_managed/epm_mold_material_webui_output
 
+mes_dp:
+    clusters:
+      - MdP
+      - RtP2
+      - SzhP1
+      - AnP
+      - JuP1
+      - CljP
+      - HtvP
+      - SzP
+      - NhP1
+    path:
+      - /proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output
+      - /proc/mes_qdata/quality_data/vasapi/part_results/parquet_output
+      - /proc/mes_qdata/quality_data/vasapi/parameter_results/parquet_output
+      - /proc/mes_qdata/quality_data/vasapi/errors/parquet_output
+      - /proc/mes_qdata/quality_data/vasapi/components_ab/parquet_output
+      - /proc/mes_qdata/db/mesdp_archive/data
+
+mes_pdamda:
+
+  clusters:
+      - MdP
+      - RtP2
+      - SzP
+      - SzhP1
+      - HtvP
+  MdP_path:
+      - /proc/mes_pdamda/pda-mda/vasapi/changeover
+      - /proc/mes_pdamda/pda-mda/vasapi/error
+      - /proc/mes_pdamda/pda-mda/vasapi/jam
+      - /proc/mes_pdamda/pda-mda/vasapi/mode_changed
+      - /proc/mes_pdamda/pda-mda/vasapi/part_missing
+      - /proc/mes_pdamda/pda-mda/vasapi/performance_data
+      - /proc/mes_pdamda/pda-mda/vasapi/process_result
+      - /proc/mes_pdamda/pda-mda/vasapi/sink_checkpoint
+      - /proc/mes_pdamda/pda-mda/vasapi/source
+  RtP2_path:
+      - /proc/mes_pdamda/pda-mda/vasapi/changeover
+      - /proc/mes_pdamda/pda-mda/vasapi/error
+      - /proc/mes_pdamda/pda-mda/vasapi/jam
+      - /proc/mes_pdamda/pda-mda/vasapi/mode_changed
+      - /proc/mes_pdamda/pda-mda/vasapi/part_missing
+      - /proc/mes_pdamda/pda-mda/vasapi/process_result
+      - /proc/mes_pdamda/pda-mda/vasapi/sink_checkpoint
+      - /proc/mes_pdamda/pda-mda/vasapi/source
+  SzP_path:
+      - /proc/mes_pdamda/pda-mda/vasapi/changeover
+      - /proc/mes_pdamda/pda-mda/vasapi/error
+      - /proc/mes_pdamda/pda-mda/vasapi/jam
+      - /proc/mes_pdamda/pda-mda/vasapi/mode_changed
+      - /proc/mes_pdamda/pda-mda/vasapi/part_missing
+      - /proc/mes_pdamda/pda-mda/vasapi/process_result
+      - /proc/mes_pdamda/pda-mda/vasapi/sink_checkpoint
+      - /proc/mes_pdamda/pda-mda/vasapi/source
+  SzhP1_path:
+      - /proc/mes_pdamda/pda-mda/vasapi/changeover
+      - /proc/mes_pdamda/pda-mda/vasapi/error
+      - /proc/mes_pdamda/pda-mda/vasapi/mode_changed
+      - /proc/mes_pdamda/pda-mda/vasapi/process_result
+      - /proc/mes_pdamda/pda-mda/vasapi/sink_checkpoint
+      - /proc/mes_pdamda/pda-mda/vasapi/source
+  HtvP_path:
+      - /proc/mes_pdamda/pda-mda/vasapi/changeover
+      - /proc/mes_pdamda/pda-mda/vasapi/error
+      - /proc/mes_pdamda/pda-mda/vasapi/jam
+      - /proc/mes_pdamda/pda-mda/vasapi/mode_changed
+      - /proc/mes_pdamda/pda-mda/vasapi/part_missing
+      - /proc/mes_pdamda/pda-mda/vasapi/process_result
+      - /proc/mes_pdamda/pda-mda/vasapi/quantities
+      - /proc/mes_pdamda/pda-mda/vasapi/sink_checkpoint
+      - /proc/mes_pdamda/pda-mda/vasapi/source
+
+
 
 smt:
   clusters:
@@ -53,7 +128,7 @@ smt:
       - CljP
       - JuP1
       - NhP1
-      - MoP
+      #- MoP
   path:
       - /main/core/lmp_markings
       - /main/core/rfl_solderings
@@ -64,10 +139,21 @@ smt:
       - /main/core/spp_prints
       - /main/core/plc_errors
       - /main/core/inspections
-
-  smd_asm_paths:
       - /main/core/smd_asm_programs
       - /main/core/smd_asm_traces
+
+  ict_paths:
+      - /main/core/ict_tests
+
+  replay_paths:
+      - /main/tmp/.transmission/asmTraceDataSourceReplay
+      - /main/tmp/.transmission/inspectionsSourceReplay
+      - /main/tmp/.transmission/lmpMarkingsSourceReplay
+      - /main/tmp/.transmission/plcErrorsSourceReplay
+      - /main/tmp/.transmission/sjiTestsSourceReplay
+      - /main/tmp/.transmission/smdTraceDataSourceReplay
+      - /main/tmp/.transmission/spiTestsSourceReplay
+      - /main/tmp/.transmission/sppProcessSourceReplay
 
 radar:
   clusters:
@@ -96,12 +182,11 @@ mws:
 
 webscada:
   clusters:
-      - SzhP1
       - PgP1
       - RtP2
-      - SzP
       - WujP
       - CljP
+      - SzP
 
   CljP_path:
       - /proc/ecur_plc/vcu/source_station_error_matrix
@@ -120,13 +205,16 @@ webscada:
       - /proc/vcu_plc_wujp/vcu/source_station_error_matrix
 
   RtP2_path:
-      - /proc/finalassembly/webscada/sep_asenticsaoi_dbc
-      - /proc/finalassembly/webscada/sep_asenticsaoi_heatsink
-      - /proc/finalassembly/webscada/source_sep_asenticsaoi_heatsink
-      - /proc/finalassembly/webscada/source_sepVisionDBC
+      #- /proc/finalassembly/webscada/sep_asenticsaoi_dbc
+      #- /proc/finalassembly/webscada/sep_asenticsaoi_heatsink
+      #- /proc/finalassembly/webscada/source_sep_asenticsaoi_heatsink
+      #- /proc/finalassembly/webscada/source_sepVisionDBC
+      - /proc/pe/webscada/pbdpickplacewafflepack
+      - /proc/pe/webscada/pbdpickplacewafflepackarchive
       - /proc/pe/webscada/bww_kns_bonder
-      - /proc/pe/webscada/source_bww_kns_bonder
-      - /test/pe/webscada/source_pm5_viscom_aoi
+      - /proc/pe/webscada/bww_kns_bonder_archive
+      - /proc/pe/webscada/bww_prosi_bonder
+      - /proc/pe/webscada/bww_prosi_bonder_archive
       - /proc/pe/webscada/pbd_pick_place_chip_source
       - /proc/pe/webscada/pbd_pick_place_chip
       - /proc/pe/main/archive/spi_sinterpasteinspection_base
@@ -135,15 +223,17 @@ webscada:
       - /proc/pe/db_managed/pm5_qdas_pull_bww
       - /proc/pe/db_managed/pm5_qdas_pull_lsb
       - /proc/pe/db_managed/pm5_qdas_shear_lsb
+      - /proc/pe/db_managed/pm5_qdas_shear_bww
+      - /proc/pe/webscada/ilb_laserbonder_aoi_archive
+      - /proc/pe/webscada/ilb_laserbonder_aoi
 
 
   SzP_path:
-      - /proc/pressfit/webscada/source_pindata
-      - /proc/pressfit/webscada/pindata_pinLocationResults
-      - /proc/pressfit/webscada/pindata_pinSetup
-      - /proc/pressfit/webscada/pindata_pinSingleResults
-      - /proc/pressfit/webscada/pindata_pinMaterials
-      - /proc/pressfit/webscada/pindata_pinPart
+      - /proc/pressfit/gefasoft/pindata_archive
+      - /proc/pressfit/gefasoft/pindata_pinLocationResults
+      - /proc/pressfit/gefasoft/pindata_pinMaterials
+      - /proc/pressfit/gefasoft/pindata_pinSingleResults
+      - /proc/pressfit/gefasoft/pindata_schema_invalid
 
   PgP1_path:
       - /proc/vcu_plc_pgp1/vcu/dispensing/vcuArchiveOutput
@@ -152,22 +242,8 @@ webscada:
       - /proc/vcu_plc_pgp1/vcu/tightening/vcuTighteningOutputPlc
       - /proc/vcu_plc_pgp1/vcu/source_station_error_matrix
       - /proc/vcu_plc_pgp1/vcu/station_error_matrix
-      - /proc/vcu_plc_pgp1/vcu/source_hybrid_optical_bonding
       - /proc/vcu_plc_pgp1/vcu/hybrid_optical_bonding
-
-  SzhP1_path:
-      - /proc/ib2_promaster_nanjing/cc_c100/c100_trace/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c100/c100_trace/cc_c110TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c110/c110_trace/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c110/c110_trace/cc_c110TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c120/c120_trace/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c120/c120_trace/cc_c120TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c100/c100_header/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c100/c100_header/cc_c100TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c110/c110_header/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c110/c110_header/cc_c110TraceOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c120/c120_header/cc_ArchiveOutputPlc
-      - /proc/ib2_promaster_nanjing/cc_c120/c120_header/cc_c120TraceOutputPlc
+      - /proc/vcu_plc_pgp1/vcu/hybrid_optical_bonding_archive
 
 activealignment:
   clusters:
@@ -190,6 +266,7 @@ matdb:
       - SzP
       - JuP1
       - MdP
+
   path:
       - /job_control
       - /mat_blocks
@@ -241,6 +318,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
 
 
     BrgP:
@@ -255,6 +333,7 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         radar:
             db:
                 - radar
@@ -273,10 +352,15 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
+        mes_pdamda:
+              - mes_pdamda
         smt:
               - smt
         matdb:
               - matdb
+        mes_dp:
+              - quality_data
 
     RtP2:
         host: rt0vm773.de.bosch.com
@@ -284,7 +368,7 @@ clusters:
         mes:
               - rtmes5
               - rtp2ap1
-              - brgmes4
+              #- brgmes4
         webscada:
               - webscada
         smt:
@@ -292,8 +376,13 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
+        mes_pdamda:
+              - mes_pdamda
         matdb:
               - matdb
+        mes_dp:
+              - quality_data
         radar:
             db:
               - radar
@@ -326,10 +415,15 @@ clusters:
               - mwsXmlSource
               - mws_xml_wuj
               - mwsXmlSourceWuj
+              - mws_impala
         smt:
               - smt
         matdb:
               - matdb
+        mes_dp:
+              - quality_data
+        mes_pdamda:
+              - mes_pdamda
     HtvP:
         host: htvvm285.emea.bosch.com
         ip:  10.75.3.31
@@ -351,10 +445,15 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         matdb:
               - matdb
         activealignment:
               - activealignment
+        mes_dp:
+              - quality_data
+        mes_pdamda:
+              - mes_pdamda
     JuP1:
         host: ju2avm004.us.bosch.com
         ip:  10.226.53.25
@@ -377,8 +476,8 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
-        matdb:
-              - matdb
+              - mws_impala
+
         radar:
             db:
               - radar
@@ -386,6 +485,10 @@ clusters:
               - /mrr_xml_raw_vasapi_source/
               - /mrr_xml_raw_vasapi/
 
+        matdb:
+             - matdb
+        mes_dp:
+             - quality_data
 
     CljP:
         host: cljvm089.emea.bosch.com
@@ -402,9 +505,13 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
 
         matdb:
               - matdb
+        mes_dp:
+              - quality_data
+
     AnP:
         host: an0vm004.de.bosch.com
         ip:  10.17.115.23
@@ -417,10 +524,14 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         smt:
               - smt
         matdb:
               - matdb
+        mes_dp:
+              - quality_data
+
     SzP:
         host: sz0vm143.de.bosch.com
         ip:  10.27.35.33
@@ -429,10 +540,15 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         smt:
               - smt
         matdb:
               - matdb
+        mes_dp:
+              - quality_data
+        mes_pdamda:
+              - mes_pdamda
         webscada:
               - webscada
 
@@ -445,10 +561,14 @@ clusters:
         mws:
               - mwsXmlSource
               - mws_xml
+              - mws_impala
         smt:
               - smt
         matdb:
               - matdb
+        mes_dp:
+              - quality_data
+
     MoP:
         host: mo0vm004.emea.bosch.com
         ip:  10.81.9.26
@@ -458,6 +578,7 @@ clusters:
         mws:
               - mws_xml
               - mwsXmlSource
+              - mws_impala
         smt:
               - smt
 
@@ -475,4 +596,8 @@ clusters:
         smt:
               - smt
 
-
+    Si02:
+        host: si0vm2142.de.bosch.com
+        ip:  10.58.196.65
+        mes_dp:
+              - quality_data_testing

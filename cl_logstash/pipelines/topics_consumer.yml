@@ -50,9 +50,7 @@
 #RtP2 MES
 "rtp2ap1pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "rtmes5pipeline|rt0vm00352.de.bosch.com": actual_consumer
-"brgmes4pipeline|rt0vm00352.de.bosch.com": actual_consumer
-
-
+#"brgmes4pipeline|rt0vm00352.de.bosch.com": actual_consumer
 
 
 #SzP MES
@@ -61,7 +59,7 @@
 #SzhP MES
 "wujdbl40pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl36pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"wujdbl34pipeline|szhvm00387.apac.bosch.com	": actual_consumer
+"wujdbl34pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl32pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl17pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl11pipeline|szhvm00387.apac.bosch.com": actual_consumer
@@ -73,7 +71,6 @@
 "sudbl52pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "sudbl50pipeline|szhvm00387.apac.bosch.com": actual_consumer
 
-
 #Mop MES
 "momes2pipeline|mo0vm00026.emea.bosch.com": actual_consumer
 
@@ -81,18 +78,19 @@
 "pressfitpipeline|sz0vm00334.de.bosch.com": actual_consumer
 
 #Rtp2 Webscada
-"sepvisiondbcpipeline|rt0vm00352.de.bosch.com": actual_consumer
-"sepvisionheatsinkpipeline|rt0vm00352.de.bosch.com": actual_consumer
+#"sepvisiondbcpipeline|rt0vm00352.de.bosch.com": actual_consumer
+#"sepvisionheatsinkpipeline|rt0vm00352.de.bosch.com": actual_consumer
 "proc_pe_main_SpiPM5Pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "pdbpickplacepipeline|rt0vm00352.de.bosch.com": actual_consumer
-"viscom_aoi_pm5_pipeline|rt0vm00352.de.bosch.com": actual_consumer
+"vasapi_proc_pe_pm5_viscom_aoi|rt0vm00352.de.bosch.com": actual_consumer
 
 
 #szhp webscada
-"webscada_ib2_cc_c100_trace|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c110_trace|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c120_trace|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c100_header|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c110_header|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c120_header|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c010_trace|szhvm224.apac.bosch.com": actual_consumer
+#"webscada_ib2_cc_c100_trace|szhvm224.apac.bosch.com": actual_consumer
+#"webscada_ib2_cc_c110_trace|szhvm224.apac.bosch.com": actual_consumer
+#"webscada_ib2_cc_c120_trace|szhvm224.apac.bosch.com": actual_consumer
+#"webscada_ib2_cc_c100_header|szhvm224.apac.bosch.com": actual_consumer
+#"webscada_ib2_cc_c110_header|szhvm224.apac.bosch.com": actual_consumer
+#"webscada_ib2_cc_c120_header|szhvm224.apac.bosch.com": actual_consumer
+#"webscada_ib2_cc_c010_trace|szhvm224.apac.bosch.com": actual_consumer
+

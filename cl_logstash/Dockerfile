@@ -1,6 +1,5 @@
 FROM bcr-de01.inside.bosch.cloud/centralized_logging/logstash_8_8_1:latest
 
-
 ENV LOGSTASH_DEBUG=false \
     LOGSTASH_BASE=/usr/share/logstash \
     # ADAPTER STREAM CONFIGURATION
@@ -21,6 +20,7 @@ ENV LOGSTASH_DEBUG=false \
     HDFS_MONITOR_VCU_INDEX="hdfs_monitor_vcu"\
     HDFS_MONITOR_MATDB_INDEX="hdfs_monitor_matdb"\
     HDFS_MONITOR_ACTALI_INDEX="hdfs_monitor_activealignment"\
+    HDFS_MONITOR_MES_PDAMDA_INDEX="hdfs_monitor_mes_pdamda"\
     HDFS_ALERT_INDEX="hdfs_alerts_index"\
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
@@ -37,6 +37,7 @@ ENV LOGSTASH_DEBUG=false \
     DATAPUBLISHER_INDEX="data_publisher_index" \
     MERGER_INDEX="merger_logs_index"\
     IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
+    IMAGE_PIPELINEV2_INDEX="image_pipelinev2_logs"\
     SHIFTBOOK_INDEX="shiftbook_logs"\
     SHIFTBOOK_FOLDER_MONITOR_INDEX="shiftbook_folder_logs"\
     #TPT_LOGS_INDEX="tpt_logs"\
@@ -48,6 +49,7 @@ ENV LOGSTASH_DEBUG=false \
     CLUSTER_HEALTH_INDEX="cluster_health_index"\
     INDEX_STORAGE_REPORT_INDEX="index_storage_report"\
     KPILOGS_INDEX="kpi_logs_index"\
+    MESDP_DATACOMPLETENESS_INDEX="mesdp_datacompleteness"\
     SPARK_ADAPTER_INDEX="elastic_hadoop_logs_index"\
     TABLEAU_VIEW_INDEX="tableau_view_index"\
     VIRTUAL_ENV=/opt/venv
@@ -75,8 +77,10 @@ COPY logstash.yml $LOGSTASH_BASE/config/
 COPY python_script/ $LOGSTASH_BASE/python_scripts/
 COPY pipelines/ $LOGSTASH_BASE/pipeline
 COPY pipelines.yml $LOGSTASH_BASE/config/
+#COPY jvm.options  $LOGSTASH_BASE/config/
 COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
 RUN mkdir $LOGSTASH_BASE/output
 ENV REQUESTS_CA_BUNDLE=$LOGSTASH_BASE/certificates/BOSCH-CA-DE_pem.cer
 # Run logstash
 CMD logstash
+
