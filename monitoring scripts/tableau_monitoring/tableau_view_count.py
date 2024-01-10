@@ -157,6 +157,23 @@ class Tableau_View_Monitor:
             print("-----------------------------------",token,site_id)
             return token,site_id
 
+    def __load_previous_data(self) -> dict:
+        """
+        Load previous workbook data from a file
+        """
+        try:
+            with open(get_cur_path() + f"{self._cluster}_workbook_data.json", "r") as f:
+                return json.load(f)
+        except FileNotFoundError:
+            return {}
+
+    def __update_previous_data(self, data: dict) -> None:
+        """
+        Update the file with the new workbook data
+        """
+        with open(get_cur_path() + f"{self._cluster}_workbook_data.json", "w") as f:
+            json.dump(data, f)
+
 
 
     def __main_function(self) -> None:
@@ -165,7 +182,10 @@ class Tableau_View_Monitor:
         1. Get a new session token in the result of login url
         2. Fetch all the workbook of the SMT project
         3. Fetch view count information for all views & calculate the total views
-        4. Send the data to logstash
+        4. write full data into the json files
+        5.check if any work book name version is changed , if yes sum the view count of both workbook name
+        6.update the json files
+        7. Send the data to logstash
         """
         final_list=[]
         self._temp_token, self._site_id = self.__check_new_tableau_auth()
@@ -181,31 +201,52 @@ class Tableau_View_Monitor:
                     self._workbook_list = self.__get_all_workbooks()
 
         if len(self._workbook_list) >0:
+            previous_data = self.__load_previous_data()
             for workbook in self._workbook_list:
-                final={}
+                final = {}
                 self._workbook_id = workbook['id']
                 self._workbook_name = workbook['name']
                 webpageUrl = workbook['webpageUrl']
                 self._view_count = self.__get_all_views_count()
+
+                if '_' in self._workbook_name:
+                    workbook_parts = self._workbook_name.rsplit('_', 1)
+                    workbook_base = workbook_parts[0]
+                    workbook_version = workbook_parts[1]
+                else:
+                    workbook_base = self._workbook_name
+                    workbook_version = None
+
+                # Check if the workbook is in the previous data
+                if workbook_base in previous_data:
+                    # Check if the versions match
+                    if workbook_version == previous_data[workbook_base]['workbook_version']:
+                        self._view_count = max(self._view_count, previous_data[workbook_base]['view_count'])
+                    else:
+                        self._view_count += previous_data[workbook_base]['view_count']
+
                 final = {
-                    "workbook_name" : self._workbook_name,
-                    "workbook_id" : self._workbook_id,
-                    "cluster" : self._cluster,
+                    "workbook_name": self._workbook_name,
+                    "workbook_base": workbook_base,
+                    "workbook_version": workbook_version,
+                    "workbook_id": self._workbook_id,
+                    "cluster": self._cluster,
                     "project_name": self._project_name,
-                    "webpageUrl" : webpageUrl,
+                    "webpageUrl": webpageUrl,
                     "view_count": self._view_count
                 }
                 final_list.append(final)
-        #print(final_list)
+            print(final_list)
+            # Update the previous data file
+            self.__update_previous_data(
+                {item['workbook_base']: {'workbook_version': item['workbook_version'], 'workbook_name': item['workbook_name'], 'view_count': item['view_count'], 'cluster': item['cluster']} for item in final_list})
 
             response = senddata_to_logstash(final_list)
-            if response.status_code ==200:
-                print("Successfully ingested data into logstash -",self._cluster)
+
+            if response.status_code == 200:
+                print("Successfully ingested data into logstash -", self._cluster)
             else:
                 print("Not able to send the data to logstash")
-
-
-
 
 def senddata_to_logstash(data: list) -> int:
     """
