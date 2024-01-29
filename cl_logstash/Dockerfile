@@ -52,6 +52,7 @@ ENV LOGSTASH_DEBUG=false \
     MESDP_DATACOMPLETENESS_INDEX="mesdp_datacompleteness"\
     SPARK_ADAPTER_INDEX="elastic_hadoop_logs_index"\
     TABLEAU_VIEW_INDEX="tableau_view_index"\
+    PYTHON_APP_INDEX="python_apps_logs"\
     VIRTUAL_ENV=/opt/venv
 
 # Setup curl
