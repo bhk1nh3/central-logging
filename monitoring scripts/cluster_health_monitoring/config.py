@@ -1,8 +1,6 @@
 
 basic_url = "/api/v33/clusters"
 port = 7183
-user = "dummyuser"
-password="dummypass"
 
 monitor_services =["YARN","hive","HDFS","impala","hbase"]
 

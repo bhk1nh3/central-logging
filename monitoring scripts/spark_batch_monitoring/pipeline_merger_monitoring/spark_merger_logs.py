@@ -29,6 +29,7 @@ class Spark_Merger:
         self._cluster = cluster
         self._grep_list = greplist
         self.__get_logstash_cred()
+        self.__get_technical_cred()
         self.__mainfunc()
 
 
@@ -41,11 +42,26 @@ class Spark_Merger:
             hdfsconnfig = yaml.safe_load(file)
         self._logstash_host=hdfsconnfig['logstash']['host']
         self._logstash_port=hdfsconnfig['logstash']['port']
-        self._user=hdfsconnfig['credentials']['user']
-        self._password=hdfsconnfig['credentials']['password']
         self._filepath=filepath
         self._host=hdfsconnfig[self._pipeline]['clusters'][self._cluster]['host']
         self._applications = hdfsconnfig[self._pipeline]['clusters'][self._cluster]['applications']
+
+    def __get_technical_cred(self) -> None:
+        if platform != "win32":
+            cred_path = str(os.path.abspath(os.path.join(os.getcwd(), os.pardir))) + "/"
+        else:
+            cred_path = str(os.path.dirname(os.path.abspath(__file__))) + "\\"
+        filepath = cred_path + "credentials.yml"
+
+        if not os.path.exists(filepath):
+            cred_path = os.path.abspath(os.path.join(cred_path, os.pardir))
+            filepath = os.path.join(cred_path, "credentials.yml")
+
+        with open(filepath, 'r') as file:
+            credconnfig = yaml.safe_load(file)
+        self._user = credconnfig['credentials']['user']
+        self._password = credconnfig['credentials']['password']
+
 
     def __ssh_command_execution(self, client, application) -> tuple:
         """
@@ -271,4 +287,3 @@ if __name__ == "__main__":
     end_time=datetime.now()
     print(start_time,end_time)
     print('Finished reading from Hive table', (end_time-start_time).seconds/60.0,' minutes')
-

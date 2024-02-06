@@ -13,7 +13,6 @@ import os
 import datetime
 import argparse
 import yaml
-import schedule
 import base64
 from sys import platform
 import multiprocessing
@@ -31,6 +30,7 @@ class HDFS_monitor:
         self._cluster=cluster
         self._data_transfer=data_transfer
         self.__get_logstash_cred()
+        self.__get_technical_cred()
         self.__initialize_credentials()
         self.__main_func()
 
@@ -86,9 +86,20 @@ class HDFS_monitor:
         with open(filepath, 'r') as file:
             hdfsconnfig = yaml.safe_load(file)
         self._logstash=hdfsconnfig['logstash']
-        self._cred=hdfsconnfig['credentials']
+        # self._cred=hdfsconnfig['credentials']
         self._pipeconfig=hdfsconnfig[self._pipeline]
         self._config = hdfsconnfig['clusters'][self._cluster]
+
+    def __get_technical_cred(self) -> None:
+        if platform != "win32":
+            cred_path = str(os.path.abspath(os.path.join(os.getcwd(), os.pardir))) + "/"
+        else:
+            cred_path = str(os.path.dirname(os.path.abspath(__file__))) + "\\"
+        filepath = cred_path + "credentials.yml"
+
+        with open(filepath, 'r') as file:
+            credconnfig = yaml.safe_load(file)
+        self._cred = credconnfig['credentials']
 
     def __hdfs_command_execution(self,client: object,location: str) -> tuple:
         """

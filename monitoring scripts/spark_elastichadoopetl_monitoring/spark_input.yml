@@ -2,11 +2,6 @@ logstash:
   host: si0vmc3048.de.bosch.com
   port: 5055
 
-credentials:
-  user: dummyuser
-  password: dummypass
-
-
 applications :
   name: Elasticsearch-Pyspark
 

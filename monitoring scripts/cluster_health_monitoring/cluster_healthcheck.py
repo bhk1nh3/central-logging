@@ -1,8 +1,7 @@
 import json
 import os
 import platform
-import re
-import sys
+import yaml
 import base64
 import requests
 from threading import Thread
@@ -15,15 +14,6 @@ from config import *
 from requests.auth import HTTPBasicAuth
 import warnings
 warnings.filterwarnings('ignore')
-
-def initialize_credentials(user: str, passwd: str) -> dict:
-    """
-        Decoding the username and password which is using for connection
-    """
-    cred={}
-    cred['user'] = base64.b64decode(user).decode('utf-8')
-    cred['passwd'] = base64.b64decode(password).decode('utf-8')
-    return cred   # return decoded credentials
 
 class Cloudera_Healthcheck:
     """
@@ -42,7 +32,8 @@ class Cloudera_Healthcheck:
         self.livyoutput=()
         self.yarnoutput=()
         self.webhdfsoutput=()
-        self.cred = initialize_credentials(user,password)
+        self.__get_technical_cred()
+        self.__initialize_credentials()
         self.__get_cluster_health()
         self.__get_cluster_services_health()
         temp = self.__get_process_data()
@@ -55,6 +46,24 @@ class Cloudera_Healthcheck:
         self.__get_yarn_data()
         self.__close_session()
         self.__senddata_to_logstash()
+
+    def __initialize_credentials(self) -> None:
+        """
+            Decoding the username and password which is using for connection
+        """
+        self._user = str(base64.b64decode(self._cred['user']), "utf-8")
+        self._passwd = str(base64.b64decode(self._cred['password']), "utf-8")
+
+    def __get_technical_cred(self) -> None:
+        if platform != "win32":
+            cred_path = str(os.path.abspath(os.path.join(os.getcwd(), os.pardir))) + "/"
+        else:
+            cred_path = str(os.path.dirname(os.path.abspath(__file__))) + "\\"
+        filepath = cred_path + "credentials.yml"
+
+        with open(filepath, 'r') as file:
+            credconnfig = yaml.safe_load(file)
+        self._cred = credconnfig['credentials']
 
     def __close_session(self):
         # Closing the Cloudera API session
@@ -177,7 +186,7 @@ class Cloudera_Healthcheck:
         url ="https://"+self.host+":"+str(port)+basic_url+"/"+self._clustername+"/services/livy/roles"
         header = { "Content-Type":"application/json","Accept":"application/json"}
         try:
-            get_content=requests.get(url, headers=header, auth = HTTPBasicAuth(self.cred['user'],self.cred['passwd']),  allow_redirects=True, verify = False)
+            get_content=requests.get(url, headers=header, auth = HTTPBasicAuth(self._user,self._passwd),  allow_redirects=True, verify = False)
         except requests.exceptions.HTTPError as err:
             raise SystemExit(err)
         except requests.exceptions.RequestException as err2:
@@ -224,7 +233,7 @@ class Cloudera_Healthcheck:
         url ="https://"+self.host+":"+str(port)+basic_url+"/"+self._clustername+"/services/YARN/roles"
         header = { "Content-Type":"application/json","Accept":"application/json"}
         try:
-            get_content=requests.get(url, headers=header, auth = HTTPBasicAuth(self.cred['user'],self.cred['passwd']),  allow_redirects=True, verify = False)
+            get_content=requests.get(url, headers=header, auth = HTTPBasicAuth(self._user,self._passwd),  allow_redirects=True, verify = False)
         except requests.exceptions.HTTPError as err:
             raise SystemExit(err)
         except requests.exceptions.RequestException as err2:
@@ -340,7 +349,7 @@ class Cloudera_Healthcheck:
 
         try:
             with requests.Session() as session:
-                session.auth = (self.cred['user'],self.cred['passwd'])
+                session.auth = (self._user,self._passwd)
                 get_content = session.get(url,headers=header,allow_redirects=True, verify=False)
                 self._session = session
         except requests.exceptions.HTTPError as err:
