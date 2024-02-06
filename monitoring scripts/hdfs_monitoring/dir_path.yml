@@ -4,10 +4,6 @@ logstash:
   host: si0vmc3048.de.bosch.com
   port: 5041
 
-credentials:
-  user: dummyuser
-  password : dummypassword
-
 mes:
     clusters:
       - SzhP1

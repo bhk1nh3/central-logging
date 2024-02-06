@@ -4,10 +4,6 @@ logstash:
   host: si0vmc3048.de.bosch.com
   port: 5045
 
-credentials:
-  user: dummyuser
-  password: dummypassword
-
 webscada:
   greplist:
     - -i 'duplicate'
