@@ -1,3 +1,4 @@
+
 """ Script to fetch the HDFS path information
     by executing ssh commands in remote cluster machines using paramiko
     and sending data to Logstash for monitoring
@@ -13,6 +14,7 @@ import os
 import datetime
 import argparse
 import yaml
+import schedule
 import base64
 from sys import platform
 import multiprocessing
@@ -38,6 +40,7 @@ class HDFS_monitor:
         # Decoding the username and password which is using for connecting remote machine
         self._loginuser = str(base64.b64decode(self._cred['user']), "utf-8")
         self._loginpass = str(base64.b64decode(self._cred['password']), "utf-8")
+
 
 
     def __mes_path_check(self,client: object) -> tuple:
@@ -86,7 +89,6 @@ class HDFS_monitor:
         with open(filepath, 'r') as file:
             hdfsconnfig = yaml.safe_load(file)
         self._logstash=hdfsconnfig['logstash']
-        # self._cred=hdfsconnfig['credentials']
         self._pipeconfig=hdfsconnfig[self._pipeline]
         self._config = hdfsconnfig['clusters'][self._cluster]
 
@@ -191,10 +193,6 @@ class HDFS_monitor:
             paths = self._pipeconfig[pathname]
             database = self._config[self._pipeline]
         elif self._pipeline == "webscada":
-            pathname = self._cluster +"_path"
-            paths = self._pipeconfig[pathname]
-            database = self._config[self._pipeline]
-        elif self._pipeline == "mes_pdamda":
             pathname = self._cluster +"_path"
             paths = self._pipeconfig[pathname]
             database = self._config[self._pipeline]
