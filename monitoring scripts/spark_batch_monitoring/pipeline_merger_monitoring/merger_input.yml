@@ -4,22 +4,6 @@ logstash:
   host: si0vmc3048.de.bosch.com
   port: 5045
 
-webscada:
-  greplist:
-    - -i 'duplicate'
-    - -E 'ERROR | WARN'
-    - -i 'Spark application started'
-    - -i 'Final app status:'
-
-
-  clusters:
-        RtP2:
-            host: rt0vm773.de.bosch.com
-            applications:
-              - aertp2prod-proc-webscada-wafflepack-merger-archive
-              - aertp2prod-proc-webscada-wafflepack-merger-target
-
-
 smt:
   greplist:
     - -i 'duplicate'
@@ -62,13 +46,13 @@ smt:
 
 
 
-#        JuP:
-#            host: ju2avm004.us.bosch.com
-#            applications:
-#              - JUP1.main.smt.nd.parquet.merger.conf
-#              - JUP1.main.smt.parquet.merger.conf
-#              - JUP1.main.spi.text.merger.conf_application.conf
-#              - JUP1.main.spi.parquet.merger.conf_application.conf
+        JuP:
+            host: ju2avm004.us.bosch.com
+            applications:
+              - JUP1.main.smt.nd.parquet.merger.conf
+              - JUP1.main.smt.parquet.merger.conf
+              - JUP1.main.spi.text.merger.conf_application.conf
+              - JUP1.main.spi.parquet.merger.conf_application.conf
 
 
         MoP:
@@ -135,75 +119,4 @@ mes:
               - t_rtp2ap1_proc-mes-process-tables-merger_0_to_1376.conf
               - t_rtp2ap1_proc-mes-process-tables-merger_1377_to_2030.conf
               - t_rtp2ap1_proc-mes-process-tables-merger_2032_to_402.conf
-
-mws:
-
-  greplist:
-    - -i 'duplicate'
-    - -E 'ERROR | WARN'
-    - -i 'Spark application started'
-    - -i 'Final app status:'
-
-  clusters:
-
-        AnP:
-            host: an0vm004.de.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
-
-        BrgP:
-            host: brgvm00185.emea.bosch.com
-            applications:
-              - t_mws_proc-BRGP.proc.main.mws_xml.source.merger.conf
-
-        CljP:
-            host: cljvm089.emea.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
-
-        HtvP:
-            host: htvvm285.emea.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
-
-#        JuP:
-#            host: ju2avm004.us.bosch.com
-#            applications:
-#              - t_mws_proc-mws-proc-parquet-merger.conf
-
-
-        MoP:
-            host: mo0vm004.emea.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
-        MdP:
-            host: md0vm66.emea.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
-
-
-        Nh3P:
-            host: nh3vm078.apac.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
-
-        PgP1:
-            host: pg0vm00060.apac.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
-        RtP2:
-            host: rt0vm773.de.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
-
-        SzhP1:
-            host: szhvm094.apac.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
-              - t_mws_proc-mws-proc-parquet-merger-wuj.conf
-
-        SzP:
-            host: sz0vm143.de.bosch.com
-            applications:
-              - t_mws_proc-mws-proc-parquet-merger.conf
 

@@ -82,7 +82,7 @@
 #"sepvisionheatsinkpipeline|rt0vm00352.de.bosch.com": actual_consumer
 "proc_pe_main_SpiPM5Pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "pdbpickplacepipeline|rt0vm00352.de.bosch.com": actual_consumer
-"vasapi_proc_pe_pm5_viscom_aoi|rt0vm00352.de.bosch.com": actual_consumer
+#"vasapi_proc_pe_pm5_viscom_aoi|rt0vm00352.de.bosch.com": actual_consumer
 
 
 #szhp webscada
