@@ -1,4 +1,3 @@
-
 """ Script to fetch the HDFS path information
     by executing ssh commands in remote cluster machines using paramiko
     and sending data to Logstash for monitoring
@@ -77,6 +76,8 @@ class HDFS_monitor:
             location = self._path
         elif self._pipeline == "mes_pdamda":
             location = self._path
+        elif self._pipeline == "mmpd":
+            location = self._path
         else:
             location = "/proc/"+self._db+self._path
         return location
@@ -114,6 +115,10 @@ class HDFS_monitor:
                 command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=369W*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
              elif self._cluster == "WujP":
                 command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=369V*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
+             elif self._cluster == "JuP1":
+                command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=8640*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
+             elif self._cluster == "CaeP":
+                command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=3020*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
              else:
                 command = " hdfs dfs -ls -R " + location + "/bammuid=*/mesplantid=*/meslineno=*/eventcreatedon=*   | grep -Ev '_spark_metadata|Found' |sort -k6,7 |tail -1"
         else:
@@ -185,9 +190,8 @@ class HDFS_monitor:
         elif self._pipeline == "matdb" and self._cluster == "SzhP1":
             paths = self._pipeconfig['szhp_paths']
             database = self._config[self._pipeline]
-        elif self._pipeline == "matdb" and self._cluster == "PgP1":
-            paths = self._pipeconfig['pgp_paths']
-            database = self._config[self._pipeline]
+        elif self._pipeline == "matdb" and self._cluster == "SzhP1":
+            paths = self._pipeconfig['szhp_paths']
         elif self._pipeline == "vcu" and self._cluster == "CljP":
             pathname = self._cluster +"_path"
             paths = self._pipeconfig[pathname]
@@ -198,16 +202,15 @@ class HDFS_monitor:
             database = self._config[self._pipeline]
         elif self._pipeline == "smt" and  self._cluster == "CljP":
                database = self._config[self._pipeline]
-               paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path'] + self._pipeconfig['replay_paths']
+               paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path']
                print("Smt Paths:",paths)
         elif self._pipeline == "smt" and  self._cluster == "HtvP":
                database = self._config[self._pipeline]
-               paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path'] + self._pipeconfig['replay_paths']
+               paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path']
                print("Smt Paths:",paths)
-        elif self._pipeline == "smt" and  self._cluster == "BrgP":
+        elif self._pipeline == "mes_dp" and  self._cluster == "WujP":
                database = self._config[self._pipeline]
-               paths = self._pipeconfig['replay_paths'] +  self._pipeconfig['path']
-               print("Smt Paths:",paths)
+               paths = self._pipeconfig['wujp_path']
         elif self._pipeline == "activealignment":
             pathname= self._cluster + "_path"
             paths = self._pipeconfig[pathname]
@@ -468,4 +471,3 @@ if __name__ == "__main__":
     if result:
        time.sleep(30)
        killtree(pid)
-
