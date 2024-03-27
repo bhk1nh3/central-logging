@@ -50,7 +50,7 @@
 #RtP2 MES
 "rtp2ap1pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "rtmes5pipeline|rt0vm00352.de.bosch.com": actual_consumer
-#"brgmes4pipeline|rt0vm00352.de.bosch.com": actual_consumer
+
 
 
 #SzP MES
@@ -78,19 +78,7 @@
 "pressfitpipeline|sz0vm00334.de.bosch.com": actual_consumer
 
 #Rtp2 Webscada
-#"sepvisiondbcpipeline|rt0vm00352.de.bosch.com": actual_consumer
-#"sepvisionheatsinkpipeline|rt0vm00352.de.bosch.com": actual_consumer
 "proc_pe_main_SpiPM5Pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "pdbpickplacepipeline|rt0vm00352.de.bosch.com": actual_consumer
-#"vasapi_proc_pe_pm5_viscom_aoi|rt0vm00352.de.bosch.com": actual_consumer
 
-
-#szhp webscada
-#"webscada_ib2_cc_c100_trace|szhvm224.apac.bosch.com": actual_consumer
-#"webscada_ib2_cc_c110_trace|szhvm224.apac.bosch.com": actual_consumer
-#"webscada_ib2_cc_c120_trace|szhvm224.apac.bosch.com": actual_consumer
-#"webscada_ib2_cc_c100_header|szhvm224.apac.bosch.com": actual_consumer
-#"webscada_ib2_cc_c110_header|szhvm224.apac.bosch.com": actual_consumer
-#"webscada_ib2_cc_c120_header|szhvm224.apac.bosch.com": actual_consumer
-#"webscada_ib2_cc_c010_trace|szhvm224.apac.bosch.com": actual_consumer
 
