@@ -234,6 +234,15 @@ class HDFS_monitor:
             flag = True
         return flag
 
+    def __get_latency(self) -> int:
+        latency = 60
+        temp_key = self._pipeline + "|" + self._cluster + "|" + self._location
+        filepath = get_cur_path() + "latency_paths.yml"
+        with open(filepath, 'r') as file:
+            latency_paths = yaml.safe_load(file)
+        if temp_key in latency_paths.keys():
+            latency = latency_paths[temp_key]
+        return latency
 
     def __main_func(self) -> None:
         """
@@ -287,6 +296,7 @@ class HDFS_monitor:
                         self._stage_path_check_value= 1
                         stage_file = ""
                         stage_size = 1
+                        self._get_latency = self.__get_latency()
                         if self._pipeline == "mes" and "state=consolidated" in self._location:
                             self._stage_path_check_value,stage_file,stage_size  = self.__mes_path_check(client)
                         #List of fields required for monitoring
@@ -305,6 +315,7 @@ class HDFS_monitor:
                                     "stage_path_check_value" : self._stage_path_check_value,
                                     "staged_path" : stage_file,
                                     "stage_file_size": stage_size,
+                                    "latency": self._get_latency,
                                     "file_count": self._file_count
                                 }
 
@@ -471,3 +482,4 @@ if __name__ == "__main__":
     if result:
        time.sleep(30)
        killtree(pid)
+

@@ -1,10 +1,3 @@
-#AnP MES
-"anphybridolappipeline|an0vm00030.de.bosch.com": actual_consumer
-"anpcd4olappipeline|an0vm00030.de.bosch.com": actual_consumer
-"anpbsolappipeline|an0vm00030.de.bosch.com": actual_consumer
-"anpquerypipeline|an0vm00030.de.bosch.com": actual_consumer
-"anpolapsarpipeline|an0vm00030.de.bosch.com": actual_consumer
-
 #BrgP
 "brgmes4pipeline|brgvm00127.emea.bosch.com": actual_consumer
 
@@ -36,13 +29,6 @@
 "jumes33pipeline|ju2vm00257.us.bosch.com": actual_consumer
 "jumes36pipeline|ju2vm00257.us.bosch.com": actual_consumer
 "jumes32pipeline|ju2vm00257.us.bosch.com": actual_consumer
-
-#MdP MES
-"mduss6_qualpipeline|md0vm00158.emea.bosch.com": actual_consumer
-"mdmpt04a_pps3qualpipeline|md0vm00158.emea.bosch.com": actual_consumer
-"mdmpt02a_pas6qualpipeline|md0vm00158.emea.bosch.com": actual_consumer
-"mdmpt01a_uss5qualpipeline|md0vm00158.emea.bosch.com": actual_consumer
-
 
 #NhP MES
 "nhopc09pipeline|nh0vm00086.apac.bosch.com": actual_consumer
