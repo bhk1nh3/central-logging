@@ -8,12 +8,10 @@ mes:
       - SzhP1
       - PgP1
       - BrgP
-      - MdP
       - RtP2
       - HtvP
       - JuP1
       - CljP
-      - AnP
       - SzP
       - NhP1
       - MoP
@@ -327,11 +325,6 @@ clusters:
     MdP:
         host: md0vm66.emea.bosch.com
         ip:  10.100.161.26
-        mes:
-              - mdmpt04a_pps3qual
-              - mdmpt02a_pas6qual
-              - mdmpt01a_uss5qual
-              - mduss6_qual
         mws:
               - mws_xml_archive
               - mws_xml
@@ -512,12 +505,6 @@ clusters:
     AnP:
         host: an0vm004.de.bosch.com
         ip:  10.17.115.23
-        mes:
-              - anpquery
-              #- anpolapsar
-              - anphybridolap
-              - anpcd4olap
-              - anpbsolap
         mws:
               - mws_xml_archive
               - mws_xml
