@@ -190,8 +190,6 @@ class HDFS_monitor:
         elif self._pipeline == "matdb" and self._cluster == "SzhP1":
             paths = self._pipeconfig['szhp_paths']
             database = self._config[self._pipeline]
-        elif self._pipeline == "matdb" and self._cluster == "SzhP1":
-            paths = self._pipeconfig['szhp_paths']
         elif self._pipeline == "vcu" and self._cluster == "CljP":
             pathname = self._cluster +"_path"
             paths = self._pipeconfig[pathname]
