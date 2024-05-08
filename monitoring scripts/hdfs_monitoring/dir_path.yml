@@ -244,40 +244,31 @@ matdb:
       - MdP
 
   path:
-      - /job_control
-      - /mat_blocks
-      - /mat_data
-      - /mat_history
-      - /mat_params
-      - /msd_history
-      - /msl_definition
-      - /setup_history
+    - /job_control
+    - /mat_blocks
+    - /mat_data
+    - /mat_history
+    - /mat_params
+    - /msd_history
+    - /setup_history
   szhp_paths:
-      - /mat_job_control
-      - /mat_mat_blocks
-      - /mat_mat_data
-      - /mat_mat_data_arch
-      - /mat_mat_history
-      - /mat_mat_params
-      - /mat_msd_history
-      - /mat_setup_history
-      - /szhmat_job_control
-      - /szhmat_mat_blocks
-      - /szhmat_mat_data
-      - /szhmat_mat_history
-      - /szhmat_mat_params
-      - /szhmat_msd_history
-      - /szhmat_msl_definition
-      - /szhmat_setup_history
-  pgp_paths:
-      - /pgp_msl_definition
-      - /pgp_job_control
-      - /pgp_setup_history
-      - /pgp_mat_blocks
-      - /pgp_mat_history
-      - /pgp_msd_history
-      - /pgp_mat_data
-      - /pgp_mat_params
+    - /job_control
+    - /mat_blocks
+    - /mat_data
+    - /mat_data_arch
+    - /mat_history
+    - /mat_params
+    - /msd_history
+    - /setup_history
+    - /job_control_wujp
+    - /mat_blocks_wujp
+    - /mat_data_wujp
+    - /mat_history_wujp
+    - /mat_params_wujp
+    - /msd_history_wujp
+    - /msl_definition_wujp
+    - /setup_history_wujp
+
 
 clusters:
     PgP1:
