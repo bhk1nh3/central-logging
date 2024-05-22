@@ -8,3 +8,12 @@
 "mes|RtP2|rtmes5|/mes/parsing-backup/mes-setup-uniqueparts": false
 "mes|RtP2|rtmes5|/mes/parsing-backup/mes-parts": false
 "mes|RtP2|rtmes5|/mes/parsing-backup/mes-batch": false
+"matdb|SzhP1|/mat_mat_data_arch": false
+"matdb|SzhP1|/msl_definition_wujp": false
+"matdb|MdP|/setup_history": false
+"matdb|BrgP|/msd_history": false
+"matdb|RtP2|/msl_definition": false
+"matdb|PgP1|/msl_definition": false
+"matdb|AnP|/msl_definition": false
+"matdb|MdP|/msl_definition": false
+

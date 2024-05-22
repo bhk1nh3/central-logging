@@ -35,6 +35,7 @@ mes:
 mes_dp:
   clusters:
       - MdP
+      - BrgP
       - RtP2
       - SzhP1
       - AnP
@@ -115,17 +116,21 @@ smt:
       - CaeP
       #- MoP
   path:
-      - /main/core/lmp_markings
-      - /main/core/rfl_solderings
-      #- /main/core/sji_tests
-      - /main/core/smd_traces
-      - /main/core/spi_tests
-      - /main/core/smd_programs
-      - /main/core/spp_prints
-      - /main/core/plc_errors
-      - /main/core/inspections
-      - /main/core/smd_asm_programs
-      - /main/core/smd_asm_traces
+      - /main/tmp/.transmission/asmProgramDataSourceReplay
+      - /main/tmp/.transmission/asmTraceDataSourceReplay
+      - /main/tmp/.transmission/ictTestsSourceReplay
+      - /main/tmp/.transmission/inspectionsSourceReplay
+      - /main/tmp/.transmission/lmpMarkingsSourceReplay
+      - /main/tmp/.transmission/maeTelegramsSourceReplay
+      - /main/tmp/.transmission/panacim1001SourceReplay
+      - /main/tmp/.transmission/panacim520SourceReplay
+      - /main/tmp/.transmission/plcErrorsSourceReplay
+      - /main/tmp/.transmission/rflSolderingsSourceReplay
+      - /main/tmp/.transmission/smdProgramDataSourceReplay
+      - /main/tmp/.transmission/smdTraceDataSourceReplay
+      - /main/tmp/.transmission/spiTestsSourceReplay
+      - /main/tmp/.transmission/sppProcessSourceReplay
+
 
   ict_paths:
       - /main/core/ict_tests
@@ -250,6 +255,7 @@ matdb:
     - /mat_history
     - /mat_params
     - /msd_history
+    - /
     - /setup_history
   szhp_paths:
     - /job_control
@@ -301,6 +307,8 @@ clusters:
               - smt
         matdb:
               - matdb
+        mes_dp:
+          - quality_data
         mws:
               - mws_xml_archive
               - mws_xml

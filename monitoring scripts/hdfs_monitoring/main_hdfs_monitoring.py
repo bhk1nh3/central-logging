@@ -234,12 +234,15 @@ class HDFS_monitor:
 
     def __get_latency(self) -> int:
         latency = 60
-        temp_key = self._pipeline + "|" + self._cluster + "|" + self._location
-        filepath = get_cur_path() + "latency_paths.yml"
-        with open(filepath, 'r') as file:
-            latency_paths = yaml.safe_load(file)
-        if temp_key in latency_paths.keys():
-            latency = latency_paths[temp_key]
+        if self._pipeline == "matdb":
+            latency = 1440
+        else:
+            temp_key = self._pipeline + "|" + self._cluster + "|" + self._location
+            filepath = get_cur_path() + "latency_paths.yml"
+            with open(filepath, 'r') as file:
+                latency_paths = yaml.safe_load(file)
+            if temp_key in latency_paths.keys():
+                latency = latency_paths[temp_key]
         return latency
 
     def __main_func(self) -> None:
