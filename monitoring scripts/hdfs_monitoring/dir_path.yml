@@ -35,6 +35,7 @@ mes:
 mes_dp:
   clusters:
       - MdP
+      - BrgP
       - RtP2
       - SzhP1
       - AnP
@@ -117,15 +118,18 @@ smt:
   path:
       - /main/core/lmp_markings
       - /main/core/rfl_solderings
-      #- /main/core/sji_tests
       - /main/core/smd_traces
       - /main/core/spi_tests
       - /main/core/smd_programs
       - /main/core/spp_prints
       - /main/core/plc_errors
       - /main/core/inspections
+      - /main/core/mae_telegrams
+      - /main/core/panacim1001
+      - /main/core/panacim520
       - /main/core/smd_asm_programs
       - /main/core/smd_asm_traces
+
 
   ict_paths:
       - /main/core/ict_tests
@@ -250,6 +254,7 @@ matdb:
     - /mat_history
     - /mat_params
     - /msd_history
+    - /
     - /setup_history
   szhp_paths:
     - /job_control
@@ -301,6 +306,8 @@ clusters:
               - smt
         matdb:
               - matdb
+        mes_dp:
+          - quality_data
         mws:
               - mws_xml_archive
               - mws_xml

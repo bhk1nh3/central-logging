@@ -1,5 +1,8 @@
 #VCU Queues
 
+#CLDA
+"AnP/AtmoUMC/adt/dispensing2kPiston/AECurveData/Various/JSON/Raw/Queue|an0vm00030.de.bosch.com": actual_consumer
+"AnP/AtmoUMC/adt/dispensing2kScrew/AECurveData/Various/JSON/Duplicated/Queue|an0vm00030.de.bosch.com": actual_consumer
 
 #MES
 "PgP1/MES/OGG/CDC/Pg1mes1/JsonTransac/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
