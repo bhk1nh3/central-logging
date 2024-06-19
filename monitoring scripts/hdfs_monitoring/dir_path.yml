@@ -32,6 +32,13 @@ mes:
   epm_path:
       - /proc/mes_processes/db_managed/epm_mold_material_webui_output
 
+rexroth:
+  clusters:
+      - HtvP
+  path:
+      - /proc/processdetails/db/scr_tightening_rexroth_controller_archive/data
+      - /proc/processdetails/scr_tightening_rexroth_controller
+
 mes_dp:
   clusters:
       - MdP
@@ -45,7 +52,7 @@ mes_dp:
       - SzP
       - NhP1
       - PgP1
-      - WujP
+
   path:
       - /proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output
       - /proc/mes_qdata/quality_data/vasapi/part_results/parquet_output
@@ -53,12 +60,6 @@ mes_dp:
       - /proc/mes_qdata/quality_data/vasapi/errors/parquet_output
       - /proc/mes_qdata/quality_data/vasapi/components_ab/parquet_output
       - /proc/mes_qdata/db/mesdp_archive/data
-  wujp_path:
-      - /proc/mes_qdata/quality_data/vasapi/group_assignment_wujp/parquet_output
-      - /proc/mes_qdata/quality_data/vasapi/part_results_wujp/parquet_output
-      - /proc/mes_qdata/quality_data/vasapi/parameter_results_wujp/parquet_output
-      - /proc/mes_qdata/quality_data/vasapi/errors_wujp/parquet_output
-      - /proc/mes_qdata/quality_data/vasapi/components_ab_wujp/parquet_output
 
 mmpd:
   clusters:
@@ -162,10 +163,10 @@ mws:
 webscada:
   clusters:
       - PgP1
-      #- RtP2
-      #- WujP
-      #- CljP
-      #- SzP
+      - RtP2
+      - WujP
+      - CljP
+      - SzP
 
   CljP_path:
       - /proc/ecur_plc/vcu/source_station_error_matrix
@@ -422,6 +423,9 @@ clusters:
 
                 - /mrr_xml_raw_vasapi_source/
                 - /mrr_xml_raw_vasapi/
+                -
+        rexroth:
+          - rexroth
         smt:
               - smt
         mws:
