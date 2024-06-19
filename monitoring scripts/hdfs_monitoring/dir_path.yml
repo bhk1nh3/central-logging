@@ -32,6 +32,13 @@ mes:
   epm_path:
       - /proc/mes_processes/db_managed/epm_mold_material_webui_output
 
+rexroth:
+  clusters:
+      - HtvP
+  path:
+      - /proc/processdetails/db/scr_tightening_rexroth_controller_archive/data
+      - /proc/processdetails/scr_tightening_rexroth_controller
+
 mes_dp:
   clusters:
       - MdP
