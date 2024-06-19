@@ -78,6 +78,8 @@ class HDFS_monitor:
             location = self._path
         elif self._pipeline == "mmpd":
             location = self._path
+        elif self._pipeline == "rexroth":
+            location = self._path
         else:
             location = "/proc/"+self._db+self._path
         return location
@@ -206,9 +208,6 @@ class HDFS_monitor:
                database = self._config[self._pipeline]
                paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path']
                print("Smt Paths:",paths)
-        elif self._pipeline == "mes_dp" and  self._cluster == "WujP":
-               database = self._config[self._pipeline]
-               paths = self._pipeconfig['wujp_path']
         elif self._pipeline == "activealignment":
             pathname= self._cluster + "_path"
             paths = self._pipeconfig[pathname]
