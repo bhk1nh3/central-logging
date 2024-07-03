@@ -1,6 +1,9 @@
 - pipeline.id: hdfs_alert
   path.config: "${LOGSTASH_BASE}/pipeline/hdfs_alert.conf"
   queue.type: persisted
+- pipeline.id: group_validator
+  path.config: "${LOGSTASH_BASE}/pipeline/group_validator.conf"
+  queue.type: persisted
 - pipeline.id: python_app_logs
   path.config: "${LOGSTASH_BASE}/pipeline/python_app.conf"
   queue.type: persisted
