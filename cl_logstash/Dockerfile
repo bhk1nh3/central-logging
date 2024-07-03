@@ -38,6 +38,7 @@ ENV LOGSTASH_DEBUG=false \
     MERGER_INDEX="merger_logs_index"\
     IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
     IMAGE_PIPELINEV2_INDEX="image_pipelinev2_logs"\
+    GROUP_VALIDATOR_INDEX="group_validator_logs"\
     SHIFTBOOK_INDEX="shiftbook_logs"\
     SHIFTBOOK_FOLDER_MONITOR_INDEX="shiftbook_folder_logs"\
     #TPT_LOGS_INDEX="tpt_logs"\
