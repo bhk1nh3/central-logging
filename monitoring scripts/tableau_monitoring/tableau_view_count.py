@@ -6,15 +6,16 @@
 #import the required modules for tableau monitoring
 import os
 from threading import Thread
-import xmltodict
+from datetime import datetime
+import pytz
 import requests
 import json
-from sys import path, platform
+from sys import  platform
 import yaml
-from requests.auth import HTTPBasicAuth
 import warnings
 warnings.filterwarnings('ignore')
 header = { "Content-Type":"application/json","Accept":"application/json"}
+
 
 class Tableau_View_Monitor:
     """
@@ -120,7 +121,7 @@ class Tableau_View_Monitor:
                reuturn_value = data['workbooks']['workbook']
                return reuturn_value
 
-    def __get_all_views_count(self) -> list:
+    def __get_all_views_count(self) -> int:
         """
         Fetch workbook view count information for all the views present in workbook
         """
@@ -174,7 +175,13 @@ class Tableau_View_Monitor:
         with open(get_cur_path() + f"{self._cluster}_workbook_data.json", "w") as f:
             json.dump(data, f)
 
-
+    @staticmethod
+    def __get_last_upadted(last_updated) -> str:
+        """
+        Returns the last updated time in the IST time format
+        """
+        return datetime.fromisoformat(last_updated.replace("Z", "+00:00")).astimezone(
+            pytz.timezone('Asia/Kolkata')).strftime('%Y-%m-%d %H:%M:%S')
 
     def __main_function(self) -> None:
         """
@@ -207,6 +214,7 @@ class Tableau_View_Monitor:
                 self._workbook_id = workbook['id']
                 self._workbook_name = workbook['name']
                 webpageUrl = workbook['webpageUrl']
+                lastupdated = self.__get_last_upadted(workbook['updatedAt'])
                 self._view_count = self.__get_all_views_count()
 
                 if '_' in self._workbook_name:
@@ -233,6 +241,7 @@ class Tableau_View_Monitor:
                     "cluster": self._cluster,
                     "project_name": self._project_name,
                     "webpageUrl": webpageUrl,
+                    "last_updated": lastupdated,
                     "view_count": self._view_count
                 }
                 final_list.append(final)
