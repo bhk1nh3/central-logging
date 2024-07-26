@@ -1,4 +1,5 @@
-""" Script to fetch the HDFS path information
+"""
+script to fetch the HDFS path information
     by executing ssh commands in remote cluster machines using paramiko
     and sending data to Logstash for monitoring
 """
@@ -78,8 +79,6 @@ class HDFS_monitor:
             location = self._path
         elif self._pipeline == "mmpd":
             location = self._path
-        elif self._pipeline == "rexroth":
-            location = self._path
         else:
             location = "/proc/"+self._db+self._path
         return location
@@ -97,9 +96,9 @@ class HDFS_monitor:
 
     def __get_technical_cred(self) -> None:
         if platform != "win32":
-            cred_path = str(os.path.abspath(os.path.join(os.getcwd(), os.pardir))) + "/"
+            cred_path = str(os.path.abspath(os.getcwd())) +"/"
         else:
-            cred_path = str(os.path.dirname(os.path.abspath(__file__))) + "\\"
+            cred_path = str(os.path.dirname(__file__)) + "\\"
         filepath = cred_path + "credentials.yml"
 
         with open(filepath, 'r') as file:
@@ -192,6 +191,8 @@ class HDFS_monitor:
         elif self._pipeline == "matdb" and self._cluster == "SzhP1":
             paths = self._pipeconfig['szhp_paths']
             database = self._config[self._pipeline]
+        elif self._pipeline == "matdb" and self._cluster == "SzhP1":
+            paths = self._pipeconfig['szhp_paths']
         elif self._pipeline == "vcu" and self._cluster == "CljP":
             pathname = self._cluster +"_path"
             paths = self._pipeconfig[pathname]
@@ -203,11 +204,15 @@ class HDFS_monitor:
         elif self._pipeline == "smt" and  self._cluster == "CljP":
                database = self._config[self._pipeline]
                paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path']
-               print("Smt Paths:",paths)
+        elif self._pipeline == "smt" and  self._cluster == "JuP1":
+               database = self._config[self._pipeline]
+               paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path']
         elif self._pipeline == "smt" and  self._cluster == "HtvP":
                database = self._config[self._pipeline]
                paths = self._pipeconfig['ict_paths'] +  self._pipeconfig['path']
-               print("Smt Paths:",paths)
+        elif self._pipeline == "mes_dp" and  self._cluster == "WujP":
+               database = self._config[self._pipeline]
+               paths = self._pipeconfig['wujp_path']
         elif self._pipeline == "activealignment":
             pathname= self._cluster + "_path"
             paths = self._pipeconfig[pathname]
@@ -233,15 +238,12 @@ class HDFS_monitor:
 
     def __get_latency(self) -> int:
         latency = 60
-        if self._pipeline == "matdb":
-            latency = 1440
-        else:
-            temp_key = self._pipeline + "|" + self._cluster + "|" + self._location
-            filepath = get_cur_path() + "latency_paths.yml"
-            with open(filepath, 'r') as file:
-                latency_paths = yaml.safe_load(file)
-            if temp_key in latency_paths.keys():
-                latency = latency_paths[temp_key]
+        temp_key = self._pipeline + "|" + self._cluster + "|" + self._location
+        filepath = get_cur_path() + "latency_paths.yml"
+        with open(filepath, 'r') as file:
+            latency_paths = yaml.safe_load(file)
+        if temp_key in latency_paths.keys():
+            latency = latency_paths[temp_key]
         return latency
 
     def __main_func(self) -> None:
@@ -482,4 +484,3 @@ if __name__ == "__main__":
     if result:
        time.sleep(30)
        killtree(pid)
-

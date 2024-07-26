@@ -1,3 +1,4 @@
+#Configuration file for Cluster health monitoring which contains cluster info, logstash info and monitoring services list
 
 basic_url = "/api/v33/clusters"
 port = 7183
