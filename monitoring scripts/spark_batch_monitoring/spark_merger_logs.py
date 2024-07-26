@@ -48,9 +48,9 @@ class Spark_Merger:
 
     def __get_technical_cred(self) -> None:
         if platform != "win32":
-            cred_path = str(os.path.abspath(os.path.join(os.getcwd(), os.pardir))) + "/"
+            cred_path = str(os.path.abspath(os.getcwd())) +"/"
         else:
-            cred_path = str(os.path.dirname(os.path.abspath(__file__))) + "\\"
+            cred_path = str(os.path.dirname(__file__)) + "\\"
         filepath = cred_path + "credentials.yml"
 
         if not os.path.exists(filepath):
@@ -287,3 +287,4 @@ if __name__ == "__main__":
     end_time=datetime.now()
     print(start_time,end_time)
     print('Finished reading from Hive table', (end_time-start_time).seconds/60.0,' minutes')
+

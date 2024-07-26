@@ -1,3 +1,4 @@
+
 """ Script to fetch the Elasticsearch indexes information
     from ELK and send to Logstash for monitoring
 """
@@ -159,4 +160,3 @@ if __name__ == "__main__":
         print("Successfully ingested data into logstash")
     else:
         print("Not able to send the data to logstash")
-
