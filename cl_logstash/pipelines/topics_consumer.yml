@@ -1,11 +1,3 @@
-#BrgP
-"brgmes4pipeline|brgvm00127.emea.bosch.com": actual_consumer
-
-
-#CljIP MES
-"cljap04pipeline|cljvm00356.emea.bosch.com": actual_consumer
-"cljap03pipeline|cljvm00356.emea.bosch.com": actual_consumer
-"cljap02pipeline|cljvm00356.emea.bosch.com": actual_consumer
 
 #HTvP MES
 "htvolap5pipeline|htvvm00724.emea.bosch.com": actual_consumer
@@ -49,13 +41,7 @@
 "wujdbl32pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl17pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl11pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl64pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl60pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl58pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl56pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl54pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl52pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl50pipeline|szhvm00387.apac.bosch.com": actual_consumer
+
 
 #Mop MES
 "momes2pipeline|mo0vm00026.emea.bosch.com": actual_consumer
