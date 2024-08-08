@@ -7,11 +7,9 @@ mes:
   clusters:
       - SzhP1
       - PgP1
-      - BrgP
       - RtP2
       - HtvP
       - JuP1
-      - CljP
       - SzP
       - NhP1
       - MoP
@@ -301,8 +299,6 @@ clusters:
     BrgP:
         host: brgvm00185.emea.bosch.com
         ip:  10.121.101.176
-        mes:
-              - brgmes4
         smt:
               - smt
         matdb:
@@ -378,13 +374,6 @@ clusters:
               - webscada
 
         mes:
-              - sudbl50
-              - sudbl52
-              - sudbl54
-              - sudbl56
-              - sudbl58
-              - sudbl60
-              - sudbl64
               - wujdbl11
               - wujdbl17
               - wujdbl32
@@ -483,10 +472,6 @@ clusters:
     CljP:
         host: cljvm089.emea.bosch.com
         ip:  10.74.71.26
-        mes:
-              - cljap02
-              - cljap03
-              - cljap04
         smt:
               - smt
         webscada:
