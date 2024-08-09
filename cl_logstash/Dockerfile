@@ -54,6 +54,7 @@ ENV LOGSTASH_DEBUG=false \
     SPARK_ADAPTER_INDEX="elastic_hadoop_logs_index"\
     TABLEAU_VIEW_INDEX="tableau_view_index"\
     PYTHON_APP_INDEX="python_apps_logs"\
+    KAFKA_METRICS_INDEX="kafka_metrics_index"\
     VIRTUAL_ENV=/opt/venv
 
 # Setup curl
