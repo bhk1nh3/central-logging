@@ -22,8 +22,6 @@
 "jumes36pipeline|ju2vm00257.us.bosch.com": actual_consumer
 "jumes32pipeline|ju2vm00257.us.bosch.com": actual_consumer
 
-#NhP MES
-"nhopc09pipeline|nh0vm00086.apac.bosch.com": actual_consumer
 
 #RtP2 MES
 "rtp2ap1pipeline|rt0vm00352.de.bosch.com": actual_consumer
