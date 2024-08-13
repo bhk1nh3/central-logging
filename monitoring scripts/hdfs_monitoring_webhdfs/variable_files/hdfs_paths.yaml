@@ -563,7 +563,6 @@ clusters:
         host: nh3vm078.apac.bosch.com
         ip:  10.166.33.26
         mes:
-              - nhopc09
               - mes_processes
         mws:
               - mws_xml_archive
