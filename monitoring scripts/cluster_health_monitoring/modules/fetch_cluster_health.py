@@ -4,7 +4,28 @@ from utils.utils import parse_response
 
 
 class ClusterHealth:
-    def __init__(self, session, cluster):
+    """
+    ClusterHealth class to manage and process cluster health data.
+
+    This class interacts with a Cloudera API session to fetch, process, and compile
+    health records for a cluster and its services.
+
+    Attributes:
+        session (ClouderaAPISession): The API session for making requests.
+        cluster (str): The name of the cluster.
+        cluster_name (str): The name of the cluster fetched from the API.
+        results (bool): The status of the cluster health check.
+        test_records (list): Records of individual service health checks.
+        records (list): Final list of health records for the cluster.
+        data_nodes (list): List of data nodes in the HDFS service.
+    """
+
+    def __init__(self, session: object, cluster: str) -> None:
+        """
+         Initializes the ClusterHealth instance with the provided session and cluster.
+        @param session: The session object used to make API requests.
+        @param cluster: The name of the cluster to be monitored.
+        """
         self.session = session
         self.cluster = cluster
         self.cluster_name = None
@@ -13,7 +34,11 @@ class ClusterHealth:
         self.records = []
         self.data_nodes = []
 
-    def main_func(self):
+    def main_func(self) -> list:
+        """
+        Executes the main functions to fetch and process cluster health data.
+        @return:  The final list of health records for the cluster.
+        """
         self.__fetch_and_process_cluster_health()
         self.__fetch_cluster_services_health()
         self.__process_service_records()
@@ -22,12 +47,25 @@ class ClusterHealth:
         self.__add_output(get_failure_reasons(self.test_records, self.data_nodes))
         return self.records
 
-    def __add_output(self, data: list):
+    def __add_output(self, data: list) -> None:
+        """
+        Adds the provided data to the final list of health records.
+
+        @param data: The list of records to be added to the final records list.
+        @return: None
+        """
         # Add the all the health summary output into final output list
         for temprecord in data:
             self.records.append(temprecord)
 
-    def __fetch_and_process_cluster_health(self):
+    def __fetch_and_process_cluster_health(self) -> None:
+        """
+        Fetches and processes the overall cluster health data.
+
+        This method sends a GET request to retrieve the cluster health information,
+        parses the response, and updates the cluster's name and health records.
+        @return: None
+        """
         output = self.session.get()
         parsed_output = parse_response(output)
 
@@ -38,7 +76,14 @@ class ClusterHealth:
         else:
             self.results = False
 
-    def __fetch_cluster_services_health(self):
+    def __fetch_cluster_services_health(self) -> None:
+        """
+        Fetches and processes the health data for cluster services.
+
+        This method sends a GET request to retrieve the health information for each
+        service in the cluster, parses the response, and adds the data to the test records.
+        @return: None
+        """
         if self.results:
             data = self.session.get(self.cluster_name + "/services")
             output = parse_response(data)
@@ -46,7 +91,14 @@ class ClusterHealth:
                 for temp in output:
                     self.test_records.append(form_json_cluster_services(self.cluster, temp))
 
-    def __process_service_records(self):
+    def __process_service_records(self) -> None:
+        """
+        Processes the service health records to ensure they meet the monitoring criteria.
+
+        This method filters and formats the test records to include only those that
+        meet the monitoring services criteria and ensures each record has health check information.
+        @return: None
+        """
         processed_records = []
 
         for item in self.test_records:
@@ -57,14 +109,27 @@ class ClusterHealth:
 
         self.test_records = processed_records
 
-    def __create_cluster_health_record(self):
-        # Update the cluster health based on five services into the final list
+    def __create_cluster_health_record(self) -> None:
+        """
+        Updates the cluster health record based on the service health data.
+
+        This method updates the cluster health record with information derived from
+        the service health records.
+        @return: None
+        """
         for rec_data in self.records:
             if rec_data['cluster_healthcheck_name'] == "cluster_health":
                 rec_data.update(assign_cluster_health(self.test_records))
                 break
 
-    def __fetch_and_process_hdfs_node(self):
+    def __fetch_and_process_hdfs_node(self) -> None:
+        """
+        Fetches and processes data nodes in the HDFS service.
+
+        This method retrieves the list of HDFS data nodes, processes the data to format it,
+        and adds the data node records to the final output.
+        @return:None
+        """
         response = self.session.get(f"{self.cluster_name}/services/HDFS/roles")
         data = parse_response(response)
 

@@ -1,7 +1,17 @@
-# Created by PRH1NH3 at 8/5/2024 8:08 PM.
+def get_failure_reasons(temp_records: list, data_nodes: list) -> list:
+    """
+     Analyzes service health records and generates failure reasons for specific conditions.
 
+    This function checks if the health summary of each service record indicates a bad or
+    concerning state, specifically for the HDFS service. It then compiles a list of failure
+    reasons based on the health checks of data nodes.
 
-def get_failure_reasons(temp_records, data_nodes):
+    @param temp_records: A list of service health records, each containing information
+                             about the service's health summary.
+    @param data_nodes: A list of data nodes, each containing information about health
+                           checks and statuses.
+    @return: The updated list of service records with an added 'failure_reason' field.
+    """
     for record in temp_records:
         if record['healthsummary'] in {"BAD", "CONCERNING"} and record['service_name'] == "HDFS":
             list_reasons = [
@@ -15,7 +25,17 @@ def get_failure_reasons(temp_records, data_nodes):
     return temp_records
 
 
-def form_json_cluster_health(cluster, json_data):
+def form_json_cluster_health(cluster: str, json_data: dict) -> dict:
+    """
+    Formats cluster health data into a JSON-like dictionary.
+
+    This function converts the raw cluster health data into a structured dictionary suitable
+    for further processing or output.
+
+    @param cluster: The name of the cluster.
+    @param json_data: The raw cluster health data as returned from the API.
+    @return: A dictionary containing formatted cluster health information
+    """
     return {
         "cluster": cluster,
         "cluster_healthcheck_name": "cluster_health",
@@ -27,7 +47,17 @@ def form_json_cluster_health(cluster, json_data):
     }
 
 
-def form_json_cluster_services(cluster, json_data):
+def form_json_cluster_services(cluster: str, json_data: dict) -> dict:
+    """
+    Formats service health data into a JSON-like dictionary.
+
+    This function converts the raw service health data into a structured dictionary suitable
+    for further processing or output.
+
+    @param cluster: The name of the cluster.
+    @param json_data: The raw service health data as returned from the API.
+    @return: A dictionary containing formatted service health information.
+    """
     return {
         "cluster": cluster,
         "cluster_healthcheck_name": "service_health",
@@ -43,6 +73,15 @@ def form_json_cluster_services(cluster, json_data):
 
 
 def assign_cluster_health(temp: list) -> dict:
+    """
+    Determines the overall health status of the cluster based on service health summaries.
+
+    This function evaluates the health summary of services and assigns an overall status to
+    the cluster. It considers various statuses and determines the most appropriate overall
+    status.
+    @param temp: A list of service health records, each containing a 'healthsummary' field.
+    @return: A dictionary containing the overall health status of the cluster.
+    """
     status = [item['healthsummary'] for item in temp]
     unique_status = set(status)
 

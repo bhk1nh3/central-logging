@@ -7,7 +7,24 @@ from utils.utils import get_technical_cred
 
 
 class ClouderaAPISession:
-    def __init__(self, host):
+    """
+    This class handles the creation and management of a session for communicating
+    with Cloudera APIs. It includes methods for sending GET requests and managing
+    the session's configuration.
+
+    Attributes:
+        base_url (str): The base URL for the Cloudera API.
+        session (requests.Session): The session object used to make API requests.
+        @param host: hostname of the cluster
+    """
+
+    def __init__(self, host: str) -> None:
+        """
+        Initializes the ClouderaAPISession with the provided host.
+
+        @param host: The hostname or IP address of the Cloudera API server.
+        """
+
         self.base_url = "https://" + host + ":" + str(port) + basic_url
         self.session = requests.Session()
         self.session.auth = get_technical_cred()
@@ -15,7 +32,13 @@ class ClouderaAPISession:
         self.session.allow_redirects = True
         self.session.header = {"Content-Type": "application/json", "Accept": "application/json"}
 
-    def get(self, path='', **kwargs):
+    def get(self, path='', **kwargs) -> requests.Response:
+        """
+        Sends a GET request to the specified path.
+        @param path: The API endpoint path to append to the base URL.
+        @param kwargs: Additional arguments to pass to the requests.get() method.
+        @return: The HTTP response object from the GET request.
+        """
         response = None
         try:
             response = self.session.get(self.base_url + path, **kwargs)
@@ -26,5 +49,9 @@ class ClouderaAPISession:
             raise SystemExit(err2)
         return response
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(self):
+        """
+        Closes the API session when exiting the context.
+        @return: None
+        """
         self.session.close()

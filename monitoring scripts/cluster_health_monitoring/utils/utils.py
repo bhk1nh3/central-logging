@@ -5,10 +5,11 @@ import platform
 import yaml
 
 
-def get_filepath():
+def get_filepath() -> str:
     """
-    Based on os it returns the current directory path
-    @return: current directory path
+    Returns the current directory path based on the operating system.
+    @return: The current directory path, formatted with a trailing slash for Unix-like systems
+             or a backslash for Windows.
     """
     if platform != "win32":
         path = str(os.path.abspath(os.getcwd())) + "/"
@@ -18,6 +19,17 @@ def get_filepath():
 
 
 def get_technical_cred() -> (str, str):
+    """
+    Retrieves technical credentials from a YAML configuration file.
+
+    The function reads the credentials from `credentials.yml`, decodes the base64-encoded user
+    and password, and returns them as a tuple of UTF-8 encoded strings.
+
+    Returns:
+        tuple[str, str]: A tuple containing the user and password decoded from base64.
+
+    @return: None
+    """
     filepath = get_filepath() + "config" + "/credentials.yml"
     with open(filepath, 'r') as file:
         conf = yaml.safe_load(file)
@@ -25,6 +37,14 @@ def get_technical_cred() -> (str, str):
     return str(base64.b64decode(conf['user']), "utf-8"), str(base64.b64decode(conf['password']), "utf-8")
 
 
-def parse_response(response):
+def parse_response(response: dict) -> list:
+    """
+    Parses the JSON response to extract the 'items' field.
+    The function assumes the response is a dictionary-like object with a JSON structure containing
+    an 'items' field.
+
+    @param response: The HTTP response object as a dictionary.
+    @return: The list of items extracted from the JSON response.
+    """
     json_obj = response.json()
     return json_obj['items']
