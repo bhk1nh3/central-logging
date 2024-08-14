@@ -18,12 +18,13 @@ COPY config/ /cluster_monitoring/config
 COPY modules/ /cluster_monitoring/modules
 COPY utils/ /cluster_monitoring/utils
 COPY main.py /cluster_monitoring/main.py
+COPY requirements.txt /cluster_monitoring/requirements.txt
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
 
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -i https://anu9rng:AP6eY5xuhS1MqAdy5jedftw3ndQq7MHjXL8Rpb@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple -r /cluster_monitoring/config/requirements.txt
+RUN pip install -i https://anu9rng:AP6eY5xuhS1MqAdy5jedftw3ndQq7MHjXL8Rpb@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple -r /cluster_monitoring/requirements.txt
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
