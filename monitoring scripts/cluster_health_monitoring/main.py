@@ -1,3 +1,11 @@
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 import json
 import warnings
 from threading import Thread
@@ -8,7 +16,6 @@ from config import plant_config as conf
 from config.plant_config import *
 from modules.create_session import ClouderaAPISession as cs
 from modules.fetch_cluster_health import ClusterHealth
-from utils.utils import get_filepath
 
 warnings.filterwarnings('ignore')
 

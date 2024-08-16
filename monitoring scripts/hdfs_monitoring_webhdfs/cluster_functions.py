@@ -1,4 +1,13 @@
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 from os.path import abspath, dirname
+
 import pendulum
 import yaml
 
@@ -22,7 +31,7 @@ class Cluster:
 
     def __init__(self, cluster_name: str, cluster_var_file: str = 'cluster_variables.yaml'):
         print("Create new Cluster object for %s reading vars from %s", cluster_name,
-                     cluster_var_file)
+              cluster_var_file)
         self.cluster_name = cluster_name
         self.cluster_vars = load_cluster_vars(cluster_var_file, self.cluster_name)
         self.common_cluster_vars = load_cluster_vars(cluster_var_file, 'common')

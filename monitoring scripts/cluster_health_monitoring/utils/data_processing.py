@@ -1,3 +1,12 @@
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
+
 def get_failure_reasons(temp_records: list, data_nodes: list) -> list:
     """
      Analyzes service health records and generates failure reasons for specific conditions.

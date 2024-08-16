@@ -27,7 +27,7 @@ COPY requirements.txt /groupvalidator_monitoring/requirements.txt
 RUN pip install --upgrade pip==20.0.2
 
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -i https://anu9rng:AP6eY5xuhS1MqAdy5jedftw3ndQq7MHjXL8Rpb@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple -r /groupvalidator_monitoring/requirements.txt
+RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple -r /groupvalidator_monitoring/requirements.txt
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron

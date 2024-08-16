@@ -1,4 +1,12 @@
 """
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
+"""
 this module contains functions needed to monitor the hdfs paths by calling webhdfs
 rest API call
 
@@ -33,16 +41,18 @@ import argparse
 import json
 import os
 import sys
+import time
 from os import system
 from sys import platform
 from threading import Thread
+
+import pendulum
 import requests
 import yaml
-import pendulum
-import time
 
 from cluster_functions import Cluster
 from krb_functions import webhdfs_api_call
+
 
 def exclude_paths(location: str, cluster: str, pipeline: str) -> bool:
     """
@@ -70,7 +80,8 @@ def exclude_paths(location: str, cluster: str, pipeline: str) -> bool:
         flag = True
     return flag
 
-def get_latency(pipeline_cluster:str, directory_path:str, pipeline:str) -> int:
+
+def get_latency(pipeline_cluster: str, directory_path: str, pipeline: str) -> int:
     latency = 60
     path = "variable_files/latency_paths.yaml"
     if pipeline == "matdb":
@@ -81,6 +92,7 @@ def get_latency(pipeline_cluster:str, directory_path:str, pipeline:str) -> int:
         if temp_key in latency_paths.keys():
             latency = latency_paths[temp_key]
     return latency
+
 
 def hdfs_monitoring_main(hdfs_config: dict, pipeline: str) -> None:
     """
@@ -144,7 +156,6 @@ def send_data_to_logstash(final: dict) -> int:
     except requests.exceptions.HTTPError as err:
         print(err)
     return response
-
 
 
 def get_timezone(cluster_name: str, milliseconds: int) -> str:
@@ -296,7 +307,7 @@ def webhdfs_fetch_time(directory_path: str, result_list: list, pipeline_cluster:
                 if response.status_code == 200:
                     connected = True
                     result = parse_time_json_data(response, cluster_name, directory_path,
-                                                    pipeline, pipeline_cluster, db)
+                                                  pipeline, pipeline_cluster, db)
                     result_list.append(result)
                     print("Output Record: %s", result)
                     return result_list
@@ -455,7 +466,8 @@ def build_locations(database: list, paths: list, pipeline: str) -> (list, str):
     locations = []
     for db in database:
         for path in paths:
-            if pipeline in ["webscada", "mes_dp", "mes_processes", "activealignment", "mes_pdamda", "mmpd", "rexroth", "atlas_copco"]:
+            if pipeline in ["webscada", "mes_dp", "mes_processes", "activealignment", "mes_pdamda", "mmpd", "rexroth",
+                            "atlas_copco"]:
                 location = path
             elif pipeline == "mws":
                 location = f"proc/{path}{db}"
@@ -497,6 +509,7 @@ def get_yaml_config(file_name) -> dict:
     with open(full_path, 'r') as file:
         data = yaml.load(file, Loader=yaml.FullLoader)
     return data
+
 
 if __name__ == "__main__":
     """

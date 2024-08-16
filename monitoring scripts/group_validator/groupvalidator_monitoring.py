@@ -1,7 +1,15 @@
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 import base64
 import json
 import os
-
+import warnings
 from sys import platform
 from threading import Thread
 
@@ -11,7 +19,6 @@ import yaml
 from requests.auth import HTTPBasicAuth
 
 from config import *
-import warnings
 
 warnings.filterwarnings('ignore')
 
@@ -64,7 +71,7 @@ class GroupValidatorMonitor:
         """
         local_time = pendulum.now(self._tz)
         start_time_in_tz = local_time.subtract(hours=1).to_iso8601_string()
-        print(local_time,start_time_in_tz)
+        print(local_time, start_time_in_tz)
         return start_time_in_tz
 
     def __get_required_data(self, data: dict) -> None:

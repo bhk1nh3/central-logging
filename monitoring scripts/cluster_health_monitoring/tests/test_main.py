@@ -1,11 +1,18 @@
-# Created by PRH1NH3 at 8/8/2024 11:52 AM.
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
+import json
 import unittest
 from unittest.mock import patch, MagicMock
-import requests
-import json
 
-from main import senddata_to_logstash, main  # Ensure this imports correctly
+import requests
 from config.plant_config import *
+from main import senddata_to_logstash, main
 
 
 class TestSendDataToLogstash(unittest.TestCase):

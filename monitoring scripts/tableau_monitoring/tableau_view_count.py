@@ -1,20 +1,25 @@
-""" Script to fetch the tableau workbook views count
-    information from all cluster through tableau API and
-    send to Logstash for monitoring
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-#import the required modules for tableau monitoring
+import json
+# import the required modules for tableau monitoring
 import os
-from threading import Thread
+import warnings
 from datetime import datetime
+from sys import platform
+from threading import Thread
+
 import pytz
 import requests
-import json
-from sys import  platform
 import yaml
-import warnings
+
 warnings.filterwarnings('ignore')
-header = { "Content-Type":"application/json","Accept":"application/json"}
+header = {"Content-Type": "application/json", "Accept": "application/json"}
 
 
 class Tableau_View_Monitor:
@@ -23,19 +28,19 @@ class Tableau_View_Monitor:
     :param cluster_info: information of the cluster
     """
 
-    def __init__(self,cluster_info) -> None:
+    def __init__(self, cluster_info) -> None:
         self.__initialize_cluster_info(cluster_info)
         self._login_data = self.__get_login_cred()
         self._tableau_auth = self.__get_tableau_auth()
         self.__build_login_url()
         self.__main_function()
 
-    def __initialize_cluster_info(self,cluster_info: dict) -> None:
+    def __initialize_cluster_info(self, cluster_info: dict) -> None:
         """
         Define the class varaibles based on cluster
         """
         self._api_version = 3.12
-        self._cluster=cluster_info['cluster']
+        self._cluster = cluster_info['cluster']
         self._token_name = cluster_info['token_name']
         self._token_secret = cluster_info['token_secret']
         self._tableau_server = cluster_info['tableau_server']
@@ -43,43 +48,49 @@ class Tableau_View_Monitor:
         self._project_name = cluster_info['project_name']
 
     def __get_login_cred(self) -> dict:
-       """
-       For logging into the Tableau Server passing
-       API token into json data based on cluster
-       """
+        """
+        For logging into the Tableau Server passing
+        API token into json data based on cluster
+        """
 
-       with open(get_cur_path()+"cred.json") as f:
-        login_data = json.loads(f.read() % {"tokenname": self._token_name, "tokensecret": self._token_secret, "contentUrl": self._content_url }  )
-        return  login_data
+        with open(get_cur_path() + "cred.json") as f:
+            login_data = json.loads(f.read() % {"tokenname": self._token_name, "tokensecret": self._token_secret,
+                                                "contentUrl": self._content_url})
+            return login_data
 
     def __get_tableau_auth(self) -> dict:
-       """
-       For logging into the Tableau Server passing
-       API token into json data based on cluster
-       """
+        """
+        For logging into the Tableau Server passing
+        API token into json data based on cluster
+        """
 
-       with open(get_cur_path()+"cred_store.json") as f:
-        login_data = json.loads(f.read())
-        print(login_data)
-        return  login_data
+        with open(get_cur_path() + "cred_store.json") as f:
+            login_data = json.loads(f.read())
+            print(login_data)
+            return login_data
 
     def __build_login_url(self) -> None:
-       """
-       Construct the login URL for Tableau server
-       """
-       self._login_url = "{}/api/{}/auth/signin".format(self._tableau_server,self._api_version)
+        """
+        Construct the login URL for Tableau server
+        """
+        self._login_url = "{}/api/{}/auth/signin".format(self._tableau_server, self._api_version)
 
     def __build_query_allworkbooks_url(self) -> str:
-       """
-       Construct the URL for query all the workbooks of the cluster from Tableau server
-       """
-       return  "{0}/api/{1}/sites/{2}/workbooks?filter=projectName:eq:{3}".format(self._tableau_server,self._api_version,self._site_id,self._project_name)
+        """
+        Construct the URL for query all the workbooks of the cluster from Tableau server
+        """
+        return "{0}/api/{1}/sites/{2}/workbooks?filter=projectName:eq:{3}".format(self._tableau_server,
+                                                                                  self._api_version, self._site_id,
+                                                                                  self._project_name)
 
     def __build_query_workbook_info(self) -> str:
-       """
-       Construct the URL for query the workbooks detailed inforamtion from Tableau server
-       """
-       return  "{0}/api/{1}/sites/{2}/workbooks/{3}/views?includeUsageStatistics=True".format(self._tableau_server,self._api_version,self._site_id,self._workbook_id)
+        """
+        Construct the URL for query the workbooks detailed inforamtion from Tableau server
+        """
+        return "{0}/api/{1}/sites/{2}/workbooks/{3}/views?includeUsageStatistics=True".format(self._tableau_server,
+                                                                                              self._api_version,
+                                                                                              self._site_id,
+                                                                                              self._workbook_id)
 
     def __get_new_token_session(self) -> tuple:
         """
@@ -90,7 +101,7 @@ class Tableau_View_Monitor:
             response = requests.post(self._login_url, data=json.dumps(self._login_data), headers=header, verify=False)
         except Exception as e:
             print(e)
-            return 0,0
+            return 0, 0
         else:
             data = json.loads(response.content)
             print(data)
@@ -103,23 +114,24 @@ class Tableau_View_Monitor:
         print("Starting to fetch all workbook information : {}".format(self._cluster))
 
         self._query_all_workbooks_url = self.__build_query_allworkbooks_url()
-        self._api_cal_header = { "Content-Type":"application/json","Accept":"application/json", "X-Tableau-Auth": self._temp_token}
+        self._api_cal_header = {"Content-Type": "application/json", "Accept": "application/json",
+                                "X-Tableau-Auth": self._temp_token}
         reuturn_value = []
         try:
             response = requests.get(self._query_all_workbooks_url, headers=self._api_cal_header, verify=False)
         except Exception as e:
             print(e)
         else:
-            data =json.loads(response.content)
+            data = json.loads(response.content)
             print(data)
             if 'error' in data.keys():
-               self._tableau_auth[self._cluster]['token'] = "None"
-               self._tableau_auth[self._cluster]['site_id'] = "None"
-               print(self._tableau_auth[self._cluster]['token'], self._tableau_auth[self._cluster]['site_id'])
-               return reuturn_value
+                self._tableau_auth[self._cluster]['token'] = "None"
+                self._tableau_auth[self._cluster]['site_id'] = "None"
+                print(self._tableau_auth[self._cluster]['token'], self._tableau_auth[self._cluster]['site_id'])
+                return reuturn_value
             else:
-               reuturn_value = data['workbooks']['workbook']
-               return reuturn_value
+                reuturn_value = data['workbooks']['workbook']
+                return reuturn_value
 
     def __get_all_views_count(self) -> int:
         """
@@ -133,7 +145,7 @@ class Tableau_View_Monitor:
             print(e)
         else:
             views_list = 0
-            data =json.loads(response.content)
+            data = json.loads(response.content)
             views = data['views']['view']
 
             """
@@ -145,18 +157,20 @@ class Tableau_View_Monitor:
             return views_list
 
     def __check_new_tableau_auth(self):
-        token,site_id ="",""
-        if self._tableau_auth[self._cluster]['token'] != "None" and self._tableau_auth[self._cluster]['site_id'] != "None"  :
-            print("****************************************************",self._tableau_auth[self._cluster]['token'], self._tableau_auth[self._cluster]['site_id'])
+        token, site_id = "", ""
+        if self._tableau_auth[self._cluster]['token'] != "None" and self._tableau_auth[self._cluster][
+            'site_id'] != "None":
+            print("****************************************************", self._tableau_auth[self._cluster]['token'],
+                  self._tableau_auth[self._cluster]['site_id'])
             return self._tableau_auth[self._cluster]['token'], self._tableau_auth[self._cluster]['site_id']
         else:
-            token,site_id = self.__get_new_token_session()
+            token, site_id = self.__get_new_token_session()
             self._tableau_auth[self._cluster]['token'] = token
             self._tableau_auth[self._cluster]['site_id'] = site_id
-            with open(get_cur_path()+"cred_store.json", "w") as f:
-               login_data = json.dump(self._tableau_auth,f)
-            print("-----------------------------------",token,site_id)
-            return token,site_id
+            with open(get_cur_path() + "cred_store.json", "w") as f:
+                login_data = json.dump(self._tableau_auth, f)
+            print("-----------------------------------", token, site_id)
+            return token, site_id
 
     def __load_previous_data(self) -> dict:
         """
@@ -194,20 +208,21 @@ class Tableau_View_Monitor:
         6.update the json files
         7. Send the data to logstash
         """
-        final_list=[]
+        final_list = []
         self._temp_token, self._site_id = self.__check_new_tableau_auth()
-        print("{} cluster token{} and siteid {}".format(self._cluster,self._temp_token, self._site_id))
+        print("{} cluster token{} and siteid {}".format(self._cluster, self._temp_token, self._site_id))
         if self._site_id != "None":
             self._workbook_list = self.__get_all_workbooks()
             print(self._workbook_list)
-            if len(self._workbook_list) <= 0 :
-                print("length of records :",len(self._workbook_list))
+            if len(self._workbook_list) <= 0:
+                print("length of records :", len(self._workbook_list))
                 self._temp_token, self._site_id = self.__check_new_tableau_auth()
-                print("Got new token: {} cluster token{} and siteid {}".format(self._cluster,self._temp_token, self._site_id))
+                print("Got new token: {} cluster token{} and siteid {}".format(self._cluster, self._temp_token,
+                                                                               self._site_id))
                 if self._site_id != "None":
                     self._workbook_list = self.__get_all_workbooks()
 
-        if len(self._workbook_list) >0:
+        if len(self._workbook_list) > 0:
             previous_data = self.__load_previous_data()
             for workbook in self._workbook_list:
                 final = {}
@@ -248,7 +263,9 @@ class Tableau_View_Monitor:
             print(final_list)
             # Update the previous data file
             self.__update_previous_data(
-                {item['workbook_base']: {'workbook_version': item['workbook_version'], 'workbook_name': item['workbook_name'], 'view_count': item['view_count'], 'cluster': item['cluster']} for item in final_list})
+                {item['workbook_base']: {'workbook_version': item['workbook_version'],
+                                         'workbook_name': item['workbook_name'], 'view_count': item['view_count'],
+                                         'cluster': item['cluster']} for item in final_list})
 
             response = senddata_to_logstash(final_list)
 
@@ -257,16 +274,17 @@ class Tableau_View_Monitor:
             else:
                 print("Not able to send the data to logstash")
 
+
 def senddata_to_logstash(data: list) -> int:
     """
         Sends the output data to logstash server using REST API
     """
-    host,port = get_logstash_info()
-    url = 'http://{0}:{1}'.format(host,port)
+    host, port = get_logstash_info()
+    url = 'http://{0}:{1}'.format(host, port)
     print("Sending data to logstash")
 
     try:
-        response = requests.put(url, data=json.dumps(data),headers=header)
+        response = requests.put(url, data=json.dumps(data), headers=header)
         response.raise_for_status()
     except requests.exceptions.HTTPError as err:
         raise SystemExit(err)
@@ -274,21 +292,24 @@ def senddata_to_logstash(data: list) -> int:
         raise SystemExit(err2)
     return response
 
+
 def get_cur_path() -> str:
     """
     Return the current directory path based on platform
     """
     if platform != "win32":
-            path = str(os.path.abspath(os.getcwd())) +"/"
+        path = str(os.path.abspath(os.getcwd())) + "/"
     else:
         path = str(os.path.dirname(__file__)) + "\\"
     return path
+
 
 def get_logstash_info():
     filepath = get_cur_path() + "configuration.yml"
     with open(filepath, 'r') as file:
         clusters_data = yaml.safe_load(file)
     return clusters_data['logstash_host'], clusters_data['logstash_port']
+
 
 def get_yaml_config() -> list:
     """
@@ -299,6 +320,7 @@ def get_yaml_config() -> list:
     with open(filepath, 'r') as file:
         clusters_data = yaml.safe_load(file)
     return clusters_data['clusters']
+
 
 if __name__ == "__main__":
 

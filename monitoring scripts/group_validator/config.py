@@ -1,25 +1,38 @@
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 basic_url = "/api/v33/clusters"
 port = 7183
 
-#prod
+# prod
 elk_host = "host:port"
 elk_username = "dummy"
 elk_password = "dummy"
 
-
 cert = "BOSCH-CA-DE_pem.cer"
 
-logstash_host= "si0vmc3048.de.bosch.com"
-logstash_port= 5064
+logstash_host = "si0vmc3048.de.bosch.com"
+logstash_port = 5064
 
-clusters_info = [ {"cluster": "AnP","host":"an0vm003.de.bosch.com","cluster_name": "aeanpprod","time_zone": "Europe/Paris"},
-{"cluster": "BrgP","host":"brgvm00184.emea.bosch.com","cluster_name": "aebrgpprod","time_zone": "Europe/Lisbon"},
-{"cluster": "SzhP1","host":"szhvm093.apac.bosch.com","cluster_name": "aeszhp1prod","time_zone": "Asia/Shanghai"},
-{"cluster": "RtP2","host":"rt0vm772.de.bosch.com","cluster_name": "aertp2prod", "time_zone": "Europe/Paris"},
-{"cluster": "SzP","host":"sz0vm142.de.bosch.com","cluster_name": "aeszpprod", "time_zone": "Europe/Paris"},
-{"cluster": "MdP","host":"md0vm65.emea.bosch.com","cluster_name": "aemdpprod", "time_zone": "Europe/Madrid"},
-{"cluster": "HtvP","host":"htvvm284.emea.bosch.com","cluster_name": "aehtvpprod", "time_zone": "Europe/Budapest"},
-{"cluster": "Nh3P","host":"nh3vm077.apac.bosch.com","cluster_name": "aenh3pprod", "time_zone": "Asia/Calcutta"},
-{"cluster": "JuP1","host":"ju2avm003.us.bosch.com","cluster_name": "aejup1prod","time_zone": "America/Chicago"},
-{"cluster": "CljP","host":"cljvm088.emea.bosch.com","cluster_name": "aecljpprod", "time_zone": "Europe/Bucharest"},
-{"cluster": "PgP1","host":"pg0vm00061.apac.bosch.com","cluster_name": "aepgp1prod", "time_zone": "Asia/Kuala_Lumpur"}]
+clusters_info = [
+    {"cluster": "AnP", "host": "an0vm003.de.bosch.com", "cluster_name": "aeanpprod", "time_zone": "Europe/Paris"},
+    {"cluster": "BrgP", "host": "brgvm00184.emea.bosch.com", "cluster_name": "aebrgpprod",
+     "time_zone": "Europe/Lisbon"},
+    {"cluster": "SzhP1", "host": "szhvm093.apac.bosch.com", "cluster_name": "aeszhp1prod",
+     "time_zone": "Asia/Shanghai"},
+    {"cluster": "RtP2", "host": "rt0vm772.de.bosch.com", "cluster_name": "aertp2prod", "time_zone": "Europe/Paris"},
+    {"cluster": "SzP", "host": "sz0vm142.de.bosch.com", "cluster_name": "aeszpprod", "time_zone": "Europe/Paris"},
+    {"cluster": "MdP", "host": "md0vm65.emea.bosch.com", "cluster_name": "aemdpprod", "time_zone": "Europe/Madrid"},
+    {"cluster": "HtvP", "host": "htvvm284.emea.bosch.com", "cluster_name": "aehtvpprod",
+     "time_zone": "Europe/Budapest"},
+    {"cluster": "Nh3P", "host": "nh3vm077.apac.bosch.com", "cluster_name": "aenh3pprod", "time_zone": "Asia/Calcutta"},
+    {"cluster": "JuP1", "host": "ju2avm003.us.bosch.com", "cluster_name": "aejup1prod", "time_zone": "America/Chicago"},
+    {"cluster": "CljP", "host": "cljvm088.emea.bosch.com", "cluster_name": "aecljpprod",
+     "time_zone": "Europe/Bucharest"},
+    {"cluster": "PgP1", "host": "pg0vm00061.apac.bosch.com", "cluster_name": "aepgp1prod",
+     "time_zone": "Asia/Kuala_Lumpur"}]
