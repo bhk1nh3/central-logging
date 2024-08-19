@@ -13,17 +13,15 @@ from threading import Thread
 import requests
 
 from config import plant_config as conf
-from config.plant_config import *
 from modules.create_session import ClouderaAPISession as cs
 from modules.fetch_cluster_health import ClusterHealth
 
+# ignore all warnings
 warnings.filterwarnings('ignore')
 
 
-# path.append(".")
-
 def senddata_to_logstash(records):
-    url = 'http://{0}:{1}'.format(logstash_host, logstash_port)
+    url = 'http://{0}:{1}'.format(conf.logstash_host, conf.logstash_port)
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     try:
         response = requests.put(url, data=json.dumps(records), headers=headers)
