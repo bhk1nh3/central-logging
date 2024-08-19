@@ -23,12 +23,11 @@ HOSTNAMES = [
 ]
 USERNAME = "<username>"
 PASSWORD = "<password>"
+PORT = 8587
 
 
 class CookieManager:
-    """
-    Manages cookies for different hostnames, including updating and retrieving cookies.
-    """
+    """ Manages cookies for different hostnames, including updating and retrieving cookies."""
 
     def __init__(self, username, password, cookie_file='cookie.json'):
         self.username = username
@@ -36,9 +35,7 @@ class CookieManager:
         self.cookie_file = cookie_file
 
     def _load_cookies(self):
-        """
-        Load cookies from the cookie file.
-        """
+        """ Load cookies from the cookie file. """
         if os.path.exists(self.cookie_file):
             with open(self.cookie_file, 'r') as file:
                 try:
@@ -48,25 +45,19 @@ class CookieManager:
         return {}
 
     def _save_cookies(self, cookies_data):
-        """
-        Save cookies to the cookie file.
-        """
+        """ Save cookies to the cookie file."""
         with open(self.cookie_file, 'w') as file:
             json.dump(cookies_data, file)
 
     def update_cookie(self, hostname, cookie):
-        """
-        Updates the cookie for a given hostname in the cookie file.
-        """
+        """  Updates the cookie for a given hostname in the cookie file. """
         cookies_data = self._load_cookies()
         cookies_data[hostname] = cookie
         self._save_cookies(cookies_data)
 
     def login_and_get_cookie(self, hostname):
-        """
-        Logs in to the given hostname and retrieves a new cookie.
-        """
-        url = f"https://{hostname}:8587/api/v1/admin/auth/login"
+        """ Logs in to the given hostname and retrieves a new cookie. """
+        url = f"https://{hostname}:{PORT}/api/v1/admin/auth/login"
         response = requests.post(url, auth=HTTPBasicAuth(self.username, self.password), timeout=60)
         response.raise_for_status()  # Raise an error for bad responses
         cookie = response.cookies.get_dict()
@@ -74,17 +65,13 @@ class CookieManager:
         return cookie
 
     def get_cookie(self, hostname):
-        """
-        Retrieves the cookie for a given hostname from the cookie file or logs in to get a new cookie.
-        """
+        """ Retrieves the cookie for a given hostname from the cookie file or logs in to get a new cookie. """
         cookies_data = self._load_cookies()
         return cookies_data.get(hostname, self.login_and_get_cookie(hostname))
 
 
 class MetricsFetcher:
-    """
-    Fetches metrics data from given hostnames.
-    """
+    """ Fetches metrics data from given hostnames."""
 
     def __init__(self, hostname, cookie_manager):
         self.hostname = hostname
@@ -93,17 +80,13 @@ class MetricsFetcher:
 
     @staticmethod
     def _get_epoch_times_in_milliseconds():
-        """
-        Get the current and start times in milliseconds for the query.
-        """
+        """ Get the current and start times in milliseconds for the query."""
         to_time = int(time.time() * 1000)
         from_time = to_time - (10 * 60 * 1000)
         return from_time, to_time
 
     def _make_request(self, url):
-        """
-        Makes a request to the given URL and returns the JSON response.
-        """
+        """ Makes a request to the given URL and returns the JSON response. """
         try:
             cookies = self.cookie_manager.get_cookie(self.hostname['host'])
             response = requests.get(url, cookies=cookies, timeout=60)
@@ -123,11 +106,9 @@ class MetricsFetcher:
                 return None
 
     def fetch_topic_data(self, topic_name):
-        """
-        Fetches topic data for the given topic name.
-        """
+        """ Fetches topic data for the given topic name."""
         topic_url = (
-            f"https://{self.hostname['host']}:8587/api/v2/admin/metrics/aggregated/topics/"
+            f"https://{self.hostname['host']}:{PORT}/api/v2/admin/metrics/aggregated/topics/"
             f"{topic_name}?from={self.from_time}&to={self.end_time}"
         )
         return self._make_request(topic_url)
@@ -153,26 +134,20 @@ class MetricsFetcher:
         ]
 
     def fetch_consumer_group(self):
-        """
-        Fetches consumer group data for the given consumer group.
-        """
+        """ Fetches consumer group data for the given consumer group."""
         consumer_url = (
-            f"https://{self.hostname['host']}:8587/api/v1/admin/consumers/groups?"
+            f"https://{self.hostname['host']}:{PORT}/api/v1/admin/consumers/groups?"
             f"from={self.from_time}&to={self.end_time}"
         )
         return self._make_request(consumer_url)
 
     def fetch_all_topics(self):
-        """
-        Fetches all topics for the hostname.
-        """
-        topics_url = f"https://{self.hostname['host']}:8587/api/v1/admin/topics"
+        """ Fetches all topics for the hostname."""
+        topics_url = f"https://{self.hostname['host']}:{PORT}/api/v1/admin/topics"
         return self._make_request(topics_url)
 
     def process_metrics(self):
-        """
-        Fetches and processes metrics data for each hostname.
-        """
+        """ Fetches and processes metrics data for each hostname. """
         topics_data = self.fetch_all_topics()
         combined_data = []
 
@@ -189,9 +164,7 @@ class MetricsFetcher:
 
     @staticmethod
     def _output_json(hostname, data):
-        """
-        Outputs the collected data as JSON.
-        """
+        """  Outputs the collected data as JSON. """
         if data:
             print(json.dumps({
                 "name": hostname['name'],
@@ -201,9 +174,7 @@ class MetricsFetcher:
 
 
 def get_cli_arguments():
-    """
-    Extract arguments passed to function during CLI call.
-    """
+    """  Extract arguments passed to function during CLI call. """
     cli_parser = argparse.ArgumentParser()
     cli_parser.add_argument("--plant", dest="plant", required=True)
     return vars(cli_parser.parse_args())
