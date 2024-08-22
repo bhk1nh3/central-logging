@@ -8,14 +8,15 @@ import os
 from threading import Thread
 from datetime import datetime
 import pytz
+import xmltodict
 import requests
 import json
-from sys import  platform
+from sys import path, platform
 import yaml
+from requests.auth import HTTPBasicAuth
 import warnings
 warnings.filterwarnings('ignore')
 header = { "Content-Type":"application/json","Accept":"application/json"}
-
 
 class Tableau_View_Monitor:
     """
@@ -40,7 +41,8 @@ class Tableau_View_Monitor:
         self._token_secret = cluster_info['token_secret']
         self._tableau_server = cluster_info['tableau_server']
         self._content_url = cluster_info['content_url']
-        self._project_name = cluster_info['project_name']
+        self._project_smt = cluster_info['smt_project']
+        self._project_bi = cluster_info['bi_project']
 
     def __get_login_cred(self) -> dict:
        """
@@ -73,7 +75,7 @@ class Tableau_View_Monitor:
        """
        Construct the URL for query all the workbooks of the cluster from Tableau server
        """
-       return  "{0}/api/{1}/sites/{2}/workbooks?filter=projectName:eq:{3}".format(self._tableau_server,self._api_version,self._site_id,self._project_name)
+       return  "{0}/api/{1}/sites/{2}/workbooks?filter=projectName:in:[{3},{4}]".format(self._tableau_server,self._api_version,self._site_id,self._project_smt,self._project_bi)
 
     def __build_query_workbook_info(self) -> str:
        """
@@ -121,7 +123,7 @@ class Tableau_View_Monitor:
                reuturn_value = data['workbooks']['workbook']
                return reuturn_value
 
-    def __get_all_views_count(self) -> int:
+    def __get_all_views_count(self) -> list:
         """
         Fetch workbook view count information for all the views present in workbook
         """
@@ -176,7 +178,7 @@ class Tableau_View_Monitor:
             json.dump(data, f)
 
     @staticmethod
-    def __get_last_upadted(last_updated) -> str:
+    def __get_created_date(last_updated) -> str:
         """
         Returns the last updated time in the IST time format
         """
@@ -213,8 +215,9 @@ class Tableau_View_Monitor:
                 final = {}
                 self._workbook_id = workbook['id']
                 self._workbook_name = workbook['name']
+                self._project_name = workbook['project']['name']
                 webpageUrl = workbook['webpageUrl']
-                lastupdated = self.__get_last_upadted(workbook['updatedAt'])
+                created_date = self.__get_created_date(workbook['createdAt'])
                 self._view_count = self.__get_all_views_count()
 
                 if '_' in self._workbook_name:
@@ -228,10 +231,19 @@ class Tableau_View_Monitor:
                 # Check if the workbook is in the previous data
                 if workbook_base in previous_data:
                     # Check if the versions match
-                    if workbook_version == previous_data[workbook_base]['workbook_version']:
-                        self._view_count = max(self._view_count, previous_data[workbook_base]['view_count'])
+                    self._previous_version = previous_data[workbook_base]['workbook_version']
+                    self._previous_view_count = previous_data[workbook_base]['view_count']
+
+                    if workbook_version == self._previous_version:
+                        self._view_count = max(self._view_count, self._previous_view_count)
                     else:
-                        self._view_count += previous_data[workbook_base]['view_count']
+                        self._view_count += self._previous_view_count
+
+                    self._daily_count = (self._view_count - self._previous_view_count)
+                else:
+                    self._daily_count = 0
+                    self._previous_view_count = 0
+
 
                 final = {
                     "workbook_name": self._workbook_name,
@@ -241,7 +253,9 @@ class Tableau_View_Monitor:
                     "cluster": self._cluster,
                     "project_name": self._project_name,
                     "webpageUrl": webpageUrl,
-                    "last_updated": lastupdated,
+                    "created_date": created_date,
+                    "daily_count": self._daily_count,
+                    "previous_viewcount": self._previous_view_count,
                     "view_count": self._view_count
                 }
                 final_list.append(final)
