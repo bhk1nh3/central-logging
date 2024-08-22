@@ -14,7 +14,6 @@ from modules.group_validator_monitor import GroupValidatorMonitor
 if __name__ == "__main__":
     """
     Main entry point for executing the group validation monitoring.
-
     This script initializes and starts multiple threads to perform group validation monitoring
     for each cluster specified in `clusters_info`. Each thread is responsible for processing
     one cluster's details using the `GroupValidatorMonitor` function. After starting all the
