@@ -22,31 +22,44 @@ _MSG_TESTS_ERRORS = 'The following tests encountered errors:'
 
 
 def main():
-    loader = TestLoader()
+    """
+    Discover and run test cases from a specified directory and pattern.
 
+    This function uses unittest's TestLoader to find and load test cases based on the
+    provided path and pattern. It then executes the tests and logs the results, including
+    the number of tests run, successes, errors, failures, and skipped tests.
+
+    Logs the outcome of the test run, including detailed error and failure messages if any.
+    """
+    loader = TestLoader()
     suite = loader.discover(start_dir=str(_TESTCASES_PATH), pattern=_TESTCASES_PATTERN)
-    logging.info(' '.join(['Total ', str(suite.countTestCases()), 'test cases from path - ',
-                           str(_TESTCASES_PATH), ' added']))
+
+    logging.info(f"Total {suite.countTestCases()} test cases from path - {_TESTCASES_PATH} added")
+
     result = TestResult()
     logging.info("Running the test cases")
-    suite.run(result=result)
+    suite.run(result)
+
     if result.wasSuccessful():
         logging.info(_MSG_TESTS_PASSED)
     else:
-        logging.error(_MSG_TESTS_ERRORS)
-        for error in result.errors:
-            logging.error(f"Error: {error}")
+        if result.errors:
+            logging.error(_MSG_TESTS_ERRORS)
+            for error in result.errors:
+                logging.error(f"Error: {error}")
+        if result.failures:
+            logging.warning(_MSG_TESTS_FAILED)
+            for failure in result.failures:
+                logging.warning(f"Failure: {failure}")
 
-        logging.warning(_MSG_TESTS_FAILED)
-        for failure in result.failures:
-            logging.warning(f"Failure: {failure}")
     success = result.testsRun - len(result.errors) - len(result.failures) - len(result.skipped)
-    logging.info(' '.join([f"Tests: {result.testsRun}",
-                           f"Success: {success}",
-                           f"Errors: {len(result.errors)}",
-                           f"Failures: {len(result.failures)}",
-                           f"Skipped: {len(result.skipped)}"]))
+    logging.info(f"Tests: {result.testsRun} "
+                 f"Success: {success} "
+                 f"Errors: {len(result.errors)} "
+                 f"Failures: {len(result.failures)} "
+                 f"Skipped: {len(result.skipped)}")
 
 
 if __name__ == '__main__':
     main()
+
