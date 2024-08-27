@@ -10,7 +10,7 @@ import os
 
 # YARN API Info
 basic_url = "/api/v33/clusters"
-port = 7183
+cloudera_port = 7183
 headers = {"Content-Type": "application/json", "Accept": "application/json"}
 
 # ES Info

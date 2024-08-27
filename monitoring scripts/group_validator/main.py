@@ -9,7 +9,10 @@ http://bios.intranet.bosch.com/bioslv4.txt
 from threading import Thread
 
 from config.config import clusters_info
+from config.logging_setup import setup_logging
 from modules.group_validator_monitor import GroupValidatorMonitor
+
+logger = setup_logging()
 
 if __name__ == "__main__":
     """
@@ -20,7 +23,10 @@ if __name__ == "__main__":
     threads, the script waits for all of them to complete before exiting.
     """
     threads = []
+    logger.info("Starting the Group Validator Monitoring - Main module")
+
     for cluster_detail in clusters_info:
+        logger.info(f"Creating thread for cluster {cluster_detail['cluster']} at {cluster_detail['host']}")
         process = Thread(target=GroupValidatorMonitor, args=(cluster_detail,))
         process.start()
         threads.append(process)

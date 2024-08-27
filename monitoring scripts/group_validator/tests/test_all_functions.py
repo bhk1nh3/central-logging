@@ -1,14 +1,23 @@
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
+import logging
 import os
 import unittest
-from sys import path
+import warnings
 from unittest.mock import patch, MagicMock
 
-path.append(os.path.dirname(os.getcwd()))
-
-from modules.elk_query import ElkQuery
-from modules.group_validator_monitor import GroupValidatorMonitor
 import main
 from config.config import *
+from modules.elk_query import ElkQuery
+from modules.group_validator_monitor import GroupValidatorMonitor
+
+warnings.filterwarnings('ignore')
 
 test_cluster_info = {"cluster": "SzhP1", "host": "szhvm093.apac.bosch.com", "cluster_name": "aeszhp1prod",
                      "time_zone": "Asia/Shanghai"}
@@ -17,12 +26,20 @@ test_cluster_info = {"cluster": "SzhP1", "host": "szhvm093.apac.bosch.com", "clu
 class TestGroupValidatorMonitor(unittest.TestCase):
     """ Unit tests for the GroupValidatorMonitor and ElkQuery classes, as well as the main script functionality. """
 
+    def setUp(self):
+        """  Disable logging before each test.        """
+        logging.disable(logging.CRITICAL + 1)
+
+    def tearDown(self):
+        """   Re-enable logging after each test.    """
+        logging.disable(logging.NOTSET)
+
     @patch("modules.group_validator_monitor.requests.Session")
     @patch("modules.elk_query.ElkQuery")
     @patch("modules.group_validator_monitor.pendulum.now")
     def test_fetch_applications(self, mock_pendulum, mock_elk_query, mock_session):
         """
-         Test the _fetch_applications method of GroupValidatorMonitor. This test mocks the necessary dependencies
+         Test the _fetch_applications method of GroupValidatorMonitor. This tests mocks the necessary dependencies
          to simulate fetching application data. It verifies that the _process_application_data method is called
          exactly once after applications are fetched.
 
@@ -37,9 +54,9 @@ class TestGroupValidatorMonitor(unittest.TestCase):
         mock_session_instance = mock_session.return_value.__enter__.return_value
         mock_session_instance.get.return_value.json.return_value = {
             "applications": [
-                {"name": "test-app", "applicationId": "test-app-id", "startTime": "2024-08-15T07:00:00Z",
+                {"name": "tests-app", "applicationId": "tests-app-id", "startTime": "2024-08-15T07:00:00Z",
                  "state": "TEST",
-                 "progress": 100, "endTime": "2024-08-15T08:00:00Z", "message": "test record"}
+                 "progress": 100, "endTime": "2024-08-15T08:00:00Z", "message": "tests record"}
             ]
         }
         monitor = GroupValidatorMonitor(clus_info=test_cluster_info)
@@ -50,7 +67,7 @@ class TestGroupValidatorMonitor(unittest.TestCase):
 
     def test_load_credentials(self):
         """
-        Test the _load_credentials method of GroupValidatorMonitor. This test verifies that credentials are loaded
+        Test the _load_credentials method of GroupValidatorMonitor. This tests verifies that credentials are loaded
          correctly when initializing a GroupValidatorMonitor instance, ensuring that the _cred attribute is not None.
         @return: None
         """
@@ -72,16 +89,10 @@ class TestGroupValidatorMonitor(unittest.TestCase):
         GroupValidatorMonitor(clus_info=test_cluster_info)
         mock_put.assert_called_once()
 
-
-class TestElkQuery(unittest.TestCase):
-    """
-    Tests for Elk_Query class.
-    """
-
     @patch("modules.elk_query.Elasticsearch")
     def test_get_query_result(self, mock_elasticsearch):
         """
-        Test the result property of ElkQuery. This test mocks the Elasticsearch search method to control the return
+        Test the result property of ElkQuery. This tests mocks the Elasticsearch search method to control the return
         value, verifying that the result property of ElkQuery correctly processes and returns the expected result.
 
         @param mock_elasticsearch: Mock an Elasticsearch client.
@@ -101,17 +112,13 @@ class TestElkQuery(unittest.TestCase):
         self.assertEqual(result, 1)
         mock_elasticsearch.assert_called_once()
 
-
-class TestMainThreading(unittest.TestCase):
-    """   Unit tests for threading in the main script.  """
-
     @patch('main.GroupValidatorMonitor')
     @patch('main.Thread')
     @patch('main.clusters_info', [{'host': 'an0vm003.de.bosch.com', 'cluster': 'AnP', 'cluster_name': 'AnPCluster',
                                    'time_zone': 'Europe/Berlin'}])
     def test_threading(self, mock_clusters_info, mock_Thread):
         """
-        Test threading in the main script. This test simulates running the main.py script by mocking the GroupValidatorMonitor, Thread, and
+        Test threading in the main script. This tests simulates running the main.py script by mocking the GroupValidatorMonitor, Thread, and
         clusters_info objects. It ensures that a thread is created, started, and joined for each cluster in
         clusters_info.
 
@@ -123,18 +130,12 @@ class TestMainThreading(unittest.TestCase):
         mock_thread_instance = MagicMock()
         mock_Thread.return_value = mock_thread_instance
         main.__name__ = "__main__"
-        exec(open("../main.py").read())
+        exec(open("./main.py").read())
         self.assertEqual(mock_Thread.call_count, len(mock_clusters_info))
         for cluster_detail in mock_clusters_info:
             mock_Thread.assert_any_call(target=GroupValidatorMonitor, args=(cluster_detail,))
             mock_thread_instance.start.assert_called_once()
             mock_thread_instance.join.assert_called_once()
-
-
-class TestConfigFiles(unittest.TestCase):
-    """
-    Tests for checking the presence of configuration files.
-    """
 
     def test_config_files_exist(self):
         """
@@ -142,7 +143,7 @@ class TestConfigFiles(unittest.TestCase):
         @return: None
         """
         config_path = os.path.join(os.path.dirname(__file__), "../config")
-        required_files = ["config.py", "credentials.yml", "pip.conf"]
+        required_files = ["config.py", "credentials.yml", "pip.conf", "group_crontab"]
 
         for filename in required_files:
             filepath = os.path.join(config_path, filename)

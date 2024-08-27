@@ -6,6 +6,8 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
+import logging
+
 from config.config import *
 from elasticsearch import Elasticsearch
 
@@ -24,6 +26,8 @@ class ElkQuery:
         Initializes the ElkQuery instance and executes the query if an application ID is provided.
         @param application_id: The ID of the application to search for in Elasticsearch.
         """
+        self.logger = logging.getLogger(__name__)
+        self.logger.info(f"Starting ElkQuery class initialized - {application_id} applicationID")
         self.application_id = application_id
         self.client = Elasticsearch(
             elk_host,
@@ -35,8 +39,8 @@ class ElkQuery:
 
     def _get_query_result(self) -> int:
         """
-        Executes an Elasticsearch query and returns the total number of matching documents
-        @return: total count of hits for the Elasticsearch query
+        Executes an Elasticsearch query and returns the total number of matching documents.
+        @return: Total count of hits for the Elasticsearch query.
         """
         query = {
             "bool": {
@@ -45,7 +49,13 @@ class ElkQuery:
                     {"match": {"validatorjob_status.keyword": "completed"}}
                 ]
             }
-
         }
-        response = self.client.search(index="vasapi_stream", query=query)
-        return response['hits']['total']['value']
+
+        try:
+            self.logger.info(f"ELK Query : {query}")
+            response = self.client.search(index="vasapi_stream", query=query)
+            self.logger.info(f"ELK Query Response: {response}")
+            return response['hits']['total']['value']
+        except Exception as e:
+            self.logger.error(f"Error executing query: {e}")
+            return 0
