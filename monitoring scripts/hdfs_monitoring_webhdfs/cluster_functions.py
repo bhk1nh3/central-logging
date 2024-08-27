@@ -51,6 +51,7 @@ class Cluster:
         returns cluster timezone, specified as IANA timezone for readability.
         More info [here](https://nodatime.org/TimeZones)
         """
+        # TODO: Rename the variable to provide a more descriptive name
         tz = self.cluster_vars['timezone']
         print("cluster timezone is: %s", tz)
         return tz
@@ -59,6 +60,7 @@ class Cluster:
         """
         returns timestamp in local cluster timezone
         """
+        # TODO: Rename the variable to provide a more descriptive name
         tz = self.get_timezone()
         ts = pendulum.now(pendulum.timezone(tz))
         print("current cluster ts is: %s", ts)

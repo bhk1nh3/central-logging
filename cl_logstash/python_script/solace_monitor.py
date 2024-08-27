@@ -43,6 +43,7 @@ class SolaceInterface:
     def __active_solace_host(self, host_list: list) -> str:
         active_solace_host = host_list[0]
         if len(host_list) == 2:
+            # TODO: parameterize the  Solace port
             health_check_url = f"http://{active_solace_host}:5550/health-check/direct-active"
             active_response = requests.get(health_check_url, auth=HTTPBasicAuth(self._user, self._password))
             active_response_code = active_response.status_code

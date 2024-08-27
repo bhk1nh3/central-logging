@@ -464,6 +464,7 @@ def multiprocess() -> tuple:
     pipeline, cluster = get_cli_arguments()
     pool_obj = multiprocessing.Pool()
     print(pipeline, cluster)
+    # TODO: Remove the commented code lines if it not required
 
     #    if cluster == "None":
     config = get_yaml_config(pipeline)
