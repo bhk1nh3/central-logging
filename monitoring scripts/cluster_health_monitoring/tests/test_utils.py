@@ -16,8 +16,21 @@ from utils.utils import get_filepath, get_technical_cred, parse_response
 
 
 class TestDataProcessing(unittest.TestCase):
+    """
+   Test suite for verifying the functionality of data processing functions
+   related to cluster health monitoring.
+   """
 
     def test_get_failure_reasons(self):
+        """
+        Test the 'get_failure_reasons' function.
+
+        This test verifies that the function correctly identifies and returns
+        failure reasons for bad health checks on data nodes.
+
+        - Case 1: Service has BAD health summary with a failing health check.
+        - Case 2: Service has GOOD health summary, which should return 'NOT_Available'.
+        """
         temp_records = [{'service_name': 'HDFS', 'healthsummary': 'BAD'}]
         data_nodes = [{'node_name': 'node1', 'entityStatus': 'BAD_HEALTH',
                        'healthChecks': [{'summary': 'BAD', 'name': 'Check1'}]}]
@@ -30,6 +43,12 @@ class TestDataProcessing(unittest.TestCase):
         self.assertEqual(result[0]['failure_reason'], "NOT_Available")
 
     def test_form_json_cluster_health(self):
+        """
+        Test the 'form_json_cluster_health' function.
+
+        This test verifies that the function correctly transforms cluster health data
+        into the expected JSON format.
+        """
         json_data = {
             'name': 'cluster1',
             'displayName': 'Cluster 1',
@@ -50,6 +69,13 @@ class TestDataProcessing(unittest.TestCase):
         self.assertEqual(result, expected)
 
     def test_form_json_cluster_services(self):
+        """
+        Test the 'form_json_cluster_services' function.
+
+        This test verifies that the function correctly formats service health data
+        into the expected JSON structure for a given cluster.
+
+        """
         json_data = {
             'clusterRef': {'clusterName': 'cluster1'},
             'healthChecks': [],
@@ -76,6 +102,12 @@ class TestDataProcessing(unittest.TestCase):
         self.assertEqual(result, expected)
 
     def test_assign_cluster_health(self):
+        """
+       Test the 'assign_cluster_health' function.
+
+       This test verifies that the function correctly assigns an overall status
+       to the cluster based on individual service health summaries.
+       """
         temp = [{'healthsummary': 'GOOD'}, {'healthsummary': 'GOOD'}]
         result = assign_cluster_health(temp)
         self.assertEqual(result, {'overall_status': 'GOOD'})
@@ -86,17 +118,32 @@ class TestDataProcessing(unittest.TestCase):
 
 
 class TestUtils(unittest.TestCase):
+    """ Test suite for utility functions in the 'utils' module """
+
     @unittest.skipUnless(platform.system() == 'Windows', "This test runs only on Windows.")
     @patch('utils.utils.os.path.dirname')
     @patch('utils.utils.__file__',
            new=r'\bidos.aeanalytics.centrallogging\monitoring scripts\cluster_health_monitoring\utils\utils.py')
     def test_get_filepath_windows(self, mock_dirname):
+        """
+        Test the 'get_filepath' function on Windows.
+
+        This test verifies that the function correctly constructs the file path
+        based on the current directory on a Windows system.
+        @param: Mocked current directory
+        """
         mock_dirname.return_value = r'bidos.aeanalytics.centrallogging\monitoring scripts\cluster_health_monitoring/'
         path = get_filepath()
         last_three_folders = "\\".join(path.split('\\')[-3:])
         self.assertEqual(last_three_folders, mock_dirname.return_value)
 
     def test_get_technical_cred(self):
+        """
+        Test the 'get_technical_cred' function.
+
+        This test verifies that the function successfully retrieves non-empty
+        user credentials (username and password).
+        """
         user, password = get_technical_cred()
 
         self.assertIsNotNone(user, "User should not be None")
@@ -105,6 +152,13 @@ class TestUtils(unittest.TestCase):
         self.assertGreater(len(password), 0, "Password should not be empty")
 
     def test_parse_response(self):
+        """
+        Test the 'parse_response' function.
+
+        This test verifies that the function correctly parses a JSON response
+        and extracts the relevant items.
+        @return:
+        """
         mock_response = MagicMock()
         mock_response.json.return_value = {'items': [{'key1': 'value1'}, {'key2': 'value2'}]}
         result = parse_response(mock_response)

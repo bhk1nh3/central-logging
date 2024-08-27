@@ -6,8 +6,9 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import requests
+import logging
 
+import requests
 from config.plant_config import *
 from utils.utils import get_technical_cred
 
@@ -30,13 +31,14 @@ class ClouderaAPISession:
 
         @param host: The hostname or IP address of the Cloudera API server.
         """
-
+        self.logger = logging.getLogger(__name__)
         self.base_url = "https://" + host + ":" + str(port) + basic_url
         self.session = requests.Session()
         self.session.auth = get_technical_cred()
         self.session.verify = False
         self.session.allow_redirects = True
         self.session.header = {"Content-Type": "application/json", "Accept": "application/json"}
+        self.logger.info(f"Initialized ClouderaAPISession with base_url: {self.base_url}")
 
     def get(self, path='', **kwargs) -> requests.Response:
         """
@@ -45,14 +47,18 @@ class ClouderaAPISession:
         @param kwargs: Additional arguments to pass to the requests.get() method.
         @return: The HTTP response object from the GET request.
         """
-        response = None
+        self.logger.debug(f"GET request to {self.base_url + path} with args {kwargs}")
         try:
             response = self.session.get(self.base_url + path, **kwargs)
+
             response.raise_for_status()
+            self.logger.debug(f"Received response with status code: {response.status_code}")
         except requests.exceptions.HTTPError as err:
-            raise SystemExit(err)
+            self.logger.error(f"HTTPError occurred: {err}")
+            raise
         except requests.exceptions.RequestException as err2:
-            raise SystemExit(err2)
+            self.logger.error(f"RequestException occurred: {err2}")
+            raise
         return response
 
     def __exit__(self):
@@ -61,3 +67,4 @@ class ClouderaAPISession:
         @return: None
         """
         self.session.close()
+        self.logger.debug("Session closed.")

@@ -6,6 +6,7 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
+import logging
 import unittest
 from unittest.mock import patch, MagicMock
 
@@ -16,10 +17,25 @@ test_host = 'an0vm003.de.bosch.com'
 
 
 class TestClouderaAPISession(unittest.TestCase):
+    """  Test cases for the ClouderaAPISession class.  """
+
+    def setUp(self):
+        """ Disable logging before each test. """
+        logging.disable(logging.CRITICAL + 1)
+
+    def tearDown(self):
+        """  Re-enable logging after each test.  """
+        logging.disable(logging.NOTSET)
 
     @patch('modules.create_session.get_technical_cred')
     @patch('modules.create_session.requests.Session')
     def test_init(self, mock_session, mock_get_technical_cred):
+        """
+        Test the initialization of the ClouderaAPISession.
+
+        @param mock_session: Mocked Session object from the requests library.
+        @param mock_get_technical_cred: Mocked method to get technical credentials.
+        """
         mock_get_technical_cred.return_value = ('user', 'pass')
         mock_session_instance = mock_session.return_value
 
@@ -34,6 +50,11 @@ class TestClouderaAPISession(unittest.TestCase):
 
     @patch('modules.create_session.requests.Session.get')
     def test_get_success(self, mock_get):
+        """
+        Test a successful GET request using ClouderaAPISession.
+
+        @param mock_get: Mocked GET method of the requests.Session object.
+        """
         session = ClouderaAPISession(test_host)
         mock_response = MagicMock()
         mock_get.return_value = mock_response
@@ -46,9 +67,13 @@ class TestClouderaAPISession(unittest.TestCase):
         self.assertEqual(response, mock_response)
 
     @patch('modules.create_session.requests.Session.get')
-    def test_get_exception(self, mock_get):
-        session = ClouderaAPISession(test_host)
-        mock_get.side_effect = requests.exceptions.HTTPError("HTTP Error")
+    def test_get_http_error(self, mock_get):
+        """
+        Test the handling of an HTTPError in the GET request using ClouderaAPISession.
 
-        with self.assertRaises(SystemExit):
+        @param mock_get: Mocked GET method of the requests.Session object.
+        """
+        session = ClouderaAPISession('test_host')
+        mock_get.side_effect = requests.exceptions.HTTPError("HTTP Error")
+        with self.assertRaises(requests.exceptions.HTTPError):
             session.get('nothing_here')

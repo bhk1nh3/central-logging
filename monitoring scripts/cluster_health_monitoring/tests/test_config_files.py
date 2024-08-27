@@ -11,10 +11,20 @@ import unittest
 
 
 class TestConfigFilesPresence(unittest.TestCase):
+    """Test case for verifying the presence of essential configuration files in the 'config' directory."""
 
     def test_config_files_exist(self):
+        """
+        Check that all required configuration files exist in the 'config' directory.
+        The required files are:
+        - plant_config.py
+        - credentials.yml
+        - pip.conf
+        - cluster_crontab
+
+        If any of these files are missing, the test will fail.
+        """
         config_path = os.path.join(os.getcwd(), 'config')
-        print(config_path)
         required_files = ["plant_config.py", "credentials.yml", "pip.conf", "cluster_crontab"]
 
         for filename in required_files:
