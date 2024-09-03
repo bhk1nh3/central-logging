@@ -37,7 +37,7 @@ COPY run.sh /hdfs_monitoring/run.sh
 RUN pip install --upgrade pip==20.0.2
 
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -i https://anu9rng:AP6eY5xuhS1MqAdy5jedftw3ndQq7MHjXL8Rpb@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple -r /hdfs_monitoring/requirements.txt
+RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple -r /hdfs_monitoring/requirements.txt
 
 # Running kinit for Kerberos Authentication
 RUN kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring/dte1nh3.keytab
