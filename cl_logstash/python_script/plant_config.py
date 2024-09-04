@@ -6,7 +6,6 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-
 class PlantConfig:
     """ Common class for plant configuration parameters.
     Plant specific parameters are passed during initialization.

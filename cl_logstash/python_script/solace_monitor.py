@@ -6,24 +6,27 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
+
 # standard python libraries
 import argparse
-# Getting Solace Key
-import base64
 import json
-import warnings
 from typing import List
+import os
 from xml.etree import ElementTree
+import xmltodict
 
 # official python libraries
 import requests
-import xmltodict
 from requests.auth import HTTPBasicAuth
 
 # own dependencies
 from plant_config import PLANT_CONFIGURATION_COLLECTION
-from solace_util import SolacePass
 
+# Getting Solace Key
+import base64
+from solace_util import SolacePass
+import time
+import warnings
 warnings.filterwarnings('ignore')
 
 
@@ -43,7 +46,6 @@ class SolaceInterface:
     def __active_solace_host(self, host_list: list) -> str:
         active_solace_host = host_list[0]
         if len(host_list) == 2:
-            # TODO: parameterize the  Solace port
             health_check_url = f"http://{active_solace_host}:5550/health-check/direct-active"
             active_response = requests.get(health_check_url, auth=HTTPBasicAuth(self._user, self._password))
             active_response_code = active_response.status_code
@@ -81,9 +83,11 @@ class SolaceInterface:
             f"{endpoint_type}/{consumer}/msgs"
         )
 
+
     def _get_base_url(self) -> str:
         """ Return Solace base url """
         return f"https://{self._solace_host}:{self._solace_port}/SEMP"
+
 
     def _extract_status_metrics(self, solace_response: requests.Request) -> None:
         """ Extract metric information from Solace server response
@@ -108,6 +112,7 @@ class SolaceInterface:
         except requests.exceptions.RequestException as err2:
             raise SystemExit(err2)
         return response
+
 
     def _get_endpoints_batch(self) -> json:
         try:
@@ -278,7 +283,6 @@ def id_generator(json_data, key):
         elif isinstance(v, dict):
             for id_val in id_generator(v, key):
                 return id_val
-
 
 def get_cli_arguments() -> dict:
     """ Extract arguments passed to function during cli call"""

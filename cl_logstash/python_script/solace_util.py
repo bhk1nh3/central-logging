@@ -6,10 +6,9 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import base64
 
 import pstore
-
+import base64
 
 class SolacePass:
 

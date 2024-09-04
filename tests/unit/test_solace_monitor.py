@@ -1,18 +1,13 @@
-"""
-Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
-This program and the accompanying materials are made available under
-the terms of the Bosch Internal Open Source License v4
-which accompanies this distribution, and is available at
-http://bios.intranet.bosch.com/bioslv4.txt
+# -*- coding: utf-8 -*-
+""" Unit tests for functions in solace_monitor.py
 """
 
-import base64
 # 3rd party libraries
 import os
 import sys
 from sys import platform
-
 import pytest
+import base64
 
 current_path = os.getcwd().split("tests")[0]
 
@@ -22,6 +17,7 @@ else:
     current_path += r"cl_logstash/python_script"
 
 sys.path.insert(0, current_path)
+
 
 # Importing solace python modules
 import plant_config

@@ -8,7 +8,7 @@ USER root
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends curl git git-lfs python3 python3-pip python3-venv \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY pip.conf .pip/
+COPY config/pip.conf .pip/
 RUN ln -fs /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
@@ -17,8 +17,8 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 
 # copying the files from local to container
 COPY spark_merger_logs.py /merger_monitoring/spark_merger_logs.py
-COPY merger_input.yml /merger_monitoring/merger_input.yml
-COPY credentials.yml /merger_monitoring/credentials.yml
+COPY config/merger_input.yml /merger_monitoring/merger_input.yml
+COPY config/credentials.yml /merger_monitoring/credentials.yml
 COPY requirements.txt /merger_monitoring/requirements.txt
 
 # upgarding the pip to version 20.0.2
