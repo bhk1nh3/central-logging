@@ -24,8 +24,8 @@ header = { "Content-Type":"application/json","Accept":"application/json"}
 param = (('v', ''),)
 
 # Logstash Host details
-logstash_host= "si0vmc3048.de.bosch.com"
-logstash_port= 5049
+logstash_host= "<<LOGSTASH HOST>>"
+logstash_port= "<<LOGSTASH PORT>>"
 
 # Elasticsearch URL
 URL = 'https://{0}:{1}/_cat/indices'.format(ELASTICSEARCH_HOST,ELASTICSEARCH_PORT)
