@@ -1,6 +1,9 @@
-{  "credentials": {
+{
+  "credentials": {
     "personalAccessTokenName": "%(tokenname)s",
     "personalAccessTokenSecret": "%(tokensecret)s",
-    "site": {  "contentUrl": "%(contentUrl)s"      }
-      }
+    "site": {
+      "contentUrl": "%(contentUrl)s"
+    }
+  }
 }

@@ -1,27 +1,29 @@
-""" This script is called by logstash frequently to extract meta information about
-the health and status of the solace server and queues
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 # standard python libraries
 import argparse
+# Getting Solace Key
+import base64
 import json
+import warnings
 from typing import List
-import os
 from xml.etree import ElementTree
-import xmltodict
 
 # official python libraries
 import requests
+import xmltodict
 from requests.auth import HTTPBasicAuth
 
 # own dependencies
 from plant_config import PLANT_CONFIGURATION_COLLECTION
-
-# Getting Solace Key
-import base64
 from solace_util import SolacePass
-import time
-import warnings
+
 warnings.filterwarnings('ignore')
 
 
@@ -30,7 +32,7 @@ class SolaceInterface:
 
     def __init__(self, plant: str, vpn: str, items_per_page: int = 100) -> None:
         self.__initialize_credentials(plant)
-        self.__initialize_plant_configuration(plant,vpn)
+        self.__initialize_plant_configuration(plant, vpn)
         self._items_per_page = items_per_page
 
     def __initialize_credentials(self, plant: str) -> None:
@@ -41,6 +43,7 @@ class SolaceInterface:
     def __active_solace_host(self, host_list: list) -> str:
         active_solace_host = host_list[0]
         if len(host_list) == 2:
+            # TODO: parameterize the  Solace port
             health_check_url = f"http://{active_solace_host}:5550/health-check/direct-active"
             active_response = requests.get(health_check_url, auth=HTTPBasicAuth(self._user, self._password))
             active_response_code = active_response.status_code
@@ -78,11 +81,9 @@ class SolaceInterface:
             f"{endpoint_type}/{consumer}/msgs"
         )
 
-
     def _get_base_url(self) -> str:
         """ Return Solace base url """
         return f"https://{self._solace_host}:{self._solace_port}/SEMP"
-
 
     def _extract_status_metrics(self, solace_response: requests.Request) -> None:
         """ Extract metric information from Solace server response
@@ -99,14 +100,14 @@ class SolaceInterface:
     def _query_server_metrics(self) -> requests.Request:
         """ Run query agains SEMP server to return relevant server metrics """
         try:
-            response = requests.get(self._get_base_url(), auth=HTTPBasicAuth(self._user, self._password), data="<rpc><show> <message-spool></message-spool></show></rpc>")
+            response = requests.get(self._get_base_url(), auth=HTTPBasicAuth(self._user, self._password),
+                                    data="<rpc><show> <message-spool></message-spool></show></rpc>")
             response.raise_for_status()
         except requests.exceptions.HTTPError as err:
             raise SystemExit(err)
         except requests.exceptions.RequestException as err2:
             raise SystemExit(err2)
         return response
-
 
     def _get_endpoints_batch(self) -> json:
         try:
@@ -132,14 +133,14 @@ class SolaceInterface:
         if "data" in batch.keys():
             temp = [queue for queue in batch["data"] if "BridgeQueue" not in queue["queueName"]]
             for x in range(len(temp)):
-                 temp[x]['activity_state'] = None
-                 self._consumer = temp[x]["queueName"]
-                 temp[x]['activity_state'] = self._get_activity_state('queues')
-                 temp[x]['cluster'] = self._cluster
-                 spoolusage,messagecount = self._query_spoolusage('queue')
-                 temp[x]['spoolmemoryused'] = spoolusage
-                 temp[x]['message_queue_count'] = messagecount
-            return [ queue for queue in temp ]
+                temp[x]['activity_state'] = None
+                self._consumer = temp[x]["queueName"]
+                temp[x]['activity_state'] = self._get_activity_state('queues')
+                temp[x]['cluster'] = self._cluster
+                spoolusage, messagecount = self._query_spoolusage('queue')
+                temp[x]['spoolmemoryused'] = spoolusage
+                temp[x]['message_queue_count'] = messagecount
+            return [queue for queue in temp]
 
     def _get_queues(self) -> None:
         self._queues = []
@@ -197,7 +198,8 @@ class SolaceInterface:
 
     def _query_spoolusage(self, endpoint) -> requests.Request:
         """ Run query agains SEMP server to return relevant server metrics """
-        data = "<rpc><show><{0}><name>{1}</name><vpn-name>{2}</vpn-name><detail></detail></{0}></show></rpc>".format(endpoint, self._consumer, self._vpn)
+        data = "<rpc><show><{0}><name>{1}</name><vpn-name>{2}</vpn-name><detail></detail></{0}></show></rpc>".format(
+            endpoint, self._consumer, self._vpn)
 
         try:
             response = requests.get(self._get_base_url(), auth=HTTPBasicAuth(self._user, self._password), data=data)
@@ -215,28 +217,27 @@ class SolaceInterface:
 
             try:
                 if "error" not in str(response.content):
-                    if "current-spool-usage-in-mb"in str_data:
-                       spoolusage = round(float(id_generator(json_data,"current-spool-usage-in-mb")),3)
-                       num_messages_spooled = int(id_generator(json_data,"num-messages-spooled") )
+                    if "current-spool-usage-in-mb" in str_data:
+                        spoolusage = round(float(id_generator(json_data, "current-spool-usage-in-mb")), 3)
+                        num_messages_spooled = int(id_generator(json_data, "num-messages-spooled"))
 
             except Exception as err:
-               raise SystemExit(err)
+                raise SystemExit(err)
 
             return spoolusage, num_messages_spooled
-
 
     @staticmethod
     def _get_topics_from_batch(self: str, batch: dict) -> List[dict]:
         if "data" in batch.keys():
             temp = batch["data"]
             for x in range(len(temp)):
-                 temp[x]['activity_state'] = None
-                 self._consumer = temp[x]["topicEndpointName"]
-                 temp[x]['activity_state'] = self._get_activity_state('topicEndpoints')
-                 temp[x]['cluster'] = self._cluster
-                 spoolusage,messagecount = self._query_spoolusage('topic-endpoint')
-                 temp[x]['spoolmemoryused'] = spoolusage
-                 temp[x]['message_queue_count'] = messagecount
+                temp[x]['activity_state'] = None
+                self._consumer = temp[x]["topicEndpointName"]
+                temp[x]['activity_state'] = self._get_activity_state('topicEndpoints')
+                temp[x]['cluster'] = self._cluster
+                spoolusage, messagecount = self._query_spoolusage('topic-endpoint')
+                temp[x]['spoolmemoryused'] = spoolusage
+                temp[x]['message_queue_count'] = messagecount
             return [topic for topic in temp]
 
     def _get_topics(self) -> None:
@@ -269,13 +270,15 @@ class SolaceInterface:
             }
         )
 
-def id_generator(json_data,key):
+
+def id_generator(json_data, key):
     for k, v in json_data.items():
         if k == key:
             return v
         elif isinstance(v, dict):
-            for id_val in id_generator(v,key):
+            for id_val in id_generator(v, key):
                 return id_val
+
 
 def get_cli_arguments() -> dict:
     """ Extract arguments passed to function during cli call"""
@@ -300,5 +303,4 @@ def collect_solace_metrics() -> None:
 
 
 if __name__ == "__main__":
-
     collect_solace_metrics()
