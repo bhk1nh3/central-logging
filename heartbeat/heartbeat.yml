@@ -32,7 +32,7 @@ heartbeat.monitors:
   urls: ["http://localhost:9200"]
   # Configure task schedule
   schedule: '@every 10s'
-  # Total test connection and data exchange timeout
+  # Total tests connection and data exchange timeout
   #timeout: 16s
   # Name of corresponding APM service, if Elastic APM is in use for the monitored service.
   #service.name: my-apm-service-name

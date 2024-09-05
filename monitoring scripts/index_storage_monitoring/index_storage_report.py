@@ -6,18 +6,13 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import base64
-import json
-import warnings
-
-# import the required modules for index storage report
 import requests
 from requests.auth import HTTPBasicAuth
-
+import base64
+import json
 from config import *
-
+import warnings
 warnings.filterwarnings('ignore')
-
 
 def exclude_index(index: str) -> str:
     """
@@ -35,7 +30,6 @@ def exclude_index(index: str) -> str:
         flag = False
     return flag
 
-
 def senddata_to_logstash(output: list) -> int:
     """
         Sends the output data to logstash server using REST API
@@ -52,7 +46,6 @@ def senddata_to_logstash(output: list) -> int:
         raise SystemExit(err2)
     return response
 
-
 def initialize_credentials() -> tuple:
     """
     Decoding the username and password which is using for connecting ELK
@@ -60,7 +53,6 @@ def initialize_credentials() -> tuple:
     USER = base64.b64decode(user).decode('utf-8')
     PASSWORD = base64.b64decode(password).decode('utf-8')
     return USER, PASSWORD
-
 
 def fetch_indices_info(USER: str, PASSWORD: str) -> list:
     """
@@ -71,7 +63,6 @@ def fetch_indices_info(USER: str, PASSWORD: str) -> list:
     data = json.loads(response.content)
     return data
 
-
 def delete_columns(item: list) -> list:
     """
     Delete the unwanted fields in the Elastic Output and return the list
@@ -80,7 +71,6 @@ def delete_columns(item: list) -> list:
     for d in delete_col:
         item.pop(d)
     return item
-
 
 def convert_size_byte(index_size: int) -> int:
     """
@@ -112,7 +102,6 @@ def convert_size_byte(index_size: int) -> int:
         print(mb_val)
     return mb_val
 
-
 def convert_size_mb(index_size: int) -> int:
     """
     Convert the different units of index size into MegaBytes to use in Kibana visualization
@@ -143,7 +132,6 @@ def convert_size_mb(index_size: int) -> int:
         print(mb_val)
 
     return mb_val
-
 
 if __name__ == "__main__":
     """
