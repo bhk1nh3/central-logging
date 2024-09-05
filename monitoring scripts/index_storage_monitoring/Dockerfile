@@ -8,16 +8,18 @@ USER root
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends curl git git-lfs python3 python3-pip python3-venv \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY pip.conf .pip/
+COPY config/pip.conf .pip/
 RUN ln -fs /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # copying the files from local to container
-COPY index_storage_report.py /index_storage_monitoring/index_storage_report.py
-COPY config.py /index_storage_monitoring/config.py
-COPY BOSCH-CA-DE_pem.cer /index_storage_monitoring/BOSCH-CA-DE_pem.cer
+COPY modules/ /index_storage_monitoring/modules
+COPY config/ /index_storage_monitoring/config
+COPY utils/ /index_storage_monitoring/utils
+COPY certs/ /index_storage_monitoring/certs
+COPY main.py /index_storage_monitoring/main.py
 COPY requirements.txt /index_storage_monitoring/requirements.txt
 
 # upgarding the pip to version 20.0.2
@@ -28,7 +30,7 @@ RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
-COPY index_crontab /etc/cron.d/index_crontab
+COPY config/index_crontab /etc/cron.d/index_crontab
 RUN chmod 0644 /etc/cron.d/index_crontab
 RUN crontab /etc/cron.d/index_crontab
 CMD ["cron", "-f"]
