@@ -1,9 +1,11 @@
-""" Script to fetch the tableau workbook views count
-    information from all cluster through tableau API and
-    send to Logstash for monitoring
+"""
+Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-#import the required modules for tableau monitoring
 import os
 from threading import Thread
 from datetime import datetime

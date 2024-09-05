@@ -6,19 +6,25 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
+import os
+
+# YARN API Info
 basic_url = "/api/v33/clusters"
-port = 7183
+cloudera_port = 7183
+headers = {"Content-Type": "application/json", "Accept": "application/json"}
 
-# prod
-elk_host = "host:port"
-elk_username = "dummy"
-elk_password = "dummy"
+# ES Info
+elk_host = "https://90e9dbd7867e4177b926393a8347f9e5.rb-ece.rbesz01.com:9243"
+elk_username = "elastic_user"
+elk_password = "elastic_pass"
 
-cert = "BOSCH-CA-DE_pem.cer"
+elk_cert = os.path.join(os.path.dirname(os.path.dirname(__file__)), "certs", "BOSCH-CA-DE_pem.cer")
 
+# Logstash Info
 logstash_host = "si0vmc3048.de.bosch.com"
 logstash_port = 5064
 
+# Cluster Info
 clusters_info = [
     {"cluster": "AnP", "host": "an0vm003.de.bosch.com", "cluster_name": "aeanpprod", "time_zone": "Europe/Paris"},
     {"cluster": "BrgP", "host": "brgvm00184.emea.bosch.com", "cluster_name": "aebrgpprod",
@@ -35,4 +41,5 @@ clusters_info = [
     {"cluster": "CljP", "host": "cljvm088.emea.bosch.com", "cluster_name": "aecljpprod",
      "time_zone": "Europe/Bucharest"},
     {"cluster": "PgP1", "host": "pg0vm00061.apac.bosch.com", "cluster_name": "aepgp1prod",
-     "time_zone": "Asia/Kuala_Lumpur"}]
+     "time_zone": "Asia/Kuala_Lumpur"}
+]

@@ -72,10 +72,10 @@ mmpd:
     - NhP1
     - MoP
   path:
-    - /test/masterdata/db/mmpd_text
-    - /test/masterdata/db/mmpd_mae_group
-    - /test/masterdata/db/mmpd_location_groups
-    - /test/masterdata/db/mmpd_location_group_contents
+    - /tests/masterdata/db/mmpd_text
+    - /tests/masterdata/db/mmpd_mae_group
+    - /tests/masterdata/db/mmpd_location_groups
+    - /tests/masterdata/db/mmpd_location_group_contents
 
 mes_pdamda:
 

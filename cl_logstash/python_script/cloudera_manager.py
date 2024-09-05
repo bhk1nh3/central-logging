@@ -6,15 +6,16 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import json
-import os
 # standard python libraries
 from contextlib import contextmanager
+import json
+import os
 
-import elasticapm  # pylint: disable=F0401
 # official python libraries
 import requests
 from requests.auth import HTTPBasicAuth
+import elasticapm  # pylint: disable=F0401
+
 
 os.environ["ELASTIC_APM_SERVICE_NAME"] = "cloudera_manager"
 USER = os.environ["TECH_USER"]

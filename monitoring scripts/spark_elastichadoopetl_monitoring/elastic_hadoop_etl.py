@@ -6,27 +6,24 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import base64
-import json
-import os
-# import the required modules for ETL script monitoring
 import re
-import time
-from sys import platform
-from threading import Thread
-
 import paramiko
+import json
+import time
 import requests
+import os
+from datetime import datetime
 import yaml
+import base64
+from sys import platform
 from pygrok import Grok
-
+from threading import Thread
 
 class Elastic_Pyspark:
     """
     Initialization of Elastic_Pyspark
     :param name: name of the cluster
     """
-
     def __init__(self, cluster: str) -> None:
         self._cluster = cluster
         self.__get_current_dir()
@@ -176,7 +173,6 @@ class Elastic_Pyspark:
         client.close()
         print('successfully process completed')
 
-
 def initialize_connection(host: str, user: str, passwd: str) -> tuple:
     """
     Initialize the connection using paramiko using SSH client
@@ -249,7 +245,6 @@ def get_yarn_logs(client: object, app_id: str) -> list:
         merger_logs[lineno] = ' '.join(temp.split())
     return merger_logs
 
-
 def log_parser(merger_logs: list) -> list:
     """
     Parse te logs of ETL application using Grok module
@@ -277,7 +272,6 @@ def senddata_to_logstash(data: list, host: str, port: int) -> int:
     except requests.exceptions.RequestException as err2:
         raise SystemExit(err2)
     return response
-
 
 if __name__ == "__main__":
     """
