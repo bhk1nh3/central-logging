@@ -663,6 +663,33 @@ clusters:
     mes_pdamda:
       - mes_pdamda
 
+  SzP:
+    host: sz0vm143.de.bosch.com
+    ip: 10.27.35.33
+    name_nodes:
+      - sz-008l.de.bosch.com
+      - sz-009l.de.bosch.com
+    timezone: Europe/Paris
+    mws:
+      - mws_xml_archive
+      - mws_xml
+      - mws_impala
+      - end-to-end/replay/solace-source
+    smt:
+      - smt
+      - smt_tmp_path
+    matdb:
+      - matdb
+    mes_dp:
+      - quality_data
+    mes_pdamda:
+      - mes_pdamda
+    webscada:
+      - webscada
+    mmpd:
+      - mmpd
+
+
   WujP:
     host: szhvm094.apac.bosch.com
     ip: 10.54.9.26
