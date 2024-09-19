@@ -55,6 +55,7 @@ ENV LOGSTASH_DEBUG=false \
     TABLEAU_VIEW_INDEX="tableau_view_index"\
     PYTHON_APP_INDEX="python_apps_logs"\
     VM_STATS_INDEX="vm_stats_index"\
+    PRTV2_INDEX="prtv2_logs"\
     KAFKA_METRICS_INDEX="kafka_metrics_index"\
     VIRTUAL_ENV=/opt/venv
 
