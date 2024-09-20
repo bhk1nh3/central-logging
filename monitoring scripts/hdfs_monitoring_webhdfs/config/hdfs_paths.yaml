@@ -1,20 +1,16 @@
 logstash:
   host: si0vmc3048.de.bosch.com
-  port: 5063
+  port: 5068
 
+webhdfs:
+  name_node_port: "14000"
 
 mes:
   clusters:
-    - SzhP1
     - PgP1
-    - BrgP
-    #- MdP
     - RtP2
     - HtvP
     - JuP1
-    - CljP
-    #- AnP
-    - SzP
     - NhP1
     - MoP
 
@@ -37,6 +33,7 @@ mes:
 mes_dp:
   clusters:
     - MdP
+    - BrgP
     - RtP2
     - SzhP1
     - AnP
@@ -45,20 +42,35 @@ mes_dp:
     - HtvP
     - SzP
     - NhP1
+    - PgP1
     - WujP
+    - AdP
+    - CeaP_AnP
   path:
-    - proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output
-    - proc/mes_qdata/quality_data/vasapi/part_results/parquet_output
-    - proc/mes_qdata/quality_data/vasapi/parameter_results/parquet_output
-    - proc/mes_qdata/quality_data/vasapi/errors/parquet_output
-    - proc/mes_qdata/quality_data/vasapi/components_ab/parquet_output
-    - proc/mes_qdata/db/mesdp_archive/data
+    - /proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output
+    - /proc/mes_qdata/quality_data/vasapi/part_results/parquet_output
+    - /proc/mes_qdata/quality_data/vasapi/parameter_results/parquet_output
+    - /proc/mes_qdata/quality_data/vasapi/errors/parquet_output
+    - /proc/mes_qdata/quality_data/vasapi/components_ab/parquet_output
+    - /proc/mes_qdata/db/mesdp_archive/data
   wujp_path:
     - /proc/mes_qdata/quality_data/vasapi/group_assignment_wujp/parquet_output
     - /proc/mes_qdata/quality_data/vasapi/part_results_wujp/parquet_output
     - /proc/mes_qdata/quality_data/vasapi/parameter_results_wujp/parquet_output
     - /proc/mes_qdata/quality_data/vasapi/errors_wujp/parquet_output
     - /proc/mes_qdata/quality_data/vasapi/components_ab_wujp/parquet_output
+  adp_path:
+    - /proc/mes_qdata_adp/quality_data/vasapi/components_ab
+    - /proc/mes_qdata_adp/quality_data/vasapi/errors
+    - /proc/mes_qdata_adp/quality_data/vasapi/group_assignment
+    - /proc/mes_qdata_adp/quality_data/vasapi/parameter_results
+    - /proc/mes_qdata_adp/quality_data/vasapi/part_results
+  ceap_path:
+    - /proc/mes_qdata_ceap/quality_data/vasapi/components_ab
+    - /proc/mes_qdata_ceap/quality_data/vasapi/errors
+    - /proc/mes_qdata_ceap/quality_data/vasapi/group_assignment
+    - /proc/mes_qdata_ceap/quality_data/vasapi/parameter_results
+    - /proc/mes_qdata_ceap/quality_data/vasapi/part_results
 
 rexroth:
   clusters:
@@ -113,10 +125,10 @@ mes_pdamda:
     - proc/mes_pdamda/pda-mda/vasapi/process_result/transformed
     - proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed
 
-
 smt:
   clusters:
     - PgP1
+    - WujP
     - MdP
     - RtP2
     - SzP
@@ -127,8 +139,11 @@ smt:
     - CljP
     - JuP1
     - NhP1
-    #- MoP
-  path:
+    - CeaP
+
+  ict_paths:
+    - /main/core/ict_tests
+  smt_tmp_path:
     - /main/tmp/.transmission/asmProgramDataSourceReplay
     - /main/tmp/.transmission/asmTraceDataSourceReplay
     - /main/tmp/.transmission/ictTestsSourceReplay
@@ -143,6 +158,20 @@ smt:
     - /main/tmp/.transmission/smdTraceDataSourceReplay
     - /main/tmp/.transmission/spiTestsSourceReplay
     - /main/tmp/.transmission/sppProcessSourceReplay
+  path:
+    - /main/core/lmp_markings
+    - /main/core/rfl_solderings
+    - /main/core/smd_traces
+    - /main/core/spi_tests
+    - /main/core/smd_programs
+    - /main/core/spp_prints
+    - /main/core/plc_errors
+    - /main/core/inspections
+    - /main/core/mae_telegrams
+    - /main/core/panacim1001
+    - /main/core/panacim520
+    - /main/core/smd_asm_programs
+    - /main/core/smd_asm_traces
 
 radar:
   clusters:
@@ -171,7 +200,7 @@ mws:
 
 webscada:
   clusters:
-    #- PgP1
+    - PgP1
     - RtP2
     - WujP
     - CljP
@@ -194,10 +223,6 @@ webscada:
     - proc/vcu_plc_wujp/vcu/source_station_error_matrix
 
   RtP2_path:
-    #- proc/finalassembly/webscada/sep_asenticsaoi_dbc
-    #- proc/finalassembly/webscada/sep_asenticsaoi_heatsink
-    #- proc/finalassembly/webscada/source_sep_asenticsaoi_heatsink
-    #- proc/finalassembly/webscada/source_sepVisionDBC
     - proc/pe/webscada/pbdpickplacewafflepack
     - proc/pe/webscada/pbdpickplacewafflepackarchive
     - proc/pe/webscada/bww_kns_bonder
@@ -225,14 +250,14 @@ webscada:
     - proc/pressfit/gefasoft/pin_singleResults
 
   PgP1_path:
-    - proc/vcu_plc_pgp1/vcu/dispensing/vcuArchiveOutput
-    - proc/vcu_plc_pgp1/vcu/dispensing/vcuDispensingOutput
-    - proc/vcu_plc_pgp1/vcu/tightening/vcuArchiveOutputPlc
-    - proc/vcu_plc_pgp1/vcu/tightening/vcuTighteningOutputPlc
-    - proc/vcu_plc_pgp1/vcu/source_station_error_matrix
-    - proc/vcu_plc_pgp1/vcu/station_error_matrix
-    - proc/vcu_plc_pgp1/vcu/hybrid_optical_bonding
-    - proc/vcu_plc_pgp1/vcu/hybrid_optical_bonding_archive
+    - /proc/vcu_plc_pgp1/vcu/dispensing/vcuArchiveOutput
+    - /proc/vcu_plc_pgp1/vcu/dispensing/vcuDispensingOutput
+    - /proc/vcu_plc_pgp1/vcu/tightening/vcuArchiveOutputPlc
+    - /proc/vcu_plc_pgp1/vcu/tightening/vcuTighteningOutputPlc
+    - /proc/vcu_plc_pgp1/vcu/source_station_error_matrix
+    - /proc/vcu_plc_pgp1/vcu/station_error_matrix
+    - /proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc_archive
+    - /proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc
 
 activealignment:
   clusters:
@@ -240,7 +265,6 @@ activealignment:
 
   HtvP_path:
     - proc/video_vs/active_alignment/main/core/data
-
 
 matdb:
   clusters:
@@ -285,34 +309,49 @@ matdb:
     - /setup_history_wujp
 
 clusters:
-  PgP1:
-    host: pg0vm00060.apac.bosch.com
-    ip: 10.182.1.24
-    mes:
-      - pg1mes1
-    smt:
-      - smt
-    matdb:
-      - matdb
-    mmpd:
-      - mmpd
-    atlas_copco:
-      - atlas_copco
-    webscada:
-      - webscada
+  AdP:
+    host: ju2avm004.us.bosch.com
+    ip: 10.226.53.25
+    name_nodes:
+      - ju2010l.us.bosch.com
+      - ju2009l.us.bosch.com
+    timezone: America/Chihuahua
+    mes_dp:
+      - quality_data
+
+  AnP:
+    host: an0vm004.de.bosch.com
+    ip: 10.17.115.23
+    name_nodes:
+      - an-024l.de.bosch.com
+      - an-025l.de.bosch.com
+    timezone: Europe/Paris
+
     mws:
       - mws_xml_archive
       - mws_xml
       - mws_impala
       - end-to-end/replay/solace-source
+    smt:
+      - smt
+      - smt_tmp_path
+    matdb:
+      - matdb
+    mes_dp:
+      - quality_data
+    mmpd:
+      - mmpd
 
   BrgP:
     host: brgvm00185.emea.bosch.com
     ip: 10.121.101.176
-    mes:
-      - brgmes4
+    name_nodes:
+      - brg025l.emea.bosch.com
+      - brg026l.emea.bosch.com
+    timezone: Europe/Paris
     smt:
       - smt
+      - smt_tmp_path
     matdb:
       - matdb
     mws:
@@ -326,24 +365,47 @@ clusters:
       path:
         - /mrr_xml_raw_vasapi_source
         - /mrr_xml_raw_vasapi
+    mes_dp:
+      - quality_data
 
-  MdP:
-    host: md0vm66.emea.bosch.com
-    ip: 10.100.161.26
-    mes:
-    #- mdmpt04a_pps3qual
-    #- mdmpt02a_pas6qual
-    #- mdmpt01a_uss5qual
-    #- mduss6_qual
+  CaeP:
+    host: ju2avm004.us.bosch.com
+    ip: 10.226.53.25
+    name_nodes:
+      - ju2010l.us.bosch.com
+      - ju2009l.us.bosch.com
+    timezone: America/Chihuahua
+    smt:
+      - smt
+
+  CeaP_AnP:
+    host: an0vm004.de.bosch.com
+    ip: 10.17.115.23
+    name_nodes:
+      - an-024l.de.bosch.com
+      - an-025l.de.bosch.com
+    timezone: Europe/Paris
+    mes_dp:
+      - quality_data
+
+  CljP:
+    host: cljvm089.emea.bosch.com
+    ip: 10.74.71.26
+    name_nodes:
+      - clj020l.emea.bosch.com
+      - clj019l.emea.bosch.com
+    timezone: Europe/Bucharest
+    smt:
+      - smt
+      - smt_tmp_path
+    webscada:
+      - webscada
+
     mws:
       - mws_xml_archive
       - mws_xml
       - mws_impala
       - end-to-end/replay/solace-source
-    mes_pdamda:
-      - mes_pdamda
-    smt:
-      - smt
     mmpd:
       - mmpd
     matdb:
@@ -351,76 +413,13 @@ clusters:
     mes_dp:
       - quality_data
 
-  RtP2:
-    host: rt0vm773.de.bosch.com
-    ip: 10.13.47.33
-    mes:
-      - rtmes5
-      - rtp2ap1
-      #- brgmes4
-    webscada:
-      - webscada
-    smt:
-      - smt
-    mws:
-      - mws_xml_archive
-      - mws_xml
-      - mws_impala
-      - end-to-end/replay/solace-source
-    mes_pdamda:
-      - mes_pdamda
-    mmpd:
-      - mmpd
-    matdb:
-      - matdb
-    mes_dp:
-      - quality_data
-    radar:
-      db:
-        - radar
-      path:
-        - /mrr_xml_raw_vasapi_source
-        - /mrr_xml_raw_vasapi
-  SzhP1:
-    host: szhvm094.apac.bosch.com
-    ip: 10.54.9.26
-
-    webscada:
-      - webscada
-
-    mes:
-      - sudbl50
-      - sudbl52
-      - sudbl54
-      - sudbl56
-      - sudbl58
-      - sudbl60
-      - sudbl64
-      - wujdbl11
-      - wujdbl17
-      - wujdbl32
-      - wujdbl34
-      - wujdbl36
-      - wujdbl40
-    mws:
-      - mws_xml
-      - mws_xml_archive
-      - mws_xml_wuj
-      - mws_xml_archive_wuj
-      - mws_impala
-      - end-to-end/replay/solace-source
-      - end-to-end/replay/solace-source-wuj
-    smt:
-      - smt
-    matdb:
-      - matdb
-    mes_dp:
-      - quality_data
-    mes_pdamda:
-      - mes_pdamda
   HtvP:
     host: htvvm285.emea.bosch.com
     ip: 10.75.3.31
+    name_nodes:
+      - htv043l.emea.bosch.com
+      - htv044l.emea.bosch.com
+    timezone: Europe/Budapest
     mes:
       - htvolap1
       - htvolap2
@@ -431,11 +430,11 @@ clusters:
       db:
         - radar
       path:
-
         - /mrr_xml_raw_vasapi_source
         - /mrr_xml_raw_vasapi
     smt:
       - smt
+      - smt_tmp_path
     rexroth:
       - rexroth
     mws:
@@ -453,9 +452,14 @@ clusters:
       - quality_data
     mes_pdamda:
       - mes_pdamda
+
   JuP1:
     host: ju2avm004.us.bosch.com
     ip: 10.226.53.25
+    name_nodes:
+      - ju2010l.us.bosch.com
+      - ju2009l.us.bosch.com
+    timezone: America/Chihuahua
     mes:
       - jumes16
       - jumes28
@@ -471,6 +475,7 @@ clusters:
       - jumes32
     smt:
       - smt
+      - smt_tmp_path
     mws:
       - mws_xml_archive
       - mws_xml
@@ -490,57 +495,181 @@ clusters:
     mes_dp:
       - quality_data
 
-  CljP:
-    host: cljvm089.emea.bosch.com
-    ip: 10.74.71.26
-    mes:
-      - cljap02
-      - cljap03
-      - cljap04
+  MdP:
+    host: md0vm66.emea.bosch.com
+    ip: 10.100.161.26
+    name_nodes:
+      - md-021l.emea.bosch.com
+      - md-020l.emea.bosch.com
+    timezone: Europe/Madrid
+    mws:
+      - mws_xml_archive
+      - mws_xml
+      - mws_impala
+      - end-to-end/replay/solace-source
+    mes_pdamda:
+      - mes_pdamda
     smt:
       - smt
+      - smt_tmp_path
+    mmpd:
+      - mmpd
+    matdb:
+      - matdb
+    mes_dp:
+      - quality_data
+
+  MoP:
+    host: mo0vm004.emea.bosch.com
+    ip: 10.81.9.26
+    cluster: MoP
+    name_nodes:
+      - mo-015l.emea.bosch.com
+      - mo-014l.emea.bosch.com
+    timezone: Europe/Paris
+    mes:
+      - momes2
+    mws:
+      - mws_xml
+      - mws_xml_archive
+      - mws_impala
+      - end-to-end/replay/solace-source
+    mmpd:
+      - mmpd
+
+  NhP1:
+    host: nh3vm078.apac.bosch.com
+    ip: 10.166.33.26
+    name_nodes:
+      - nh-015l.apac.bosch.com
+      - nh-014l.apac.bosch.com
+    timezone: Europe/Paris
+    mes:
+      - mes_processes
+    mws:
+      - mws_xml_archive
+      - mws_xml
+      - mws_impala
+      - end-to-end/replay/solace-source
+    smt:
+      - smt
+      - smt_tmp_path
+    matdb:
+      - matdb
+    mes_dp:
+      - quality_data
+    mmpd:
+      - mmpd
+
+  PgP1:
+    host: pg0vm00060.apac.bosch.com
+    ip: 10.182.1.24
+    name_nodes:
+      - pg-019l.apac.bosch.com
+      - pg-020l.apac.bosch.com
+    timezone: Asia/Kuala_Lumpur
+    mes:
+      - pg1mes1
+    smt:
+      - smt
+      - smt_tmp_path
+    matdb:
+      - matdb
+    mmpd:
+      - mmpd
+    atlas_copco:
+      - atlas_copco
+    mws:
+      - mws_xml_archive
+      - mws_xml
+      - mws_impala
+      - end-to-end/replay/solace-source
+    mes_dp:
+      - quality_data
+    webscada:
+      - webscada
+
+  RtP2:
+    host: rt0vm773.de.bosch.com
+    ip: 10.13.47.33
+    name_nodes:
+      - rt-120l.de.bosch.com
+      - rt-151l.de.bosch.com
+    timezone: Europe/Paris
+    mes:
+      - rtmes5
+      - rtp2ap1
+    webscada:
+      - webscada
+    smt:
+      - smt
+      - smt_tmp_path
+    mws:
+      - mws_xml_archive
+      - mws_xml
+      - mws_impala
+      - end-to-end/replay/solace-source
+    mes_pdamda:
+      - mes_pdamda
+    mmpd:
+      - mmpd
+    matdb:
+      - matdb
+    mes_dp:
+      - quality_data
+    radar:
+      db:
+        - radar
+      path:
+        - /mrr_xml_raw_vasapi_source
+        - /mrr_xml_raw_vasapi
+
+  Si02:
+    host: si0vm2142.de.bosch.com
+    ip: 10.58.196.65
+    name_nodes:
+      - si-213l.de.bosch.com
+      - si-212l.de.bosch.com
+    timezone: Europe/Paris
+    mes_dp:
+      - quality_data_testing
+
+  SzhP1:
+    host: szhvm094.apac.bosch.com
+    ip: 10.54.9.26
+    name_nodes:
+      - szh117l.apac.bosch.com
+      - szh117l.apac.bosch.com
+    timezone: Asia/Shanghai
+
     webscada:
       - webscada
 
     mws:
-      - mws_xml_archive
       - mws_xml
+      - mws_xml_archive
+      - mws_xml_wuj
+      - mws_xml_archive_wuj
       - mws_impala
       - end-to-end/replay/solace-source
-    mmpd:
-      - mmpd
-    matdb:
-      - matdb
-    mes_dp:
-      - quality_data
-
-  AnP:
-    host: an0vm004.de.bosch.com
-    ip: 10.17.115.23
-    mes:
-    #- anpquery
-    #- anpolapsar
-    #- anphybridolap
-    #- anpcd4olap
-    #- anpbsolap
-    mws:
-      - mws_xml_archive
-      - mws_xml
-      - mws_impala
-      - end-to-end/replay/solace-source
+      - end-to-end/replay/solace-source-wuj
     smt:
       - smt
+      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
       - quality_data
-    mmpd:
-      - mmpd
+    mes_pdamda:
+      - mes_pdamda
+
   SzP:
     host: sz0vm143.de.bosch.com
     ip: 10.27.35.33
-    mes:
-      - szpmesrep_quality
+    name_nodes:
+      - sz-008l.de.bosch.com
+      - sz-009l.de.bosch.com
+    timezone: Europe/Paris
     mws:
       - mws_xml_archive
       - mws_xml
@@ -548,6 +677,7 @@ clusters:
       - end-to-end/replay/solace-source
     smt:
       - smt
+      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
@@ -559,44 +689,14 @@ clusters:
     mmpd:
       - mmpd
 
-  NhP1:
-    host: nh3vm078.apac.bosch.com
-    ip: 10.166.33.26
-    mes:
-      - mes_processes
-    mws:
-      - mws_xml_archive
-      - mws_xml
-      - mws_impala
-      - end-to-end/replay/solace-source
-    smt:
-      - smt
-    matdb:
-      - matdb
-    mes_dp:
-      - quality_data
-    mmpd:
-      - mmpd
-
-  MoP:
-    host: mo0vm004.emea.bosch.com
-    ip: 10.81.9.26
-    cluster: MoP
-    mes:
-      - momes2
-    mws:
-      - mws_xml
-      - mws_xml_archive
-      - mws_impala
-      - end-to-end/replay/solace-source
-    smt:
-      - smt
-    mmpd:
-      - mmpd
 
   WujP:
     host: szhvm094.apac.bosch.com
     ip: 10.54.9.26
+    name_nodes:
+      - szh117l.apac.bosch.com
+      - szh117l.apac.bosch.com
+    timezone: Asia/Shanghai
     webscada:
       - webscada
     radar:
@@ -609,9 +709,3 @@ clusters:
       - quality_data
     smt:
       - smt
-
-  Si02:
-    host: si0vm2142.de.bosch.com
-    ip: 10.58.196.65
-    mes_dp:
-      - quality_data_testing
