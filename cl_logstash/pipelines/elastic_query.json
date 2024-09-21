@@ -1,8 +1,12 @@
 {
-   "size":1,
-   "sort" : [
-      {"@timestamp" : {"order" : "desc"}}
-   ],
+  "size": 1,
+  "sort": [
+    {
+      "@timestamp": {
+        "order": "desc"
+      }
+    }
+  ],
   "query": {
     "bool": {
       "must": [
