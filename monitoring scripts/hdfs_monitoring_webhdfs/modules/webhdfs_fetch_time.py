@@ -99,6 +99,7 @@ class WebHDFSFileTime:
             self.logger.info(f"Time format: {time_format}")
             latency = self.get_latency(pipeline, response.get('location', ''))
             self.logger.info(f"Latency: {latency}")
+            filename = response.get('pathSuffix', '').rsplit('/', 1)[0]
             recent_file_info = {
                 "pathsuffix": response.get("pathSuffix", ""),
                 "modified_time_milliseconds": modified_time_milliseconds,
@@ -106,7 +107,8 @@ class WebHDFSFileTime:
                 "cluster_time_millisecond": cluster_time_millisecond,
                 "current_plant_time": cluster_time_format,
                 "type": response.get("type", ""),
-                "filename": f"{response.get('pathSuffix', '')}",
+                "filename": filename,
+                "full_path": f"{response.get('pathSuffix', '')}",
                 "time_diff_min": time_diff,
                 "pipeline": pipeline,
                 "location": f"{location}",

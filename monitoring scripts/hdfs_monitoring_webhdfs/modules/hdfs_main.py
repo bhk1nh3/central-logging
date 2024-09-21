@@ -34,11 +34,25 @@ def get_paths_and_dbs(hdfs_config: dict, pipeline: str, cluster: str) -> Tuple[L
 
     if pipeline == 'radar':
         return cluster_config.get('db', []), cluster_config.get('path', [])
-    if pipeline == 'smt':
+    elif pipeline == 'smt':
+        paths = pipeline_config.get('path', [])
+        if cluster in ['CljP', 'JuP1', 'HtvP']:
+            paths = paths + pipeline_config.get('ict_paths', [])
         if "smt_tmp_path" in cluster_config:
-            return ["smt"], pipeline_config.get('tmp_path', []) + pipeline_config.get('path', [])
+            return ["smt"], pipeline_config.get('smt_tmp_path', []) + paths
         else:
-            return cluster_config, cluster_config.get('path', [])
+            return cluster_config, paths
+    elif pipeline == "mes_dp":
+        if cluster == "WujP":
+            paths = pipeline_config.get('wujp_path', [])
+        elif cluster == "AdP":
+            paths = pipeline_config.get('adp_path', [])
+        elif cluster == "CeaP_AnP":
+            paths = pipeline_config.get('ceap_path', [])
+        else:
+            paths = pipeline_config.get('path', [])
+        return cluster_config, paths
+
     elif pipeline == 'matdb' and cluster == 'SzhP1':
         return cluster_config, pipeline_config.get('szhp_paths', [])
     elif pipeline in ('vcu', 'webscada', 'activealignment'):

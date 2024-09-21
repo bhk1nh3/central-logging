@@ -32,45 +32,46 @@ mes:
 
 mes_dp:
   clusters:
-    - MdP
-    - BrgP
-    - RtP2
-    - SzhP1
+    - AdP
     - AnP
-    - JuP1
+    - BrgP
+    - CeaP_AnP
     - CljP
     - HtvP
-    - SzP
+    - JuP1
+    - MdP
     - NhP1
     - PgP1
+    - RtP2
+    - SzP
+    - SzhP1
     - WujP
-    - AdP
-    - CeaP_AnP
+
   path:
-    - /proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output
-    - /proc/mes_qdata/quality_data/vasapi/part_results/parquet_output
-    - /proc/mes_qdata/quality_data/vasapi/parameter_results/parquet_output
-    - /proc/mes_qdata/quality_data/vasapi/errors/parquet_output
-    - /proc/mes_qdata/quality_data/vasapi/components_ab/parquet_output
-    - /proc/mes_qdata/db/mesdp_archive/data
+    - proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output
+    - proc/mes_qdata/quality_data/vasapi/part_results/parquet_output
+    - proc/mes_qdata/quality_data/vasapi/parameter_results/parquet_output
+    - proc/mes_qdata/quality_data/vasapi/errors/parquet_output
+    - proc/mes_qdata/quality_data/vasapi/components_ab/parquet_output
+    - proc/mes_qdata/db/mesdp_archive/data
   wujp_path:
-    - /proc/mes_qdata/quality_data/vasapi/group_assignment_wujp/parquet_output
-    - /proc/mes_qdata/quality_data/vasapi/part_results_wujp/parquet_output
-    - /proc/mes_qdata/quality_data/vasapi/parameter_results_wujp/parquet_output
-    - /proc/mes_qdata/quality_data/vasapi/errors_wujp/parquet_output
-    - /proc/mes_qdata/quality_data/vasapi/components_ab_wujp/parquet_output
+    - proc/mes_qdata/quality_data/vasapi/group_assignment_wujp/parquet_output
+    - proc/mes_qdata/quality_data/vasapi/part_results_wujp/parquet_output
+    - proc/mes_qdata/quality_data/vasapi/parameter_results_wujp/parquet_output
+    - proc/mes_qdata/quality_data/vasapi/errors_wujp/parquet_output
+    - proc/mes_qdata/quality_data/vasapi/components_ab_wujp/parquet_output
   adp_path:
-    - /proc/mes_qdata_adp/quality_data/vasapi/components_ab
-    - /proc/mes_qdata_adp/quality_data/vasapi/errors
-    - /proc/mes_qdata_adp/quality_data/vasapi/group_assignment
-    - /proc/mes_qdata_adp/quality_data/vasapi/parameter_results
-    - /proc/mes_qdata_adp/quality_data/vasapi/part_results
+    - proc/mes_qdata_adp/quality_data/vasapi/components_ab
+    - proc/mes_qdata_adp/quality_data/vasapi/errors
+    - proc/mes_qdata_adp/quality_data/vasapi/group_assignment
+    - proc/mes_qdata_adp/quality_data/vasapi/parameter_results
+    - proc/mes_qdata_adp/quality_data/vasapi/part_results
   ceap_path:
-    - /proc/mes_qdata_ceap/quality_data/vasapi/components_ab
-    - /proc/mes_qdata_ceap/quality_data/vasapi/errors
-    - /proc/mes_qdata_ceap/quality_data/vasapi/group_assignment
-    - /proc/mes_qdata_ceap/quality_data/vasapi/parameter_results
-    - /proc/mes_qdata_ceap/quality_data/vasapi/part_results
+    - proc/mes_qdata_ceap/quality_data/vasapi/components_ab
+    - proc/mes_qdata_ceap/quality_data/vasapi/errors
+    - proc/mes_qdata_ceap/quality_data/vasapi/group_assignment
+    - proc/mes_qdata_ceap/quality_data/vasapi/parameter_results
+    - proc/mes_qdata_ceap/quality_data/vasapi/part_results
 
 rexroth:
   clusters:
@@ -89,16 +90,16 @@ atlas_copco:
 
 mmpd:
   clusters:
-    - PgP1
-    - MdP
-    - RtP2
+    - AnP
+    - CljP
     - HtvP
     - JuP1
-    - CljP
-    - AnP
-    - SzP
-    - NhP1
+    - MdP
     - MoP
+    - NhP1
+    - PgP1
+    - RtP2
+    - SzP
   path:
     - proc/masterdata/db/mmpd_text
     - proc/masterdata/db/mmpd_mae_group
@@ -183,18 +184,18 @@ radar:
 
 mws:
   clusters:
-    - JuP1
+    - AnP
+    - BrgP
     - CljP
     - HtvP
-    - BrgP
-    - AnP
-    - NhP1
+    - JuP1
     - MdP
-    - RtP2
-    - SzhP1
-    - SzP
     - MoP
+    - NhP1
     - PgP1
+    - RtP2
+    - SzP
+    - SzhP1
   path:
     - mws/main/
 
@@ -250,14 +251,14 @@ webscada:
     - proc/pressfit/gefasoft/pin_singleResults
 
   PgP1_path:
-    - /proc/vcu_plc_pgp1/vcu/dispensing/vcuArchiveOutput
-    - /proc/vcu_plc_pgp1/vcu/dispensing/vcuDispensingOutput
-    - /proc/vcu_plc_pgp1/vcu/tightening/vcuArchiveOutputPlc
-    - /proc/vcu_plc_pgp1/vcu/tightening/vcuTighteningOutputPlc
-    - /proc/vcu_plc_pgp1/vcu/source_station_error_matrix
-    - /proc/vcu_plc_pgp1/vcu/station_error_matrix
-    - /proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc_archive
-    - /proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc
+    - proc/vcu_plc_pgp1/vcu/dispensing/vcuArchiveOutput
+    - proc/vcu_plc_pgp1/vcu/dispensing/vcuDispensingOutput
+    - proc/vcu_plc_pgp1/vcu/tightening/vcuArchiveOutputPlc
+    - proc/vcu_plc_pgp1/vcu/tightening/vcuTighteningOutputPlc
+    - proc/vcu_plc_pgp1/vcu/source_station_error_matrix
+    - proc/vcu_plc_pgp1/vcu/station_error_matrix
+    - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc_archive
+    - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc
 
 activealignment:
   clusters:
@@ -268,17 +269,17 @@ activealignment:
 
 matdb:
   clusters:
-    - PgP1
+    - AnP
     - BrgP
     - CljP
-    - AnP
     - HtvP
-    - SzhP1
-    - NhP1
-    - RtP2
-    - SzP
     - JuP1
     - MdP
+    - NhP1
+    - PgP1
+    - RtP2
+    - SzP
+    - SzhP1
 
   path:
     - /job_control
@@ -368,7 +369,7 @@ clusters:
     mes_dp:
       - quality_data
 
-  CaeP:
+  CeaP:
     host: ju2avm004.us.bosch.com
     ip: 10.226.53.25
     name_nodes:
@@ -667,8 +668,8 @@ clusters:
     host: sz0vm143.de.bosch.com
     ip: 10.27.35.33
     name_nodes:
-      - sz-008l.de.bosch.com
-      - sz-009l.de.bosch.com
+      - sz-034l.de.bosch.com
+      - sz-033l.de.bosch.com
     timezone: Europe/Paris
     mws:
       - mws_xml_archive

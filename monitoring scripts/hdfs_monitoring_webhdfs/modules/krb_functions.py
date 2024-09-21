@@ -6,6 +6,7 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 import logging
+import os
 from typing import Union, Tuple, Dict
 
 import requests
@@ -14,6 +15,12 @@ from requests_kerberos import HTTPKerberosAuth, REQUIRED
 logger = logging.getLogger(__name__)
 
 kerbos_auth = HTTPKerberosAuth(mutual_authentication=REQUIRED, sanitize_mutual_error_response=False)
+
+#  IF running in windows use proxy, configure in this format -
+#  {"http":"http://username:password@proxyhost:proxyport","https":"http://username:password@proxyhost:proxyport"}
+PROXIES = None
+
+CERT_PATH = "/hdfs_monitoring/certs/Bosch-CA-bundle.cert.pem"
 
 
 def webhdfs_api_call(protocol_node_port: str, path: str, api_endpoint: str) -> Union[requests.Response, None]:
@@ -29,16 +36,21 @@ def webhdfs_api_call(protocol_node_port: str, path: str, api_endpoint: str) -> U
     url = f"{protocol_node_port}/webhdfs/v1/{path}{api_endpoint}"
     headers = {'content-type': 'application/octet-stream'}
     logger.info(f"Calling WebHDFS API: {url}")
-
     try:
-        response = requests.get(url, headers=headers, auth=kerbos_auth,
-                                cert="/hdfs_monitoring/certs/Bosch-CA-bundle.cert.pem")
-        response.raise_for_status()
-        logger.info(f"Response status code -{response.status_code} for this url {url}")
-        return response
+        if PROXIES:
+            response = requests.get(url, headers=headers, auth=kerbos_auth, proxies=PROXIES)
+        elif CERT_PATH and os.name != 'nt':  # 'nt' is the name for Windows in os.name
+            response = requests.get(url, headers=headers, auth=kerbos_auth, verify=CERT_PATH)
+        else:
+            response = requests.get(url, headers=headers, auth=kerbos_auth, verify=False)
+
     except requests.RequestException as e:
         logging.error(f"Failed to retrieve data for path: {path} with exception: {e}")
         return None
+    else:
+        response.raise_for_status()
+        logger.info(f"Response status code -{response.status_code} for this url {url}")
+        return response
 
 
 def process_file_status(entry: Dict, path: str) -> Tuple[str, Dict]:
@@ -78,6 +90,11 @@ def find_latest_file(protocol_node_port: str, path: str) -> Tuple[str, Dict]:
     files = [entry for entry in sorted_file_statuses if entry['type'] == 'FILE']
     directories = [entry for entry in sorted_file_statuses if
                    entry['type'] == 'DIRECTORY' and entry['pathSuffix'] != '_spark_metadata']
+    if not (files or directories or latest_entry):
+        for entry in sorted_file_statuses:
+            if entry['pathSuffix'] == "_spark_metadata":
+                entry['pathSuffix'] = path + "/_spark_metadata"
+                return "_spark_metadata", entry
 
     logger.info(f"Latest top 10 Files found in this {path} - {[entry['pathSuffix'] for entry in files[:10]]}")
     logger.info(
@@ -91,12 +108,15 @@ def find_latest_file(protocol_node_port: str, path: str) -> Tuple[str, Dict]:
             latest_filepath = file_path
 
     if directories:
-        latest_directory = directories[0]  # The directory with the latest modification time
+        latest_directory = directories[0]
         if "%3A" in latest_directory['pathSuffix']:
             decoded_path = latest_directory['pathSuffix'].replace('%', '%25')
             subdir_path = f"{path}/{decoded_path}"
         else:
             subdir_path = f"{path}/{latest_directory['pathSuffix']}"
+        if not latest_entry and latest_directory['length'] == 0:
+            latest_directory['pathSuffix'] = subdir_path
+            return subdir_path, latest_directory
         subdir_filepath, subdir_entry = find_latest_file(protocol_node_port, subdir_path)
         if subdir_entry and (
                 latest_entry is None or subdir_entry['modificationTime'] > latest_entry['modificationTime']):
