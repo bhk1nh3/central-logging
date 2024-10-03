@@ -1,0 +1,2 @@
+
+*/30 * * * * cd /smt_hdfs_monitoring && python3 main.py --pipeline smt
