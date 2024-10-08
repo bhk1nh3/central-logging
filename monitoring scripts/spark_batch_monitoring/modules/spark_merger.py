@@ -65,38 +65,29 @@ class SparkMerger:
         """
         self.logger.info(f"Processing application: {app}")
 
-        app_id, merger_logs = self._fetch_application_logs(app)
+        app_id, merger_logs = self._retrieve_application_logs(app)
         if not app_id:
             return
 
         final_output = self._parse_logs(merger_logs, app_id, app)
         if final_output:
             self.logger.info("Sending logs to Logstash")
-            response = senddata_to_logstash(final_output, self.app_config['logstash_host'],
-                                            self.app_config['logstash_port']
-                                            )
-            if response is not None:
-                self.logger.info("Logs sent to Logstash successfully.")
-            else:
-                self.logger.error("Error sending data to Logstash")
+            # response = senddata_to_logstash(final_output, self.app_config['logstash_host'],
+            #                                 self.app_config['logstash_port']
+            #                                 )
+            # if response is not None:
+            #     self.logger.info("Logs sent to Logstash successfully.")
+            # else:
+            #     self.logger.error("Error sending data to Logstash")
 
-    def _fetch_application_logs(self, app: str) -> tuple:
-        """
-        Fetch application logs using SSH commands.
-
-        @param app: Name of the application.
-        @return: Tuple containing application ID and logs.
-        """
-        self.logger.info(f"Fetching application ID and logs for '{app}'")
-        return self._ssh_command_execution(app)
-
-    def _ssh_command_execution(self, application: str) -> tuple:
+    def _retrieve_application_logs(self, application: str) -> tuple:
         """
         Execute SSH commands to get the application ID and corresponding logs.
 
         @param application: Name of the application.
         @return: Tuple containing application ID and logs.
         """
+        self.logger.info(f"Fetching application ID and logs for '{application}'")
         status, app_id = self.ssh_connection.get_merger_application_id(application)
         if not status:
             self.logger.error("Failed to fetch application ID")

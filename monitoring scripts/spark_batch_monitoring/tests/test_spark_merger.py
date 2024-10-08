@@ -42,14 +42,14 @@ class TestSparkMerger(unittest.TestCase):
         @return: None
         """
         # Mock the _ssh_command_execution method to return a successful application ID and logs
-        self.spark_merger._ssh_command_execution = MagicMock(
+        self.spark_merger._retrieve_application_logs = MagicMock(
             return_value=('dummy_app_id', [{'timestamp': '2024-10-01 00:00:00',
                                             'loglevel': 'INFO',
                                             'log_message': 'Test log message',
                                             'loggername': 'test_logger'}]))
 
         app = 'test_application'
-        app_id, logs = self.spark_merger._fetch_application_logs(app)
+        app_id, logs = self.spark_merger._retrieve_application_logs(app)
 
         # Verify the results
         self.assertEqual(app_id, 'dummy_app_id')
@@ -68,7 +68,7 @@ class TestSparkMerger(unittest.TestCase):
             '24/10/02 23:01:34 INFO MergeWorker: Test log message']
 
         # Call the method to test
-        app_id, logs = self.spark_merger._ssh_command_execution('test_application')
+        app_id, logs = self.spark_merger._retrieve_application_logs('test_application')
 
         # Verify the results
         self.assertEqual(app_id, 'dummy_app_id')
