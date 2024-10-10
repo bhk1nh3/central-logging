@@ -62,7 +62,7 @@ class TestMainFunction(unittest.TestCase):
         threads = []
 
         main.__name__ = "__main__"
-        exec(open("main.py").read())
+        exec(open("hdfs_monitoring_main.py").read())
 
         self.assertEqual(len(threads), len(mock_clusters_info))
         for thread in threads:
