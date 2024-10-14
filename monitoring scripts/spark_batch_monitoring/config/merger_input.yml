@@ -1,0 +1,184 @@
+# Configuration file for Merger application monitoring to mention vasapi applications, grep list, cluster machine details and credentials
+
+logstash:
+  host: si0vmc3048.de.bosch.com
+  port: 5045
+
+
+smt:
+  greplist:
+    - -i 'duplicate'
+    - -E 'ERROR | WARN'
+    - -i 'Spark application started'
+    - -i 'Final app status:'
+
+  clusters:
+    AnP:
+      host: an0vm004.de.bosch.com
+      applications:
+        - t_smt_proc-ANP.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-ANP.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-ANP.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-ANP.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-ANP.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-ANP.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-ANP.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-ANP.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-ANP.main.smt.nd.yearly_partition.parquet.merger.conf
+
+
+    BrgP:
+      host: brgvm00185.emea.bosch.com
+      applications:
+        - t_smt_proc-BRGP.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-BRGP.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-BRGP.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-BRGP.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-BRGP.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-BRGP.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-BRGP.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-BRGP.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-BRGP.main.smt.nd.yearly_partition.parquet.merger.conf
+
+
+    CljP:
+      host: cljvm089.emea.bosch.com
+      applications:
+        - t_smt_proc-CLJP.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-CLJP.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-CLJP.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-CLJP.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-CLJP.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-CLJP.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-CLJP.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-CLJP.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-CLJP.main.smt.nd.yearly_partition.parquet.merger.conf
+
+
+    HtvP:
+      host: htvvm285.emea.bosch.com
+      applications:
+        - t_smt_proc-HTVP.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-HTVP.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-HTVP.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-HTVP.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-HTVP.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-HTVP.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-HTVP.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-HTVP.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-HTVP.main.smt.nd.yearly_partition.parquet.merger.conf
+
+
+    JuP:
+      host: ju2avm004.us.bosch.com
+      applications:
+        - t_smt_proc-JUP1.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-JUP1.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-JUP1.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-JUP1.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-JUP1.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-JUP1.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-JUP1.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-JUP1.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-JUP1.main.smt.nd.yearly_partition.parquet.merger.conf
+
+
+    Nh3P:
+      host: nh3vm078.apac.bosch.com
+      applications:
+        - t_smt_proc-NH3P.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-NH3P.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-NH3P.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-NH3P.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-NH3P.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-NH3P.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-NH3P.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-NH3P.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-NH3P.main.smt.nd.yearly_partition.parquet.merger.conf
+
+
+    PgP1:
+      host: pg0vm00060.apac.bosch.com
+      applications:
+        - t_smt_proc-PGP1.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-PGP1.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-PGP1.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-PGP1.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-PGP1.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-PGP1.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-PGP1.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-PGP1.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-PGP1.main.smt.nd.yearly_partition.parquet.merger.conf
+
+
+    RtP2:
+      host: rt0vm773.de.bosch.com
+      applications:
+        - t_smt_proc-RTP2.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-RTP2.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-RTP2.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-RTP2.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-RTP2.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-RTP2.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-RTP2.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-RTP2.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-RTP2.main.smt.nd.yearly_partition.parquet.merger.conf
+
+
+    SzhP1:
+      host: szhvm094.apac.bosch.com
+      applications:
+        - t_smt_proc-SZHP1.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-SZHP1.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-SZHP1.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-SZHP1.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-SZHP1.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-SZHP1.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-SZHP1.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-SZHP1.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-SZHP1.main.smt.nd.yearly_partition.parquet.merger.conf
+
+    SzP:
+      host: sz0vm143.de.bosch.com
+      applications:
+        - t_smt_proc-SZP.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-SZP.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-SZP.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-SZP.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-SZP.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-SZP.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-SZP.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-SZP.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-SZP.main.smt.nd.yearly_partition.parquet.merger.conf
+
+    MdP:
+      host: md0vm66.emea.bosch.com
+      applications:
+        - t_smt_proc-MDP.main.smd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-MDP.main.spi.daily_partition.parquet.merger.conf
+        - t_smt_proc-MDP.main.smt.yearly_partition.parquet.merger.conf
+        - t_smt_proc-MDP.main.spi.daily_partition.text.merger.conf
+        - t_smt_proc-MDP.main.smd.monthly_partition.text.merger.conf
+        - t_smt_proc-MDP.main.smt.yearly_partition.text.merger.conf
+        - t_smt_proc-MDP.main.spi.nd.daily_partition.parquet.merger.conf
+        - t_smt_proc-MDP.main.smd.nd.monthly_partition.parquet.merger.conf
+        - t_smt_proc-MDP.main.smt.nd.yearly_partition.parquet.merger.conf
+
+
+mes:
+  greplist:
+    - -i 'duplicate'
+    - -E 'ERROR | WARN'
+    - -i 'Spark application started'
+    - -i 'Final app status:'
+
+
+  clusters:
+
+    RtP2:
+      host: rt0vm773.de.bosch.com
+      applications:
+        - t_rtp2ap1_proc-mes-process-tables-merger_0_to_1376.conf
+        - t_rtp2ap1_proc-mes-process-tables-merger_1377_to_2030.conf
+        - t_rtp2ap1_proc-mes-process-tables-merger_2032_to_402.conf
+
