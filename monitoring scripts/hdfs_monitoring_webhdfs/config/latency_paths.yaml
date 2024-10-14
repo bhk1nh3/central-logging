@@ -12,6 +12,12 @@
 "matdb|NhP1|proc/matdb/job_control": 1440
 "matdb|SzhP1|proc/matdb/szhmat_job_control": 1440
 "matdb|SzhP1|proc/matdb/szhmat_msl_definition": 17280
+"matdb|SzP|proc/matdb/msl_definition": 21600
+"matdb|JuP1|proc/matdb/msl_definition": 21600
+"matdb|NhP1|proc/matdb/msl_definition": 21600
+"matdb|HtvP|proc/matdb/msl_definition": 21600
+"matdb|CljP|proc/matdb/msl_definition": 21600
+"matdb|BrgP|proc/matdb/msl_definition": 21600
 
 #mes paths
 "mes|MdP|proc/mdmpt04a_pps3qual/mes/parsing-backup/mes-batch": 170
