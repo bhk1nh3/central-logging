@@ -194,8 +194,8 @@ class MergerTmpMonitor:
             - Sends the message to the Teams channel via the configured webhook URL.
             - Logs the response status from the Teams webhook.
         """
-        workflow_link = get_yaml_config("config/paths.yaml").get('workflow_link')
-        proxy = get_yaml_config("config/paths.yaml").get('PROXIES')
+        workflow_link = get_yaml_config("config/hdfs_paths.yaml").get('workflow_link')
+        proxy = get_yaml_config("config/hdfs_paths.yaml").get('PROXIES')
         MAX_SIZE_BYTES = 25000  # 25 KB
 
         grouped_records = {}
