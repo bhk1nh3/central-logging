@@ -90,10 +90,10 @@ class TestMergerTmpMonitor(unittest.TestCase):
 
     @patch.object(MergerTmpMonitor, '_get_paths_data')
     @patch.object(MergerTmpMonitor, '_fetch_tmp_folder')
-    def test_process_files_ignore_metadata_and_success(self, mock_fetch_tmp_folder, mock_get_paths_data):
+    def test_analyze_files_ignore_metadata_and_success(self, mock_fetch_tmp_folder, mock_get_paths_data):
         """
-        Tests the _process_files method to ensure it ignores metadata and success files.
-        This test checks that when the _process_files method encounters '_spark_metadata'
+        Tests the _analyze_files method to ensure it ignores metadata and success files.
+        This test checks that when the _analyze_files method encounters '_spark_metadata'
         and 'success' files, it does not process them and correctly calls the
         _fetch_tmp_folder method for other directories.
         @assertions:
@@ -110,15 +110,15 @@ class TestMergerTmpMonitor(unittest.TestCase):
         pipeline = 'test_pipeline'
         record = {}
 
-        self.monitor._process_files(location, file_statuses, pipeline, record)
+        self.monitor._analyze_files(location, file_statuses, pipeline, record)
         mock_fetch_tmp_folder.assert_called_once()
 
     @patch.object(MergerTmpMonitor, '_get_paths_data')
     @patch.object(MergerTmpMonitor, '_fetch_tmp_folder')
-    def test_process_files_found_directory_with_date_year(self, mock_fetch_tmp_folder, mock_get_paths_data):
+    def test_analyze_files_found_directory_with_date_year(self, mock_fetch_tmp_folder, mock_get_paths_data):
         """
-         Tests the _process_files method for a directory containing a date/year.
-         This test checks that when the _process_files method encounters a directory
+         Tests the _analyze_files method for a directory containing a date/year.
+         This test checks that when the _analyze_files method encounters a directory
          named with a date (e.g., '2023-10-02'), it correctly calls the
          _fetch_tmp_folder method to process it.
          @assertions:
@@ -132,7 +132,7 @@ class TestMergerTmpMonitor(unittest.TestCase):
         }
         pipeline = 'test_pipeline'
         record = {}
-        self.monitor._process_files(location, file_statuses, pipeline, record)
+        self.monitor._analyze_files(location, file_statuses, pipeline, record)
         mock_fetch_tmp_folder.assert_called_once()
 
     @patch('requests.post')

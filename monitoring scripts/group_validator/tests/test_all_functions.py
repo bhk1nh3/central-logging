@@ -118,7 +118,7 @@ class TestGroupValidatorMonitor(unittest.TestCase):
                                    'time_zone': 'Europe/Berlin'}])
     def test_threading(self, mock_clusters_info, mock_Thread):
         """
-        Test threading in the main script. This tests simulates running the hdfs_monitoring_main.py script by mocking the GroupValidatorMonitor, Thread, and
+        Test threading in the main script. This tests simulates running the main.py script by mocking the GroupValidatorMonitor, Thread, and
         clusters_info objects. It ensures that a thread is created, started, and joined for each cluster in
         clusters_info.
 
@@ -130,7 +130,7 @@ class TestGroupValidatorMonitor(unittest.TestCase):
         mock_thread_instance = MagicMock()
         mock_Thread.return_value = mock_thread_instance
         main.__name__ = "__main__"
-        exec(open("./hdfs_monitoring_main.py").read())
+        exec(open("./main.py").read())
         self.assertEqual(mock_Thread.call_count, len(mock_clusters_info))
         for cluster_detail in mock_clusters_info:
             mock_Thread.assert_any_call(target=GroupValidatorMonitor, args=(cluster_detail,))

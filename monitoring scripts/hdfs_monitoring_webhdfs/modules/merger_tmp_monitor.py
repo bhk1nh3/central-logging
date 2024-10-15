@@ -1,3 +1,4 @@
+
 """
 Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
 This program and the accompanying materials are made available under
@@ -127,7 +128,7 @@ class MergerTmpMonitor:
             })
             self.records.append(record)
 
-    def _process_files(self, location: str, file_statuses: dict, pipeline: str, record: dict):
+    def _analyze_files(self, location: str, file_statuses: dict, pipeline: str, record: dict):
         """
         Processes files and directories from the HDFS location, handling directories with date/year
         in their name and recursively processing other directories.
@@ -169,7 +170,7 @@ class MergerTmpMonitor:
                 try:
                     result = self._get_paths_data(full_path, record)
                     if result:
-                        self._process_files(full_path, result['FileStatuses'], pipeline, record.copy())
+                        self._analyze_files(full_path, result['FileStatuses'], pipeline, record.copy())
                 except Exception as e:
                     logger.error(f"Error processing subdirectory {full_path}: {str(e)}")
                     record.update({
@@ -193,8 +194,8 @@ class MergerTmpMonitor:
             - Sends the message to the Teams channel via the configured webhook URL.
             - Logs the response status from the Teams webhook.
         """
-        workflow_link = get_yaml_config("config/hdfs_paths.yaml").get('workflow_link')
-        proxy = get_yaml_config("config/hdfs_paths.yaml").get('PROXIES')
+        workflow_link = get_yaml_config("config/paths.yaml").get('workflow_link')
+        proxy = get_yaml_config("config/paths.yaml").get('PROXIES')
         MAX_SIZE_BYTES = 25000  # 25 KB
 
         grouped_records = {}
@@ -250,4 +251,3 @@ class MergerTmpMonitor:
                     f"Message successfully sent to Teams: {response.status_code}" if response.status_code == 200 else f"Failed: {response.status_code} - {response.text}")
             except Exception as e:
                 logger.error(f"Exception: {str(e)}")
-
