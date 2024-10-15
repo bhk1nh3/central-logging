@@ -90,7 +90,7 @@ class TestMergerTmpMonitor(unittest.TestCase):
 
     @patch.object(MergerTmpMonitor, '_get_paths_data')
     @patch.object(MergerTmpMonitor, '_fetch_tmp_folder')
-    def test_analyze_files_ignore_metadata_and_success(self, mock_fetch_tmp_folder, mock_get_paths_data):
+    def test_analyze_skip_special_files(self, mock_fetch_tmp_folder, mock_get_paths_data):
         """
         Tests the _analyze_files method to ensure it ignores metadata and success files.
         This test checks that when the _analyze_files method encounters '_spark_metadata'
