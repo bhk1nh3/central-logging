@@ -84,7 +84,7 @@ def merger_tmp_monitoring_main(hdfs_config: dict, pipeline: str, workflow_link: 
                         logger.info(f"Fetching data for location: {location} in cluster: {cluster}")
                         response = monitor._get_paths_data(location, record)
                         if response:
-                            monitor._process_files(location, response['FileStatuses'], pipeline, record.copy())
+                            monitor._analyze_files(location, response['FileStatuses'], pipeline, record.copy())
                         else:
                             record.update({'alerting_key': 'yes', 'alerting_reason': 'No partition created for the HDFS path'})
                             logger.error(
