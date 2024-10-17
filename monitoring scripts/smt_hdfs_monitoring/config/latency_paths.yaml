@@ -1,0 +1,2 @@
+#mention the paths which are not required monitoring.
+# format:  "pipeline|cluster|path": latency_threshold
