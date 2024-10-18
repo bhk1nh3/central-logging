@@ -82,6 +82,16 @@ def get_yaml_config(pipeline) -> list:
     return hosts
 
 
+def get_mes_plant_id() -> yaml:
+    """
+    Load the MES plant ID configuration from a YAML file
+    @returns:dict: A dictionary containing the MES plant ID configurations.
+    """
+    file_path = get_cur_path() + "config/hdfs_command_config.yaml"
+    with open(file_path, 'r') as file:
+        return yaml.safe_load(file)
+
+
 def initialize_connection(host: str, user: str, passwd: str) -> tuple:
     """
     Initialize the connection using Paramiko via SSH client.

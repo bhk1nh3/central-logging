@@ -71,15 +71,19 @@ class HDFSMonitor:
                          and formatted date (str).
         """
         logger.info("Executing HDFS command for location: %s", location)
-        command_patterns = {
-            "SzhP1": f"hdfs dfs -ls -R {location}/bammuid=*/mesplantid=369W* | grep -Ev '_spark_metadata|Found' | sort -k6,7 | tail -1",
-            "WujP": f"hdfs dfs -ls -R {location}/bammuid=*/mesplantid=369V* | grep -Ev '_spark_metadata|Found' | sort -k6,7 | tail -1",
-            "JuP1": f"hdfs dfs -ls -R {location}/bammuid=*/mesplantid=8640* | grep -Ev '_spark_metadata|Found' | sort -k6,7 | tail -1",
-            "CaeP": f"hdfs dfs -ls -R {location}/bammuid=*/mesplantid=3020* | grep -Ev '_spark_metadata|Found' | sort -k6,7 | tail -1",
-        }
+        cluster_plant_mapping = get_mes_plant_id().get('clusters', {})
+
+        def generate_command(location, mesplantid):
+            return f"hdfs dfs -ls -R {location}/bammuid=*/mesplantid={mesplantid}* | grep -Ev '_spark_metadata|Found' | sort -k6,7 | tail -1"
+
         if self._pipeline == "smt":
-            command = command_patterns.get(self._cluster,
-                                           f"hdfs dfs -ls -R {location}/bammuid=*/mesplantid=*/meslineno=*/eventcreatedon=* | grep -Ev '_spark_metadata|Found' | sort -k6,7 | tail -1")
+            mesplantid = cluster_plant_mapping.get(self._cluster)
+            if mesplantid:
+                logger.info(f"Using mesplantid {mesplantid} for cluster {self._cluster}")
+                command = generate_command(location, mesplantid)
+            else:
+                logger.warning(f"mesplantid not found for cluster {self._cluster}. Using default command.")
+                command = f"hdfs dfs -ls -R {location}/bammuid=*/mesplantid=*/meslineno=*/eventcreatedon=* | grep -Ev '_spark_metadata|Found' | sort -k6,7 | tail -1"
         else:
             command = f"hdfs dfs -ls -R {location} | grep -Ev '_spark_metadata|Found' | sort -k6,7 | tail -1"
 
@@ -309,4 +313,5 @@ class HDFSMonitor:
         client.close()
         logger.info("SSH session closed.")
         logger.info("Process completed successfully.")
+
 

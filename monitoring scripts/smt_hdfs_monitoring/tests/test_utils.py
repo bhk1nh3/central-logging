@@ -8,7 +8,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import logging
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch, MagicMock, mock_open
 
 from unittest import mock
 from utils.utils import *
@@ -85,6 +85,26 @@ class TestUtils(unittest.TestCase):
     def test_get_yaml_config(self, mock_get_cur_path, mock_yaml_safe_load, mock_open):
         result = get_yaml_config('test_pipeline')
         self.assertEqual(result, ['host1', 'host2'])
+
+    @patch('builtins.open', new_callable=mock_open,
+           read_data='clusters:\n  SzhP1: "369W"\n  WujP: "369V"\n  JuP1: "8640"\n  CaeP: "3020"')
+    def test_get_mes_plant_id(self, mock_file):
+        """
+       Test the get_mes_plant_id function.
+       This test verifies that the get_mes_plant_id function correctly
+       loads MES plant ID configurations from a mocked YAML file and
+       returns the expected dictionary structure.
+       """
+        expected_result = {
+            'clusters': {
+                'SzhP1': '369W',
+                'WujP': '369V',
+                'JuP1': '8640',
+                'CaeP': '3020',
+            }
+        }
+        result = get_mes_plant_id()
+        self.assertEqual(result, expected_result)
 
     @mock.patch('paramiko.SSHClient')
     def test_initialize_connection_success(self, mock_ssh_client):
