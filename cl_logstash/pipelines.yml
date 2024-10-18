@@ -34,17 +34,11 @@
 - pipeline.id: kpi_logs
   path.config: "${LOGSTASH_BASE}/pipeline/kpi_logs.conf"
   queue.type: persisted
-- pipeline.id: ecu_filebeat_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/ecu_filebeat.conf"
-  queue.type: persisted
 - pipeline.id: cluster_health
   path.config: "${LOGSTASH_BASE}/pipeline/cluster_health.conf"
   queue.type: persisted
 - pipeline.id: tpt_logs
   path.config: "${LOGSTASH_BASE}/pipeline/tpt_logs.conf"
-  queue.type: persisted
-- pipeline.id: ecu_heartbeat_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/ecu_heartbeat.conf"
   queue.type: persisted
 - pipeline.id: shiftbook_status
   path.config: "${LOGSTASH_BASE}/pipeline/shiftbook.conf"
@@ -67,20 +61,11 @@
 - pipeline.id: solace_nh
   path.config: "${LOGSTASH_BASE}/pipeline/solace_nh.conf"
   queue.type: persisted
-- pipeline.id: solace_nh_old
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_nh_old.conf"
-  queue.type: persisted
 - pipeline.id: solace_sz
   path.config: "${LOGSTASH_BASE}/pipeline/solace_sz.conf"
   queue.type: persisted
-- pipeline.id: solace_sz_old
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_sz_old.conf"
-  queue.type: persisted
 - pipeline.id: solace_htv
   path.config: "${LOGSTASH_BASE}/pipeline/solace_htv.conf"
-  queue.type: persisted
-- pipeline.id: solace_htv_old
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_htv_old.conf"
   queue.type: persisted
 - pipeline.id: solace_clj
   path.config: "${LOGSTASH_BASE}/pipeline/solace_clj.conf"
@@ -91,35 +76,20 @@
 - pipeline.id: solace_md
   path.config: "${LOGSTASH_BASE}/pipeline/solace_md.conf"
   queue.type: persisted
-- pipeline.id: solace_md_old
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_md_old.conf"
-  queue.type: persisted
 - pipeline.id: solace_an
   path.config: "${LOGSTASH_BASE}/pipeline/solace_an.conf"
-  queue.type: persisted
-- pipeline.id: solace_an_old
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_an_old.conf"
   queue.type: persisted
 - pipeline.id: solace_rt
   path.config: "${LOGSTASH_BASE}/pipeline/solace_rt.conf"
   queue.type: persisted
-- pipeline.id: solace_rt_old
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_rt_old.conf"
-  queue.type: persisted
 - pipeline.id: solace_szh
   path.config: "${LOGSTASH_BASE}/pipeline/solace_szh.conf"
-  queue.type: persisted
-- pipeline.id: solace_szh_old
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_szh_old.conf"
   queue.type: persisted
 - pipeline.id: solace_brg
   path.config: "${LOGSTASH_BASE}/pipeline/solace_brg.conf"
   queue.type: persisted
 - pipeline.id: solace_mop
   path.config: "${LOGSTASH_BASE}/pipeline/solace_mop.conf"
-  queue.type: persisted
-- pipeline.id: solace_mop_old
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_mop_old.conf"
   queue.type: persisted
 - pipeline.id: solace_pg
   path.config: "${LOGSTASH_BASE}/pipeline/solace_pg.conf"
@@ -144,7 +114,4 @@
   queue.type: persisted
 - pipeline.id: data_publisher
   path.config: "${LOGSTASH_BASE}/pipeline/data_publisher.conf"
-  queue.type: persisted
-- pipeline.id: mesdp_datacompleteness
-  path.config: "${LOGSTASH_BASE}/pipeline/mesdp_datacompleteness.conf"
   queue.type: persisted
