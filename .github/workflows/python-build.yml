@@ -77,12 +77,12 @@ jobs:
       - name: Check contents
         run: ls -ltr
 
-      #      - name: Install Packages
-      #        run: |
-      #          apt-get update
-      #          cp krb5.conf /etc/
-      #          apt-get install -y krb5-user libkrb5-dev
-      #          pip install -r requirements.txt
+      - name: Install Packages
+        run: |
+          apt-get update
+          cp krb5.conf /etc/
+          apt-get install -y krb5-user libkrb5-dev
+          pip install -r requirements.txt
 
       - name: List directories
         run: ls -la
