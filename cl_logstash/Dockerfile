@@ -1,4 +1,4 @@
-FROM bcr-de01.inside.bosch.cloud/centralized_logging/logstash_8_14_3:latest
+FROM bcr-de01.inside.bosch.cloud/centralized_logging/logstash_8_15_2:latest
 
 ENV LOGSTASH_DEBUG=false \
     LOGSTASH_BASE=/usr/share/logstash \
