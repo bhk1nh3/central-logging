@@ -88,7 +88,7 @@ jobs:
         run: ls -la
 
       - name: Execute test cases
-        working-directory: "/monitoring scripts/index_storage_monitoring/"
+        working-directory: "monitoring_scripts/index_storage_monitoring/"
         run: python run_test.py
 
       # # Calling the GitHub app for Chekout, and Release
