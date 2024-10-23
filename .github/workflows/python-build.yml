@@ -83,7 +83,10 @@ jobs:
           cp krb5.conf /etc/
           apt-get install -y krb5-user libkrb5-dev
           pip install -r requirements.txt
-
+          
+      - name: List directories
+        run: ls -la 
+        
       - name: Execute test cases
         working-directory: ./monitoring-scripts/index_storage_monitoring
         run: python run_test.py
