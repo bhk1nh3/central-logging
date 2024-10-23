@@ -1,0 +1,162 @@
+# TODO: split into jobs (build, test, docs, release, deploy)
+name: Python Continuous Integration - Basic Flow
+
+# When to trigger action
+on:
+  # Triggers for every push and pull requests on main and develop branches
+  # Triggers for every push to a tag, including hierarchical tags like v1.0/beta
+  push:
+    branches:
+      - develop
+      - master
+      - "**"
+
+    tags:
+      - "**"
+
+  pull_request:
+    branches:
+      - "**"
+
+  # Enable manual runs from actions tab
+  workflow_dispatch:
+
+# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+# Use bash as execution shell
+defaults:
+  run:
+    shell: bash
+
+# Multiple jobs are executed in parallel per default
+jobs:
+  # Build jar with sbt
+  sbt-build:
+    runs-on: [ linux , raas-azure , external , performance ]
+    container:
+      image: python:3.9
+      env:
+        NO_PROXY: localhost,127.0.0.1,*bosch.com,bosch*.com
+        JAVA_OPTS: >-
+          -Djava.net.useSystemProxies=true -Djdk.http.auth.tunneling.disabledSchemes=false
+          -Djdk.http.auth.proxying.disabledSchemes=false
+          -Dhttp.setFollowRedirects=false
+          -Dhttp.log.level=DEBUG
+          -Dhttp.nonProxyHosts=localhost|*bosch.com
+          -Dsun.jnu.encoding=UTF-8
+          -Dfile.encoding=UTF-8
+          -DLC_CTYPE=UTF-8
+      credentials:
+        username: ${{ secrets.DOCKER_HUB_USER }}
+        password: ${{ secrets.DOCKER_HUB_TOKEN }}
+      ports:
+        - 8080:8080
+        - 3128:3128
+        - 443:443
+
+    # Build steps
+    steps:
+      - name: check python setup
+        run: |
+          python --version
+          pip --version
+          echo $JAVA_OPTS
+
+      # Check out source code
+      - name: checkout Project
+        uses: actions/checkout@v3
+        with:
+          fetch-tags: true
+          set-safe-directory: true
+          token: ${{ secrets.USER_GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: Check contents
+        run: ls -ltr
+
+      - name: Inistall Packages
+        run: |
+          apt-get update
+          cp krb5.conf /etc/
+          apt-get install -y krb5-user libkrb5-dev
+          pip install -r requirements.txt
+
+      - name: Execute test cases
+        run: python ./monitoring-scripts/index_storage_monitoring/run_test.py
+
+      # # Calling the GitHub app for Chekout, and Release
+      # - uses: actions/create-github-app-token@v1
+      #   id: de-build-automation-token
+      #   with:
+      #     app-id: ${{ secrets.DE_BUILD_AUTOMATION_APP_ID }}
+      #     private-key: ${{ secrets.DE_BUILD_AUTOMATION_APP_PK }}
+
+      # # Check out source code
+      # - name: checkout Project
+      #   uses: actions/checkout@v3
+      #   with:
+      #     fetch-tags: true
+      #     set-safe-directory: true
+      #     token: ${{ steps.de-build-automation-token.outputs.token }}
+      #     fetch-depth: 0
+
+      # # Preparing SBT Environment with credentials file and Git config
+      # - name: SBT Environment Preparation
+      #   run: |
+      #     touch ${SBT_CREDENTIALS}
+      #     cat <<EOF > ${SBT_CREDENTIALS}
+      #     realm=Artifactory Realm
+      #     host=artifactory.boschdevcloud.com
+      #     user=${{ secrets.DE_BDC_ARTIFACTORY_USER }}
+      #     password=${{ secrets.DE_BDC_ARTIFACTORY_TOKEN }}
+      #     EOF
+      #     git config --global --add safe.directory '*'
+      #     git config user.email "git1nh3@bosch.com"
+      #     git config user.name "git1nh3"
+
+      # - name: Clean and Compile
+      #   run: sbt compile
+
+      # - name: Scala format check
+      #   run: sbt scalafmtCheckAll
+
+      # - name: Scalafix Analysis
+      #   run: sbt "scalafixAll --check"
+
+      # - name: Scapegoat Analysis
+      #   run: sbt scapegoat
+
+      # - name: test coverage
+      #   run: sbt coverage test coverageAggregate coverageReport
+
+      # - name: publish snapshot
+      #   if: ${{ !contains(github.repository, 'de-shared-workflows') && (github.ref == 'refs/heads/develop') }}
+      #   run: sbt publish
+
+      # # Build Packaging
+      # # TODO: is this needed?
+      # - name: Jar Packaging
+      #   run: sbt package
+
+      #   # Moving teh coverage result to upload to artifact
+      # - name: Move coverage coverage-report
+      #   run: mv ./target/scala*/coverage-report/cobertura.xml .
+
+      # - name: upload coverage report artifact
+      #   uses: actions/upload-artifact@v3.1.3
+      #   if: (github.ref == 'refs/heads/master')
+      #   with:
+      #     name: CODE_COVERAGE_REPORT_ARTIFACT
+      #     path: cobertura.xml
+      #     retention-days: 1
+      #     if-no-files-found: error
+
+      # Clean up the runner image from stored credentials
+      - name: Clean up
+        if: always()
+        run: |
+          rm -rf $HOME/.m2/repository/*
+          rm -rf $HOME/.cache/coursier/v1/*
