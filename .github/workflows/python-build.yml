@@ -85,10 +85,12 @@ jobs:
           pip install -r requirements.txt
 
       - name: List directories
-        run: ls -la
+        run: |
+          cd monitoring_scripts
+          ls -la
 
       - name: Execute test cases
-        working-directory: "monitoring_scripts/cluster_health_monitoring/"
+        working-directory: "monitoring_scripts/cluster_health_monitoring"
         run: python run_test.py
 
       # # Calling the GitHub app for Chekout, and Release
