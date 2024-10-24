@@ -6,6 +6,7 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
+import base64
 import platform
 import unittest
 from unittest.mock import patch, MagicMock
@@ -137,19 +138,32 @@ class TestUtils(unittest.TestCase):
         last_three_folders = "\\".join(path.split('\\')[-3:])
         self.assertEqual(last_three_folders, mock_dirname.return_value)
 
-    def test_get_technical_cred(self):
+    @patch('utils.utils.get_filepath')
+    @patch('utils.utils.yaml.safe_load')
+    def test_get_technical_cred(self, mock_safe_load, mock_get_filepath):
         """
         Test the 'get_technical_cred' function.
 
         This test verifies that the function successfully retrieves non-empty
         user credentials (username and password).
         """
+
+        mock_safe_load.return_value = {
+            'credentials': {
+                'user': base64.b64encode(b'mock_user').decode('utf-8'),
+                'password': base64.b64encode(b'mock_password').decode('utf-8'),
+            }
+        }
+
         user, password = get_technical_cred()
 
         self.assertIsNotNone(user, "User should not be None")
         self.assertIsNotNone(password, "Password should not be None")
         self.assertGreater(len(user), 0, "User should not be empty")
         self.assertGreater(len(password), 0, "Password should not be empty")
+
+        mock_safe_load.assert_called_once()
+        mock_get_filepath.assert_called_once()
 
     def test_parse_response(self):
         """
