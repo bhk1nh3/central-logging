@@ -18,5 +18,6 @@ if __name__ == "__main__":
     try:
         logger.info("Initializing ELKMonitor instance.")
         elk_monitor = ELKMonitor()
+        elk_monitor._fetch_indices_info()
     except Exception as e:
         logger.exception("An error occurred during the execution of the ELK monitoring process.")

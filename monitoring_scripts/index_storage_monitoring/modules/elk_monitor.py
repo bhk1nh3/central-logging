@@ -31,7 +31,6 @@ class ELKMonitor:
         and fetching information about indices.
         """
         self._initialize_credentials()
-        self._fetch_indices_info()
 
     def _initialize_credentials(self) -> None:
         """
