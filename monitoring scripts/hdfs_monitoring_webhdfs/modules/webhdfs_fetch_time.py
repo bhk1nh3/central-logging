@@ -5,10 +5,10 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
+
 import json
 import logging
 import time
-
 import pendulum
 
 from .cluster_functions import Cluster
@@ -54,15 +54,22 @@ class WebHDFSFileTime:
         @param directory_path: The directory path for latency configuration.
         @return: Latency in minutes.
         """
-        latency = 60
         path = "config/latency_paths.yaml"
+        latency_paths = get_yaml_config(path)
+        temp_key = f"{pipeline}|{self.cluster_name}|{directory_path}"
+
+        # Default latency values
         if pipeline == "matdb":
             latency = 1440
         else:
-            temp_key = pipeline + "|" + self.cluster_name + "|" + directory_path
-            latency_paths = get_yaml_config(path)
-            if temp_key in latency_paths.keys():
-                latency = latency_paths[temp_key]
+            latency = 60
+
+        # Check for the latency path in the YAML configuration
+        if temp_key in latency_paths:
+            latency = latency_paths[temp_key]
+        else:
+            self.logger.error(f"Latency key '{temp_key}' not found in latency_paths.yaml. Using default: {latency}.")
+
         self.logger.info(f"Latency for pipeline {pipeline} and cluster {self.cluster_name}: {latency}")
         return latency
 
@@ -93,12 +100,16 @@ class WebHDFSFileTime:
         try:
             modified_time_milliseconds = response.get("modificationTime", 0)
             self.logger.info(f"Modified time milliseconds: {modified_time_milliseconds}")
-            time_diff, cluster_time_millisecond, cluster_time_format = self.get_time_difference(
-                modified_time_milliseconds)
+
+            # Calculate time difference and formats
+            time_diff, cluster_time_millisecond, cluster_time_format = self.get_time_difference(modified_time_milliseconds)
             time_format = self.get_timezone(modified_time_milliseconds)
             self.logger.info(f"Time format: {time_format}")
+
+            # Get latency for the pipeline
             latency = self.get_latency(pipeline, response.get('location', ''))
             self.logger.info(f"Latency: {latency}")
+
             filename = response.get('pathSuffix', '').rsplit('/', 1)[0]
             recent_file_info = {
                 "pathsuffix": response.get("pathSuffix", ""),
