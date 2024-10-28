@@ -1,0 +1,4 @@
+#mention the paths which are not required monitoring.
+## format:  "pipeline|cluster|path": false
+
+"dummy_pipeline|dummy-cluster|dummy_path": false

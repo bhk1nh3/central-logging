@@ -27,7 +27,6 @@ COPY config/ /hdfs_monitoring/config
 COPY modules/ /hdfs_monitoring/modules
 COPY certs/ /hdfs_monitoring/certs
 COPY hdfs_monitoring_main.py /hdfs_monitoring/hdfs_monitoring_main.py
-COPY merger_tmp_main.py /hdfs_monitoring/merger_tmp_main.py
 COPY dte1nh3.keytab /hdfs_monitoring/dte1nh3.keytab
 COPY requirements.txt /hdfs_monitoring/requirements.txt
 

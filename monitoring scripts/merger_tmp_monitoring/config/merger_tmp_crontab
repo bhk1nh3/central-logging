@@ -1,0 +1,4 @@
+##Merger Monitoring crontab
+
+0 7 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/merger_tmp_main.py --pipeline mes_dp >/dev/null 2>&1
+
