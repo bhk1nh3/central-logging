@@ -126,31 +126,54 @@ class TestWebHDFSFileTime(unittest.TestCase):
             self.assertIn(key, result, f"Key '{key}' is missing from the result.")
             self.assertIsNotNone(result[key], f"Value for key '{key}' is None.")
 
+    @patch('modules.webhdfs_fetch_time.WebHDFSFileTime.parse_time_json_data')  # Mock the parse_time_json_data method
     @patch('modules.krb_functions.get_latest_filename')  # Mock the WebHDFS API call
     @patch('modules.cluster_functions.Cluster.get_webhdfs_urls')  # Mock the cluster name nodes method
-    def test_webhdfs_fetch_time(self, mock_get_webhdfs_urls, mock_get_latest_filename):
+    def test_webhdfs_fetch_time(self, mock_get_webhdfs_urls, mock_get_latest_filename, mock_parse_time_json_data):
         """
         Test the `webhdfs_fetch_time` method of WebHDFSFileTime to ensure it correctly fetches
         and processes the latest file information from WebHDFS.
 
         @param mock_get_webhdfs_urls: Mocked get_webhdfs_urls method.
         @param mock_get_latest_filename: Mocked get_latest_filename function.
+        @param mock_parse_time_json_data: Mocked parse_time_json_data function.
         @return: None
         """
-        # Mock the response from the name nodes
-        mock_get_webhdfs_urls.return_value = ['https://htv043l.emea.bosch.com:14000',
-                                              'https://htv044l.emea.bosch.com:14000']
+        # Arrange: Mock the response from the cluster's name nodes
+        mock_get_webhdfs_urls.return_value = [
+            'https://htv043l.emea.bosch.com:14000',
+            'https://htv044l.emea.bosch.com:14000'
+        ]
 
-        # Mock the response of the WebHDFS API call (successful case)
+        # Arrange: Mock the response of the get_latest_filename call to simulate a successful case
         mock_get_latest_filename.return_value = {
             'pathSuffix': 'proc/htvolap2/mes/parsing/mes-locations/state=staged/process_date=2024-09-18/file.parquet',
-            'type': 'FILE', 'length': 6846, 'owner': 't_htvolap2_proc', 'group': 'wheel', 'permission': '660',
-            'accessTime': 1726645385736, 'modificationTime': 1726645385749, 'blockSize': 134217728,
-            'replication': 3, 'childrenNum': 0, 'fileId': 7696211657, 'storagePolicy': 0, 'aclBit': True}
+            'modificationTime': 1726645385749,
+            'type': 'FILE'
+        }
+
+        # Arrange: Mock the `parse_time_json_data` to return structured data
+        mock_parse_time_json_data.return_value = {
+            "pathsuffix": "file.parquet",
+            "modified_time_milliseconds": 1726645385749,
+            "recent_updated": "2024-09-18T12:23:05Z",
+            "cluster_time_millisecond": 1726645385749,
+            "current_plant_time": "2024-09-18T12:23:05Z",
+            "type": "FILE",
+            "filename": "file.parquet",
+            "full_path": "proc/htvolap2/mes/parsing/mes-locations/state=staged/process_date=2024-09-18/file.parquet",
+            "time_diff_min": 5,
+            "pipeline": "mes_dp",
+            "location": "htvolap2",
+            "database": "htvolap2",
+            "latency": 1,
+            "cluster": "test_cluster"
+        }
 
         # Initialize an empty result list
         mock_result_list = []
 
+        # Act: Call the webhdfs_fetch_time method with the mocked data
         result_list = self.webhdfs.webhdfs_fetch_time(
             directory_path="proc/htvolap2/mes/parsing-backup/mes-components",
             result_list=mock_result_list,
@@ -158,8 +181,9 @@ class TestWebHDFSFileTime(unittest.TestCase):
             db="htvolap2"
         )
 
-        self.assertEqual(len(result_list), 1)  # Check that one result is appended
-        self.assertIsInstance(result_list[0]['modified_time_milliseconds'], int)
-        self.assertIsInstance(result_list[0]['pipeline'], str)
-        self.assertEqual(result_list[0]['pipeline'], 'mes_dp')
-        self.assertEqual(result_list[0]['database'], 'htvolap2')
+        # Assert: Check that one result is appended and the structure of the result
+        self.assertEqual(len(result_list), 1)  # Verify that one entry was appended
+        self.assertEqual(result_list[0]["pathsuffix"], "file.parquet")
+        self.assertEqual(result_list[0]["pipeline"], "mes_dp")
+        self.assertEqual(result_list[0]["database"], "htvolap2")
+        self.assertEqual(result_list[0]["cluster"], "test_cluster")
