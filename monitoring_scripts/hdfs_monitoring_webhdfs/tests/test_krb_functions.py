@@ -8,7 +8,10 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import logging
 import unittest
 from unittest.mock import patch, Mock
+import os
+import warnings
 
+warnings.filterwarnings('ignore')
 import requests
 from modules.krb_functions import webhdfs_api_call, process_file_status, get_latest_filename
 from requests_kerberos import HTTPKerberosAuth, REQUIRED
@@ -30,28 +33,55 @@ class TestHDFSFunctions(unittest.TestCase):
         logging.disable(logging.NOTSET)
 
     @patch('requests.get')
-    def test_webhdfs_api_call_success(self, mock_get):
+    @patch('os.name', 'nt')
+    @unittest.skipIf(os.name != 'nt', "Test skipped on non-Windows OS")
+    def test_webhdfs_api_call_without_cert_windows(self, mock_get):
         """
-        Test the successful case of the `webhdfs_api_call` function.
-
-        @param mock_get: Mocked `requests.get` method.
+        Test `webhdfs_api_call` without CERT_PATH on a Windows system.
         """
-        # Mock the response from requests.get
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.raise_for_status = Mock()
         mock_get.return_value = mock_response
 
-        result = webhdfs_api_call('https://htv043l.emea.bosch.com:14000',
-                                  'proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output',
-                                  '?op=LISTSTATUS')
+        result = webhdfs_api_call(
+            'https://localhost:14000',
+            'proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output',
+            '?op=LISTSTATUS'
+        )
         mock_get.assert_called_once_with(
-            'https://htv043l.emea.bosch.com:14000/webhdfs/v1/proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output?op=LISTSTATUS',
-            proxies=unittest.mock.ANY,
+            'https://localhost:14000/webhdfs/v1/proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output?op=LISTSTATUS',
             headers={'content-type': 'application/octet-stream'},
-            auth=unittest.mock.ANY
+            auth=unittest.mock.ANY,
+            verify=False
         )
         self.assertEqual(result, mock_response)
+
+    @patch('requests.get')
+    @patch('os.name', 'posix')  # Mocking as Linux (os.name = 'posix')
+    @unittest.skipIf(os.name == 'nt', "Test skipped on Windows")
+    def test_webhdfs_api_call_with_cert_path_linux(self, mock_get):
+        """
+        Test `webhdfs_api_call` when CERT_PATH is set and running on a non-Windows system.
+        """
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.raise_for_status = Mock()
+        mock_get.return_value = mock_response
+
+        with patch('os.path.isfile', return_value=True), patch('CERT_PATH', '/path/to/cert'):
+            result = webhdfs_api_call(
+                'https://localhost:14000',
+                'proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output',
+                '?op=LISTSTATUS'
+            )
+            mock_get.assert_called_once_with(
+                'https://localhost:14000/webhdfs/v1/proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output?op=LISTSTATUS',
+                headers={'content-type': 'application/octet-stream'},
+                auth=unittest.mock.ANY,
+                verify='/path/to/cert'
+            )
+            self.assertEqual(result, mock_response)
 
     @patch('requests.get')
     def test_webhdfs_api_call_failure(self, mock_get):
@@ -93,22 +123,6 @@ class TestHDFSFunctions(unittest.TestCase):
         result_path, result_entry = process_file_status(entry, path)
         self.assertIsNone(result_path)
         self.assertIsNone(result_entry)
-
-    # @patch('modules.krb_functions.find_latest_file')
-    # def test_find_latest_file(self, mock_find_latest_file):
-    #     """
-    #     Test the 'find_latest_file' function to ensure it returns a valid file path and metadata.
-    #
-    #     @param mock_find_latest_file: Mocked 'find_latest_file' function from 'modules.krb_functions'.
-    #     """
-    #     protocol_node_port = 'https://htv043l.emea.bosch.com:14000'
-    #     path = '/proc/radar/mrr_xml_raw_vasapi_source'
-    #
-    #     mock_find_latest_file.return_value = ('/mocked/file/path', {'modificationTime': 1633036800000})
-    #     latest_filepath, latest_entry = find_latest_file(protocol_node_port, path)
-    #
-    #     self.assertIsNotNone(latest_filepath)
-    #     self.assertIsNotNone(latest_entry)
 
     def test_get_latest_filename(self):
         """

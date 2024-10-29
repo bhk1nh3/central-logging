@@ -27,9 +27,9 @@ def main():
     """
     Discover and run test cases from a specified directory and pattern.
     """
-    if not PROXIES and os.name == 'nt':
-        logging.info("Enable proxy in krb functions to perform all the test cases")
-        raise SystemExit
+    # if not PROXIES and os.name == 'nt':
+    #     logging.info("Enable proxy in krb functions to perform all the test cases")
+    #     raise SystemExit
 
     loader = TestLoader()
     suite = loader.discover(start_dir=str(_TESTCASES_PATH), pattern=_TESTCASES_PATTERN)

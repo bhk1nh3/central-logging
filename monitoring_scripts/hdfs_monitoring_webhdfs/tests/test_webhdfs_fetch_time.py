@@ -151,14 +151,13 @@ class TestWebHDFSFileTime(unittest.TestCase):
         # Initialize an empty result list
         mock_result_list = []
 
-        # Call the method under test
         result_list = self.webhdfs.webhdfs_fetch_time(
             directory_path="proc/htvolap2/mes/parsing-backup/mes-components",
             result_list=mock_result_list,
             pipeline="mes_dp",
             db="htvolap2"
         )
-        # Assertions to check if the result list was correctly appended
+
         self.assertEqual(len(result_list), 1)  # Check that one result is appended
         self.assertIsInstance(result_list[0]['modified_time_milliseconds'], int)
         self.assertIsInstance(result_list[0]['pipeline'], str)
