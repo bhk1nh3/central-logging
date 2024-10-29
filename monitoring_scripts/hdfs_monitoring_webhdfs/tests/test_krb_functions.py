@@ -124,16 +124,25 @@ class TestHDFSFunctions(unittest.TestCase):
         self.assertIsNone(result_path)
         self.assertIsNone(result_entry)
 
-    def test_get_latest_filename(self):
+    @patch('modules.krb_functions.find_latest_file')
+    def test_get_latest_filename(self, mock_find_latest_file):
         """
-        Test case for the `get_latest_filename` function.
-
-        Checks if the returned result contains 'pathSuffix' and 'modificationTime' keys with non-empty values.
+        Test the `get_latest_filename` function by mocking `find_latest_file`.
         """
-        result = get_latest_filename('https://htv043l.emea.bosch.com:14000', 'proc/radar/mrr_xml_raw_vasapi_source')
-
+        mock_filepath = '/mock/path/latest_file.txt'
+        mock_metadata = {
+            'modificationTime': 1672531199000,
+            'pathSuffix': 'latest_file.txt',
+            'type': 'FILE',
+            'length': 1024
+        }
+        mock_find_latest_file.return_value = (mock_filepath, mock_metadata)
+        protocol_node_port = 'https://localhost:14000'
+        path = 'proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output'
+        result = get_latest_filename(protocol_node_port, path)
+        self.assertIsInstance(result, dict)
         self.assertIn('pathSuffix', result)
-        self.assertTrue(result['pathSuffix'])
+        self.assertEqual(result['pathSuffix'], mock_filepath)
+        self.assertEqual(result['modificationTime'], mock_metadata['modificationTime'])
 
-        self.assertIn('modificationTime', result)
-        self.assertTrue(result['modificationTime'])
+        mock_find_latest_file.assert_called_once_with(protocol_node_port, path)

@@ -15,14 +15,14 @@ from modules.merger_tmp_monitor import MergerTmpMonitor
 
 
 # @pytest.fixture
-# def setup_monitor():
-#     """
-#     Fixture to set up a MergerTmpMonitor instance for testing.
-#     @returns: MergerTmpMonitor: An instance of the MergerTmpMonitor class initialized with a test cluster name.
-#     """
-#     cluster_name = "test_cluster"
-#     monitor = MergerTmpMonitor(cluster_name)
-#     return monitor
+def setup_monitor():
+    """
+    Fixture to set up a MergerTmpMonitor instance for testing.
+    @returns: MergerTmpMonitor: An instance of the MergerTmpMonitor class initialized with a test cluster name.
+    """
+    cluster_name = "test_cluster"
+    monitor = MergerTmpMonitor(cluster_name)
+    return monitor
 
 
 class TestMergerTmpMonitor(unittest.TestCase):

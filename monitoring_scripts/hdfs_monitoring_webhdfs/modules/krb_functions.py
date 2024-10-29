@@ -20,7 +20,7 @@ kerbos_auth = HTTPKerberosAuth(mutual_authentication=REQUIRED, sanitize_mutual_e
 #  {"http":"http://username:password@proxyhost:proxyport","https":"http://username:password@proxyhost:proxyport"}
 PROXIES = None
 
-CERT_PATH = "hdfs_monitoring/certs/Bosch-CA-bundle.cert.pem"
+CERT_PATH = "/hdfs_monitoring/certs/Bosch-CA-bundle.cert.pem"
 
 
 def webhdfs_api_call(protocol_node_port: str, path: str, api_endpoint: str) -> Union[requests.Response, None]:
