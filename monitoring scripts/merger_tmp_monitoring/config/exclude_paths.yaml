@@ -1,0 +1,16 @@
+#mention the paths which are not required monitoring.
+## format:  "pipeline|cluster|path": false
+
+"dummy_pipeline|dummy-cluster|dummy_path": false
+
+#MES PDAMDA PATHS
+"mes_pdamda|MdP|proc/mes_pdamda/pda-mda/vasapi/quantities/transformed": false
+"mes_pdamda|RtP2|proc/mes_pdamda/pda-mda/vasapi/quantities/transformed": false
+"mes_pdamda|RtP2|proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed": false
+"mes_pdamda|SzP|proc/mes_pdamda/pda-mda/vasapi/quantities/transformed": false
+"mes_pdamda|SzP|proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed": false
+"mes_pdamda|SzhP1|proc/mes_pdamda/pda-mda/vasapi/part_missing/transformed": false
+"mes_pdamda|SzhP1|proc/mes_pdamda/pda-mda/vasapi/quantities/transformed": false
+"mes_pdamda|SzhP1|proc/mes_pdamda/pda-mda/vasapi/jam/transformed": false
+"mes_pdamda|SzhP1|proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed": false
+"mes_pdamda|HtvP|proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed": false
