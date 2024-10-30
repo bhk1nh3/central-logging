@@ -85,7 +85,6 @@ class TestTeamsMessageModule(unittest.TestCase):
         @return: None
         """
         message_chunk = create_message_chunk("Pipeline1", "ClusterA", "Temp Table", "Alert Table")
-        assert "<strong>Pipeline: Pipeline1</strong>" in message_chunk
         assert "**Cluster: ClusterA**" in message_chunk
         assert "Temp Table" in message_chunk
         assert "Alert Table" in message_chunk

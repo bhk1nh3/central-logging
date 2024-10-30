@@ -1,7 +1,6 @@
 workflow_link : <<TEAMS WORKFLOW LINK>>
 PROXIES: <<PROXY>>
 
-
 webhdfs:
   name_node_port: "14000"
 
@@ -114,10 +113,9 @@ mes_pdamda:
     - SzP
     - SzhP1
     - HtvP
+    - JuP1
   path:
     - proc/mes_pdamda/pda-mda/vasapi/changeover/transformed
-    - proc/mes_pdamda/pda-mda/vasapi/source/transformed
-    - proc/mes_pdamda/pda-mda/vasapi/sink_checkpoint/transformed
     - proc/mes_pdamda/pda-mda/vasapi/error/transformed
     - proc/mes_pdamda/pda-mda/vasapi/part_missing/transformed
     - proc/mes_pdamda/pda-mda/vasapi/quantities/transformed
@@ -129,7 +127,6 @@ mes_pdamda:
 smt:
   clusters:
     - PgP1
-    - WujP
     - MdP
     - RtP2
     - SzP
@@ -140,10 +137,7 @@ smt:
     - CljP
     - JuP1
     - NhP1
-    - CeaP
 
-  ict_paths:
-    - /main/core/ict_tests
   smt_tmp_path:
     - /main/tmp/.transmission/asmProgramDataSourceReplay
     - /main/tmp/.transmission/asmTraceDataSourceReplay
@@ -159,20 +153,6 @@ smt:
     - /main/tmp/.transmission/smdTraceDataSourceReplay
     - /main/tmp/.transmission/spiTestsSourceReplay
     - /main/tmp/.transmission/sppProcessSourceReplay
-  path:
-    - /main/core/lmp_markings
-    - /main/core/rfl_solderings
-    - /main/core/smd_traces
-    - /main/core/spi_tests
-    - /main/core/smd_programs
-    - /main/core/spp_prints
-    - /main/core/plc_errors
-    - /main/core/inspections
-    - /main/core/mae_telegrams
-    - /main/core/panacim1001
-    - /main/core/panacim520
-    - /main/core/smd_asm_programs
-    - /main/core/smd_asm_traces
 
 radar:
   clusters:
@@ -332,9 +312,7 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     smt:
-      - smt
       - smt_tmp_path
     matdb:
       - matdb
@@ -351,7 +329,6 @@ clusters:
       - brg026l.emea.bosch.com
     timezone: Europe/Paris
     smt:
-      - smt
       - smt_tmp_path
     matdb:
       - matdb
@@ -359,7 +336,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     radar:
       db:
         - radar
@@ -376,8 +352,6 @@ clusters:
       - ju2010l.us.bosch.com
       - ju2009l.us.bosch.com
     timezone: America/Chihuahua
-    smt:
-      - smt
 
   CeaP_AnP:
     host: an0vm004.de.bosch.com
@@ -397,7 +371,6 @@ clusters:
       - clj019l.emea.bosch.com
     timezone: Europe/Bucharest
     smt:
-      - smt
       - smt_tmp_path
     webscada:
       - webscada
@@ -406,7 +379,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mmpd:
       - mmpd
     matdb:
@@ -434,7 +406,6 @@ clusters:
         - /mrr_xml_raw_vasapi_source
         - /mrr_xml_raw_vasapi
     smt:
-      - smt
       - smt_tmp_path
     rexroth:
       - rexroth
@@ -442,7 +413,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     matdb:
       - matdb
     mmpd:
@@ -475,13 +445,13 @@ clusters:
       - jumes41
       - jumes32
     smt:
-      - smt
       - smt_tmp_path
+    mes_pdamda:
+      - mes_pdamda
     mws:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mmpd:
       - mmpd
     radar:
@@ -507,11 +477,9 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mes_pdamda:
       - mes_pdamda
     smt:
-      - smt
       - smt_tmp_path
     mmpd:
       - mmpd
@@ -534,7 +502,6 @@ clusters:
       - mws_xml
       - mws_xml_archive
       - mws_impala
-      - end-to-end/replay/solace-source
     mmpd:
       - mmpd
 
@@ -551,9 +518,7 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     smt:
-      - smt
       - smt_tmp_path
     matdb:
       - matdb
@@ -572,7 +537,6 @@ clusters:
     mes:
       - pg1mes1
     smt:
-      - smt
       - smt_tmp_path
     matdb:
       - matdb
@@ -584,7 +548,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mes_dp:
       - quality_data
     webscada:
@@ -603,13 +566,11 @@ clusters:
     webscada:
       - webscada
     smt:
-      - smt
       - smt_tmp_path
     mws:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mes_pdamda:
       - mes_pdamda
     mmpd:
@@ -652,10 +613,7 @@ clusters:
       - mws_xml_wuj
       - mws_xml_archive_wuj
       - mws_impala
-      - end-to-end/replay/solace-source
-      - end-to-end/replay/solace-source-wuj
     smt:
-      - smt
       - smt_tmp_path
     matdb:
       - matdb
@@ -675,9 +633,7 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     smt:
-      - smt
       - smt_tmp_path
     matdb:
       - matdb
@@ -708,5 +664,3 @@ clusters:
         - /mrr_xml_raw_vasapi
     mes_dp:
       - quality_data
-    smt:
-      - smt
