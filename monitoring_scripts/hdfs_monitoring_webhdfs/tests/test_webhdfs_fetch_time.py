@@ -180,9 +180,8 @@ class TestWebHDFSFileTime(unittest.TestCase):
             pipeline="mes_dp",
             db="htvolap2"
         )
-
-        # Assert: Check that one result is appended and the structure of the result
-        self.assertEqual(len(result_list), 1)  # Verify that one entry was appended
+        print(result_list)
+        self.assertEqual(len(result_list), 1)
         self.assertEqual(result_list[0]["pathsuffix"], "file.parquet")
         self.assertEqual(result_list[0]["pipeline"], "mes_dp")
         self.assertEqual(result_list[0]["database"], "htvolap2")
