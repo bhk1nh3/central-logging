@@ -38,10 +38,9 @@ class TestMergerTmpMonitor(unittest.TestCase):
     @patch('modules.cluster_functions.load_cluster_vars')
     def setUp(self, mock_load_cluster_vars):
         """
-        The setUp method initializes the test environment for the MergerTmpMonitor class.
-        It sets up a mock_load_cluster_vars function to return a dummy value for the 'webhdfs' key.
-        It also initializes the cluster attribute with the value 'test_cluster' and creates an instance of the MergerTmpMonitor class.
-        Finally, it initializes an empty list for the records attribute of the monitor instance.
+        Set up the test environment for the MergerTmpMonitor class.
+
+        @param mock_load_cluster_vars: Mocked load_cluster_vars function.
         """
         mock_load_cluster_vars.return_value = {
             'webhdfs': 'dummy_value',
@@ -58,14 +57,9 @@ class TestMergerTmpMonitor(unittest.TestCase):
     @patch.object(MergerTmpMonitor, '_get_paths_data')
     def test_fetch_tmp_folder_found_tmp(self, mock_get_paths_data):
         """
-        Tests the _fetch_tmp_folder method when a 'tmp' folder is found.
-        This test simulates the response from the _get_paths_data method to check if the
-        _fetch_tmp_folder method correctly identifies a 'tmp' file and updates the record accordingly.
-        @assertions:
-            - Ensures 'alerting_key' is set to 'yes' in the record.
-            - Confirms 'alerting_reason' indicates 'Found tmp folder'.
-            - Checks that 'final_location' contains the path of the 'tmp' file.
-            - Validates that one record is added to the monitor's records.
+        Test _fetch_tmp_folder when a 'tmp' folder is found.
+
+        @param mock_get_paths_data: Mocked _get_paths_data method.
         """
         mock_response = {
             'FileStatuses': {
@@ -92,12 +86,10 @@ class TestMergerTmpMonitor(unittest.TestCase):
     @patch.object(MergerTmpMonitor, '_fetch_tmp_folder')
     def test_analyze_skip_special_files(self, mock_fetch_tmp_folder, mock_get_paths_data):
         """
-        Tests the _analyze_files method to ensure it ignores metadata and success files.
-        This test checks that when the _analyze_files method encounters '_spark_metadata'
-        and 'success' files, it does not process them and correctly calls the
-        _fetch_tmp_folder method for other directories.
-        @assertions:
-            - Ensures that _fetch_tmp_folder is called exactly once for valid directories.
+        Test _analyze_files to ignore metadata and success files.
+
+        @param mock_fetch_tmp_folder: Mocked _fetch_tmp_folder method.
+        @param mock_get_paths_data: Mocked _get_paths_data method.
         """
         location = 'hdfs:///path/to/folder'
         file_statuses = {
@@ -117,13 +109,11 @@ class TestMergerTmpMonitor(unittest.TestCase):
     @patch.object(MergerTmpMonitor, '_fetch_tmp_folder')
     def test_analyze_files_found_directory_with_date_year(self, mock_fetch_tmp_folder, mock_get_paths_data):
         """
-         Tests the _analyze_files method for a directory containing a date/year.
-         This test checks that when the _analyze_files method encounters a directory
-         named with a date (e.g., '2023-10-02'), it correctly calls the
-         _fetch_tmp_folder method to process it.
-         @assertions:
-             - Ensures that _fetch_tmp_folder is called exactly once for the date directory.
-         """
+        Test _analyze_files for a directory with a date/year.
+
+        @param mock_fetch_tmp_folder: Mocked _fetch_tmp_folder method.
+        @param mock_get_paths_data: Mocked _get_paths_data method.
+        """
         location = 'hdfs:///path/to/folder'
         file_statuses = {
             'FileStatus': [
@@ -136,11 +126,13 @@ class TestMergerTmpMonitor(unittest.TestCase):
         mock_fetch_tmp_folder.assert_called_once()
 
     @patch('requests.post')
-    @patch('modules.merger_tmp_monitor.get_yaml_config')
+    @patch('utils.utils.get_yaml_config')
     def test_send_to_teams(self, mock_get_yaml_config, mock_post):
         """
-        Tests the `_send_to_teams` method by mocking requests.post and the YAML config loading.
-        Ensures the message is split properly if it exceeds the max byte size.
+        Test _send_to_teams by mocking requests.post and YAML config loading.
+
+        @param mock_get_yaml_config: Mocked get_yaml_config function.
+        @param mock_post: Mocked requests.post method.
         """
         mock_get_yaml_config.return_value = {'workflow_link': 'https://fake_webhook_url'}
 
@@ -162,4 +154,3 @@ class TestMergerTmpMonitor(unittest.TestCase):
         self.assertIn('Records Summary for TMP Worker folder', sent_message)
         self.assertIn('Records Summary for ERROR Paths', sent_message)
         self.assertEqual(mock_post.call_count, 1)
-
