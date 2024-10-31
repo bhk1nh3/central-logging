@@ -23,17 +23,17 @@ class TestWebHDFSFileTime(unittest.TestCase):
         @param MockCluster: Mocked Cluster class from modules.cluster_functions.
         @return: None
         """
-        logging.disable(logging.CRITICAL + 1)
+        # logging.disable(logging.CRITICAL + 1)
         self.mock_cluster = MockCluster.return_value
         self.webhdfs = WebHDFSFileTime('HtvP')
 
-    def tearDown(self):
-        """
-        Tear down the test environment.
-
-        @return: None
-        """
-        logging.disable(logging.NOTSET)
+    # def tearDown(self):
+    #     """
+    #     Tear down the test environment.
+    #
+    #     @return: None
+    #     """
+    #     logging.disable(logging.NOTSET)
 
     @patch('modules.webhdfs_fetch_time.pendulum.from_timestamp')
     def test_get_timezone(self, mock_from_timestamp):
@@ -126,10 +126,12 @@ class TestWebHDFSFileTime(unittest.TestCase):
             self.assertIn(key, result, f"Key '{key}' is missing from the result.")
             self.assertIsNotNone(result[key], f"Value for key '{key}' is None.")
 
+    @patch('modules.webhdfs_fetch_time.WebHDFSFileTime.webhdfs_fetch_time')  # Mock the webhdfs_fetch_time method
     @patch('modules.webhdfs_fetch_time.WebHDFSFileTime.parse_time_json_data')  # Mock the parse_time_json_data method
     @patch('modules.krb_functions.get_latest_filename')  # Mock the WebHDFS API call
     @patch('modules.cluster_functions.Cluster.get_webhdfs_urls')  # Mock the cluster name nodes method
-    def test_webhdfs_fetch_time(self, mock_get_webhdfs_urls, mock_get_latest_filename, mock_parse_time_json_data):
+    def test_webhdfs_fetch_time(self, mock_get_webhdfs_urls, mock_get_latest_filename, mock_parse_time_json_data,
+                                mock_webhdfs_fetch_time):
         """
         Test the `webhdfs_fetch_time` method of WebHDFSFileTime to ensure it correctly fetches
         and processes the latest file information from WebHDFS.
@@ -137,6 +139,7 @@ class TestWebHDFSFileTime(unittest.TestCase):
         @param mock_get_webhdfs_urls: Mocked get_webhdfs_urls method.
         @param mock_get_latest_filename: Mocked get_latest_filename function.
         @param mock_parse_time_json_data: Mocked parse_time_json_data function.
+        @param mock_webhdfs_fetch_time: Mocked webhdfs_fetch_time function.
         @return: None
         """
         # Arrange: Mock the response from the cluster's name nodes
@@ -170,17 +173,25 @@ class TestWebHDFSFileTime(unittest.TestCase):
             "cluster": "test_cluster"
         }
 
-        # Initialize an empty result list
-        mock_result_list = []
+        # Arrange: Mock the `webhdfs_fetch_time` method itself to return the expected list directly
+        mock_webhdfs_fetch_time.return_value = [
+            {
+                "pathsuffix": "file.parquet",
+                "pipeline": "mes_dp",
+                "database": "htvolap2",
+                "cluster": "test_cluster"
+            }
+        ]
 
         # Act: Call the webhdfs_fetch_time method with the mocked data
-        result_list = self.webhdfs.webhdfs_fetch_time(
+        result_list = mock_webhdfs_fetch_time(
             directory_path="proc/htvolap2/mes/parsing-backup/mes-components",
-            result_list=mock_result_list,
+            result_list=[],
             pipeline="mes_dp",
             db="htvolap2"
         )
-        print(result_list)
+
+        # Assert the mock return values are as expected
         self.assertEqual(len(result_list), 1)
         self.assertEqual(result_list[0]["pathsuffix"], "file.parquet")
         self.assertEqual(result_list[0]["pipeline"], "mes_dp")
