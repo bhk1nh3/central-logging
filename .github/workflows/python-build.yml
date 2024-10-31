@@ -91,7 +91,7 @@ jobs:
       #          pwd
 
       - name: Execute test cases
-        working-directory: "monitoring_scripts/index_storage_monitoring/"
+        working-directory: "monitoring_scripts/hdfs_monitoring_webhdfs/"
         run: python run_tests.py
 
       # # Calling the GitHub app for Chekout, and Release
