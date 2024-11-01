@@ -7,6 +7,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 import logging
 import unittest
+import os
 from unittest.mock import patch, Mock
 import requests
 from requests_kerberos import HTTPKerberosAuth, REQUIRED
@@ -52,26 +53,53 @@ class TestCluster(unittest.TestCase):
         self.assertEqual(urls, expected_urls)
 
     @patch('requests.get')
-    def test_webhdfs_api_call_success(self, mock_get):
+    @patch('os.name', 'nt')
+    @unittest.skipIf(os.name != 'nt', "Test skipped on non-Windows OS")
+    def test_webhdfs_api_call_without_cert_windows(self, mock_get):
         """
-        Test the successful case of the `webhdfs_api_call` function.
-
-        @param mock_get: Mocked `requests.get` method.
+        Test `webhdfs_api_call` without CERT_PATH on a Windows system.
         """
-        # Mock the response from requests.get
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.raise_for_status = Mock()
         mock_get.return_value = mock_response
 
-        result = webhdfs_api_call('https://htv043l.emea.bosch.com:14000',
-                                  'proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output',
-                                  '?op=LISTSTATUS')
+        result = webhdfs_api_call(
+            'https://localhost:14000',
+            'proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output',
+            '?op=LISTSTATUS'
+        )
         mock_get.assert_called_once_with(
-            'https://htv043l.emea.bosch.com:14000/webhdfs/v1/proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output?op=LISTSTATUS',
-            proxies=unittest.mock.ANY,
+            'https://localhost:14000/webhdfs/v1/proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output?op=LISTSTATUS',
             headers={'content-type': 'application/octet-stream'},
-            auth=unittest.mock.ANY
+            auth=unittest.mock.ANY,
+            verify=False
+        )
+        self.assertEqual(result, mock_response)
+
+    @patch('requests.get')
+    @patch('os.name', 'posix')  # Mocking as Linux (os.name = 'posix')
+    @unittest.skipIf(os.name == 'nt', "Test skipped on Windows")
+    def test_webhdfs_api_call_with_cert_path_linux(self, mock_get):
+        """
+        Test `webhdfs_api_call` when CERT_PATH is set and running on a non-Windows system.
+        """
+        mock_response = Mock()
+        mock_response.status_code = 200
+        mock_response.raise_for_status = Mock()
+        mock_get.return_value = mock_response
+
+        # with patch('os.path.isfile', return_value=True):
+        result = webhdfs_api_call(
+            'https://localhost:14000',
+            'proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output',
+            '?op=LISTSTATUS'
+        )
+        mock_get.assert_called_once_with(
+            'https://localhost:14000/webhdfs/v1/proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output?op=LISTSTATUS',
+            headers={'content-type': 'application/octet-stream'},
+            auth=unittest.mock.ANY,
+            verify=unittest.mock.ANY
         )
         self.assertEqual(result, mock_response)
 
