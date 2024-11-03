@@ -8,7 +8,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 from utils.utils import *
 
-logger = setup_logging()
+from config.logging_setup import setup_logging
 
 warnings.filterwarnings('ignore')
 header = {"Content-Type": "application/json", "Accept": "application/json"}
@@ -34,13 +34,13 @@ class TableauViewMonitor:
         Initializes cluster information, retrieves login credentials, sets up Tableau authentication,
         builds the login URL, and triggers the main workflow.
         """
-        self.__initialize_cluster_info(cluster_info)
-        self._login_data = self.__get_login_cred()
-        self._tableau_auth = self.__get_tableau_auth()
-        self.__build_login_url()
-        self.__main_function()
+        self.logger = setup_logging()
+        self._initialize_cluster_info(cluster_info)
+        self._login_data = self._get_login_cred()
+        self._tableau_auth = self._get_tableau_auth()
+        self._build_login_url()
 
-    def __initialize_cluster_info(self, cluster_info: dict) -> None:
+    def _initialize_cluster_info(self, cluster_info: dict) -> None:
         """
         Initializes cluster-specific information for the TableauViewMonitor.
         Parameters:
@@ -57,13 +57,13 @@ class TableauViewMonitor:
         self._project_smt = cluster_info['smt_project']
         self._project_bi = cluster_info['bi_project']
 
-    def __get_login_cred(self) -> dict:
+    def _get_login_cred(self) -> dict:
         """
-        Reads credentials from the `cred.json` file and formats them with the appropriate
+        Reads credentials from the `cred_store.json` file and formats them with the appropriate
         token name, token secret, and content URL.
         @returns: dict: A dictionary containing the formatted login credentials.
         """
-        with open(get_cur_path() + "config/cred.json") as f:
+        with open(get_cur_path() + "config/cred_store.json") as f:
             login_data = json.loads(f.read() % {
                 "tokenname": self._token_name,
                 "tokensecret": self._token_secret,
@@ -71,7 +71,7 @@ class TableauViewMonitor:
             })
         return login_data
 
-    def __get_tableau_auth(self) -> dict:
+    def _get_tableau_auth(self) -> dict:
         """
         Reads the Tableau authentication data from the `cred_store.json` file.
         @returns: dict: A dictionary containing the Tableau authentication token and site information.
@@ -79,46 +79,46 @@ class TableauViewMonitor:
         with open(get_cur_path() + "config/cred_store.json") as f:
             return json.loads(f.read())
 
-    def __build_login_url(self) -> None:
+    def _build_login_url(self) -> None:
         """
         Constructs the login URL for the Tableau API using the server address and API version.
         @returns: None
         """
         self._login_url = f"{self._tableau_server}/api/{self._api_version}/auth/signin"
 
-    def __build_query_allworkbooks_url(self) -> str:
+    def _build_query_allworkbooks_url(self) -> str:
         """
         Constructs the URL to query all workbooks for the specified projects on Tableau.
         @returns: str: The URL for querying all workbooks in the SMT and BI projects.
         """
         return f"{self._tableau_server}/api/{self._api_version}/sites/{self._site_id}/workbooks?filter=projectName:in:[{self._project_smt},{self._project_bi}]"
 
-    def __build_query_workbook_info(self) -> str:
+    def _build_query_workbook_info(self) -> str:
         """
         Constructs the URL to query detailed information for a specific workbook.
         @returns: str: The URL for fetching view information and usage statistics for the workbook.
         """
         return f"{self._tableau_server}/api/{self._api_version}/sites/{self._site_id}/workbooks/{self._workbook_id}/views?includeUsageStatistics=True"
 
-    def __get_new_token_session(self) -> tuple:
+    def _get_new_token_session(self) -> tuple:
         """
         Generates a new token and site ID by logging into the Tableau server using the API token.
         @returns: tuple: A tuple containing the new authentication token and site ID.
         If the login fails, returns (0, 0).
         """
-        logger.info(f"Logging in to Tableau Server: {self._cluster}")
+        self.logger.info(f"Logging in to Tableau Server: {self._cluster}")
         try:
             response = requests.post(self._login_url, json=self._login_data, headers=header, verify=False)
             response.raise_for_status()  # Raise for HTTP errors
             data = response.json()
-            logger.info(f"Successfully logged in to Tableau Server: {self._cluster}")
+            self.logger.info(f"Successfully logged in to Tableau Server: {self._cluster}")
             return data['credentials']['token'], data['credentials']['site']['id']
 
         except (requests.exceptions.HTTPError, requests.exceptions.RequestException) as err:
-            logger.error(f"Error occurred during login: {err}")
+            self.logger.error(f"Error occurred during login: {err}")
             return 0, 0
 
-    def __check_new_tableau_auth(self) -> tuple:
+    def _check_new_tableau_auth(self) -> tuple:
         """
         Checks for an existing Tableau authentication token and site ID.
         If available, returns them; otherwise, generates a new token and updates the stored credentials.
@@ -126,25 +126,25 @@ class TableauViewMonitor:
         """
         if self._tableau_auth[self._cluster]['token'] != "None" and self._tableau_auth[self._cluster][
             'site_id'] != "None":
-            logger.info(f"Using existing auth token for cluster: {self._cluster}")
+            self.logger.info(f"Using existing auth token for cluster: {self._cluster}")
             return self._tableau_auth[self._cluster]['token'], self._tableau_auth[self._cluster]['site_id']
         else:
-            token, site_id = self.__get_new_token_session()
+            token, site_id = self._get_new_token_session()
             self._tableau_auth[self._cluster]['token'] = token
             self._tableau_auth[self._cluster]['site_id'] = site_id
             with open(get_cur_path() + "config/cred_store.json", "w") as f:
                 json.dump(self._tableau_auth, f)
             return token, site_id
 
-    def __get_all_workbooks(self) -> list:
+    def _get_all_workbooks(self) -> list:
         """
         Fetches all workbook information for the specified SMT and BI project.
         Logs the process, handles potential token expiration, and returns a list of workbooks.
         If an error occurs during the fetch, logs the error and returns an empty list.
         @returns: list: A list of workbooks in the SMT project, or an empty list if an error occurs.
         """
-        logger.info(f"Starting to fetch all workbook information for cluster: {self._cluster}")
-        self._query_all_workbooks_url = self.__build_query_allworkbooks_url()
+        self.logger.info(f"Starting to fetch all workbook information for cluster: {self._cluster}")
+        self._query_all_workbooks_url = self._build_query_allworkbooks_url()
         self._api_cal_header = {
             "Content-Type": "application/json",
             "Accept": "application/json",
@@ -160,24 +160,24 @@ class TableauViewMonitor:
                 # Handle token expiration or invalid token
                 self._tableau_auth[self._cluster].update({'token': "None", 'site_id': "None"})
                 print(self._tableau_auth[self._cluster])
-                logger.warning(f"Token expired or invalid for cluster: {self._cluster}")
+                self.logger.warning(f"Token expired or invalid for cluster: {self._cluster}")
                 return []
             if 'workbooks' not in data:
-                logger.error(f"'workbooks' key not found in response: {data}")
+                self.logger.error(f"'workbooks' key not found in response: {data}")
                 return []
             return data['workbooks']['workbook']
         except (requests.exceptions.HTTPError, requests.exceptions.RequestException) as err:
-            logger.error(f"Error fetching workbooks: {err}")
+            self.logger.error(f"Error fetching workbooks: {err}")
             return []
 
-    def __get_all_views_count(self) -> int:
+    def _get_all_views_count(self) -> int:
         """
         Fetches the total view count for all views in the specified workbook.
         Handles HTTP errors during the request and logs any issues encountered.
         If an error occurs, returns 0.
         @returns: int: The total view count across all views in the workbook.
         """
-        self._query_workbook_info_url = self.__build_query_workbook_info()
+        self._query_workbook_info_url = self._build_query_workbook_info()
 
         try:
             response = requests.get(self._query_workbook_info_url, headers=self._api_cal_header, verify=False)
@@ -185,7 +185,7 @@ class TableauViewMonitor:
             views = response.json().get('views', {}).get('view', [])
             return sum(int(view['usage']['totalViewCount']) for view in views)
         except (requests.exceptions.HTTPError, requests.exceptions.RequestException) as err:
-            logger.error(f"Error fetching views count: {err}")
+            self.logger.error(f"Error fetching views count: {err}")
             return 0
 
     def _handle_empty_workbook_list(self) -> None:
@@ -195,14 +195,15 @@ class TableauViewMonitor:
         and attempts to fetch the workbook list again using the new token.
         @returns: None
         """
-        logger.warning("No workbooks found. Attempting to refresh token and fetch workbooks again.")
-        self._temp_token, self._site_id = self.__check_new_tableau_auth()
-        logger.info(f"Got new token: {self._cluster} cluster token: {self._temp_token} and site ID: {self._site_id}")
+        self.logger.warning("No workbooks found. Attempting to refresh token and fetch workbooks again.")
+        self._temp_token, self._site_id = self._check_new_tableau_auth()
+        self.logger.info(
+            f"Got new token: {self._cluster} cluster token: {self._temp_token} and site ID: {self._site_id}")
 
         if self._site_id != "None":
-            self._workbook_list = self.__get_all_workbooks()
+            self._workbook_list = self._get_all_workbooks()
 
-    def __process_workbooks(self) -> list:
+    def _process_workbooks(self) -> list:
         """
         Processes the workbook list and calculates view counts.
         Iterates through the workbooks, extracting relevant information such as
@@ -221,10 +222,10 @@ class TableauViewMonitor:
             self._project_name = workbook['project']['name']
             webpageurl = workbook['webpageUrl']
             created_date = get_created_date(workbook['createdAt'])
-            self._view_count = self.__get_all_views_count()
+            self._view_count = self._get_all_views_count()
 
             workbook_base, workbook_version = split_workbook_name(self._workbook_name)
-            self.__calculate_view_counts(workbook_base, workbook_version, previous_data)
+            self._calculate_view_counts(workbook_base, workbook_version, previous_data)
 
             final = {
                 "workbook_name": self._workbook_name,
@@ -242,7 +243,7 @@ class TableauViewMonitor:
             final_list.append(final)
         return final_list
 
-    def __calculate_view_counts(self, workbook_base: str, workbook_version: str, previous_data: dict) -> None:
+    def _calculate_view_counts(self, workbook_base: str, workbook_version: str, previous_data: dict) -> None:
         """
         Calculates view counts based on previous data.
 
@@ -269,7 +270,7 @@ class TableauViewMonitor:
             self._daily_count = 0
             self._previous_view_count = 0
 
-    def __update_previous_data(self, final_list: list) -> None:
+    def _update_previous_data(self, final_list: list) -> None:
         """
             Updates the previous data file.
 
@@ -288,7 +289,7 @@ class TableauViewMonitor:
                                    'cluster': item['cluster']
                                } for item in final_list})
 
-    def __main_function(self) -> None:
+    def _main_function(self) -> None:
         """
         Executes the main workflow for monitoring Tableau workbooks.
         1. Obtains a new session token.
@@ -299,17 +300,17 @@ class TableauViewMonitor:
         6. Updates previous data records.
         7. Sends the processed data to Logstash.
         """
-        self._temp_token, self._site_id = self.__check_new_tableau_auth()
-        logger.info(f"{self._cluster} cluster token: {self._temp_token} and site ID: {self._site_id}")
+        self._temp_token, self._site_id = self._check_new_tableau_auth()
+        self.logger.info(f"{self._cluster} cluster token: {self._temp_token} and site ID: {self._site_id}")
 
         if self._site_id != "None":
-            self._workbook_list = self.__get_all_workbooks()
+            self._workbook_list = self._get_all_workbooks()
 
             if not self._workbook_list:
                 self._handle_empty_workbook_list()
 
         if self._workbook_list:
-            final_list = self.__process_workbooks()
-            logger.info(f"Processed workbooks: {final_list}")
-            self.__update_previous_data(final_list)
+            final_list = self._process_workbooks()
+            self.logger.info(f"Processed workbooks: {final_list}")
+            self._update_previous_data(final_list)
             send_to_logstash(final_list)

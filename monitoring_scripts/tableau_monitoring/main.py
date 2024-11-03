@@ -20,7 +20,8 @@ if __name__ == "__main__":
     threads = []
     for cluster_detail in clusters_info:
         if not cluster_detail.get('test_cluster', False):
-            process = Thread(target=TableauViewMonitor, args=[cluster_detail])
+            tableau_monitor = TableauViewMonitor(cluster_detail)
+            process = Thread(target=tableau_monitor._main_function)
             process.start()
             threads.append(process)
 
