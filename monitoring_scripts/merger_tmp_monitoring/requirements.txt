@@ -3,5 +3,4 @@ requests-kerberos==0.14.0
 pendulum==3.0.0
 pyyaml==6.0.1
 pandas==2.0.3
-numpy==1.24.3
 tabulate==0.9.0
