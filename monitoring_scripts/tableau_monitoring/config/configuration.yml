@@ -115,3 +115,11 @@ clusters:
         tableau_server: https://tableaug03p01.de.bosch.com
         smt_project: None
         bi_project: SHOPFLOOR_KPI
+
+      - cluster: test_cluster
+        token_name: test_token
+        content_url: test_cluster
+        token_secret: test_secret
+        tableau_server: https://testtableauserver.de.bosch.com
+        smt_project: SMT
+        bi_project: BI
