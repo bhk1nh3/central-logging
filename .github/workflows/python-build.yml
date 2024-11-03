@@ -91,7 +91,7 @@ jobs:
       #          pwd
 
       - name: Execute test cases
-        working-directory: "monitoring_scripts/tableau_monitoring/"
+        working-directory: "monitoring_scripts/smt_hdfs_monitoring/"
         run: python run_tests.py
 
       # # Calling the GitHub app for Chekout, and Release

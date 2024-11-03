@@ -112,7 +112,7 @@ class HDFSMonitor:
         Get the file size of the HDFS path and convert it into MB.
         @returns: float: File size in MB.
         """
-        command = f"hdfs dfs -du -s {self._path}"
+        command = f"hdfs dfs -du -s {path}"
         logger.info("Executing command to get file size: %s", command)
         try:
             stdin, stdout, stderr = client.exec_command(command)

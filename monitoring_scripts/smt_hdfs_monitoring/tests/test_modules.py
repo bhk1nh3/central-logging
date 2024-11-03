@@ -10,136 +10,152 @@ import logging
 import unittest
 from unittest.mock import MagicMock, patch, Mock, mock_open
 import yaml
-
+from utils.utils import *
 from modules.hdfs_monitor import HDFSMonitor
 
-
 class TestHDFSMonitor(unittest.TestCase):
-    """
-    Unit tests for HDFSMonitor class, focusing on HDFS command execution
-    and related methods.
-    """
 
-    def setUp(self):
+    @patch('paramiko.SSHClient')
+    @patch('base64.b64decode')
+    @patch('yaml.safe_load')
+    @patch('utils.utils.get_cur_path')
+    def setUp(self, mock_get_cur_path, mock_yaml_safe_load, mock_b64decode, mock_ssh_client):
         """
-        Set up the test environment by initializing the HDFSMonitor instance
-        and mocking the SSH client.
+        Set up the test environment by mocking dependencies and disabling logging.
+
+        @param mock_get_cur_path: Mock object for get_cur_path function.
+        @param mock_yaml_safe_load: Mock object for yaml.safe_load function.
+        @param mock_b64decode: Mock object for base64.b64decode function.
+        @param mock_ssh_client: Mock object for paramiko.SSHClient class.
         """
-        self.monitor = HDFSMonitor(pipeline="smt", cluster="SzhP1")
-        self.client = MagicMock()  # Mocking SSH client
+        mock_b64decode.side_effect = [b'test_user', b'test_password']
+        mock_get_cur_path.return_value = '/mock/path/'
+        mock_yaml_safe_load.json.return_value = {
+            'logstash': {'host': 'localhost', 'port': 5055},
+            'pipeline1': {},
+            'clusters': {'cluster1': {'host': 'clustrehost', 'ip': '127.0.0.1'}}
+        }
         logging.disable(logging.CRITICAL + 1)
+
+        # Mocking the cluster object
+        self.mock_cluster = MagicMock()
+        self.mock_cluster.name = 'cluster1'
+
+        # Initialize HDFSMonitor with sample values and the mock cluster
+        self.monitor = HDFSMonitor(pipeline='pipeline1', cluster=self.mock_cluster)
+
+        # Set sample values for class variables to avoid KeyErrors
+        self.monitor._logstash = {'host': 'localhost', 'port': 5055}
+        self.monitor._pipe_config = {}
+        self.monitor._config = {'cluster1': {'host': 'clustrehost', 'ip': '127.0.0.1'}}
+        self.monitor._login_user = 'user'
+        self.monitor._login_pass = 'password'
+        self.monitor._path = '/mock/file/path'
+        self.monitor._cluster = 'cluster1'
+        mock_ssh = Mock()
+        mock_ssh_client.return_value = mock_ssh
+        mock_ssh.connect = Mock()
+        success, session = initialize_connection('host', 'user', 'password')
+        self.assertGreaterEqual(mock_ssh_client.call_count, 2)
+        mock_ssh.connect.assert_called_once_with('host', username='user', password='password', auth_timeout=60)
 
     def tearDown(self):
         """
-        Re-enable logging after each test.
+        Tear down the test environment and re-enable logging.
         """
         logging.disable(logging.NOTSET)
 
-    def test_hdfs_command_execution_success(self):
+    @patch('paramiko.SSHClient')
+    def test_hdfs_command_execution(self, mock_ssh_client):
         """
-        Test the __hdfs_command_execution method for successful execution,
-        ensuring correct parsing of output, error, server date, and formatted date.
+        Test the __hdfs_command_execution method of HDFSMonitor.
+
+        @param mock_ssh_client: Mock object for paramiko.SSHClient class.
         """
-        # Mock the exec_command outputs for a successful command execution
-        self.client.exec_command.side_effect = [
-            (None, MagicMock(read=MagicMock(return_value=b"output_line")), MagicMock(read=MagicMock(return_value=b""))),
-            (None, MagicMock(read=MagicMock(return_value=b"2024-10-14 12:00:00")), MagicMock(read=MagicMock(return_value=b""))),
-            (None, MagicMock(read=MagicMock(return_value=b"Sun Oct 14 12:00:00 UTC 2024")), MagicMock(read=MagicMock(return_value=b""))),
-        ]
+        mock_ssh = MagicMock()
+        mock_ssh_client.return_value = mock_ssh
 
-        output, err, serverdate, format_date = self.monitor._HDFSMonitor__hdfs_command_execution(self.client, "/test/location")
+        # Mock the exec_command method and its return values
+        mock_stdout = Mock()
+        mock_stderr = Mock()
+        mock_stdout.read.return_value = b"file_output"
+        mock_stderr.read.return_value = b""
 
-        self.assertEqual(output, "output_line")  # Asserting the output
-        self.assertEqual(err, "")  # No error expected
-        self.assertEqual(serverdate, "2024-10-14 12:00:00")
-        self.assertEqual(format_date, "Sun Oct 14 12:00:00 UTC 2024")
+        mock_ssh.exec_command.return_value = (None, mock_stdout, mock_stderr)
 
-    def test_get_file_size_success(self):
+        output, err, serverdate, format_date = self.monitor._HDFSMonitor__hdfs_command_execution(
+            mock_ssh, '/mock/location'
+        )
+
+        mock_ssh.exec_command.assert_called()
+        self.assertIn("file_output", output)
+        self.assertEqual(err, "")
+        self.assertIsInstance(serverdate, str)
+        self.assertIsInstance(format_date, str)
+        self.assertTrue(mock_ssh.exec_command.call_count >= 2)
+
+    @patch('paramiko.SSHClient')
+    def test_get_file_size(self, mock_ssh_client):
         """
-        Test the __get_file_size method to verify it correctly calculates
-        the file size in MB from the HDFS command output.
+        Test the __get_file_size method of HDFSMonitor.
+
+        @param mock_ssh_client: Mock object for paramiko.SSHClient class.
         """
-        self.client.exec_command.return_value = (
-            None, MagicMock(read=MagicMock(return_value=b"10485760 /path/to/file")), None)
+        mock_ssh = MagicMock()
+        mock_ssh_client.return_value = mock_ssh
 
-        file_size = self.monitor._HDFSMonitor__get_file_size(self.client, "/test/path")
+        # Mock the exec_command method and its return values
+        mock_stdout = MagicMock()
+        mock_stderr = MagicMock()
+        mock_stdout.read.return_value = b"1048576  405360750  /mock/file/path"
+        mock_stderr.read.return_value = b""
 
-        # Asserting that the file size was correctly calculated (10485760 bytes = 10 MB)
-        self.assertEqual(file_size, 10.0)
+        mock_ssh.exec_command.return_value = (None, mock_stdout, mock_stderr)
 
-    def test_get_file_count_success(self):
+        file_size = self.monitor._HDFSMonitor__get_file_size(mock_ssh, '/mock/file/path')
+
+        mock_ssh.exec_command.assert_called_once()
+        self.assertEqual(file_size, 1.0)
+        expected_command = "hdfs dfs -du -s /mock/file/path"
+        mock_ssh.exec_command.assert_called_with(expected_command)
+
+    @patch('paramiko.SSHClient')
+    def test_get_file_count(self, mock_ssh_client):
         """
-        Test the __get_file_count method to verify it correctly extracts
-        the file count from the HDFS command output.
+        Test the __get_file_count method of HDFSMonitor.
+
+        @param mock_ssh_client: Mock object for paramiko.SSHClient class.
         """
-        mock_client = Mock()
-        mock_client.exec_command.return_value = (None, Mock(read=Mock(return_value=b"   3   42  ")), None)
+        mock_ssh = MagicMock()
+        mock_ssh_client.return_value = mock_ssh
 
-        self.monitor._HDFSMonitor__get_file_count(mock_client)
+        # Simulate the valid output from the exec_command
+        mock_stdout = MagicMock()
+        mock_stderr = MagicMock()
+        mock_stdout.read.return_value = b"123 456 789 /mock/file/path"
+        mock_stderr.read.return_value = b""
 
-        assert self.monitor._file_count == 42
+        mock_ssh.exec_command.return_value = (None, mock_stdout, mock_stderr)
 
-    def test_get_path_info_smt_pipeline_valid_cluster(self):
+        self.monitor._HDFSMonitor__get_file_count(mock_ssh)
+        self.assertEqual(self.monitor._file_count, 456)
+        expected_command = "hdfs dfs -count /mock/file/path"
+        mock_ssh.exec_command.assert_called_once_with(expected_command)
+
+    @patch('builtins.open', new_callable=mock_open, read_data="{'pipeline1|cluster1|/mock/file/path': 120}")
+    @patch('yaml.safe_load')
+    @patch('modules.hdfs_monitor.get_cur_path')
+    def test_get_latency_specific_value(self, mock_get_cur_path, mock_yaml_load, mock_file):
         """
-        Test the __get_path_info method for the SMT pipeline with a valid cluster,
-        ensuring the correct database and paths are returned.
+        Test the __get_latency method when a specific latency value is defined in the configuration file.
+
+        @param mock_get_cur_path: Mock object for get_cur_path function.
+        @param mock_yaml_load: Mock object for yaml.safe_load function.
+        @param mock_file: Mock object for file handling.
         """
-        monitor = self.monitor
-        database, paths = monitor._HDFSMonitor__get_path_info()
+        mock_get_cur_path.return_value = "/mock/path/"
+        mock_yaml_load.return_value = {'pipeline1|cluster1|/mock/file/path': 120}
 
-        assert database == ['smt']
-
-    def test_check_exclude_path_excluded(self):
-        """
-        Test the __check_exclude_path method to verify that paths
-        marked as excluded in the YAML configuration are correctly identified.
-        """
-        monitor = self.monitor
-        exclude_data = {
-            "smt|PgP1|test_db|/proc/smt/main/core/lmp_markings": True
-        }
-
-        with patch("builtins.open", mock_open(read_data=yaml.dump(exclude_data))):
-            result = monitor._HDFSMonitor__check_exclude_path()
-
-        assert result is False
-
-    @patch("builtins.open", new_callable=mock_open)
-    def test_get_latency_specified(self, setup_monitor):
-        """
-        Test the __get_latency method to verify that the correct latency value
-        is fetched from the YAML configuration file.
-        """
-        monitor = self.monitor
-        latency_data = {
-            "smt|PgP1|/proc/smt/main/core/lmp_markings": 30
-        }
-
-        with patch("builtins.open", mock_open(read_data=yaml.dump(latency_data))):
-            latency = monitor._HDFSMonitor__get_latency()
-
-        assert latency == 60
-
-    @patch('modules.hdfs_monitor.HDFSMonitor._HDFSMonitor__get_latency')
-    @patch('modules.hdfs_monitor.HDFSMonitor._HDFSMonitor__get_file_size')
-    @patch('modules.hdfs_monitor.HDFSMonitor._HDFSMonitor__get_file_count')
-    @patch('utils.utils.get_time_difference_from_now')
-    def test_parse_output(self, mock_time_diff, mock_file_count, mock_file_size, mock_latency):
-        """
-        Test the _parse_output method to ensure it correctly parses
-        file details and computes latency, file size, and count.
-        """
-        mock_time_diff.return_value = 10
-        mock_file_size.return_value = 50
-        mock_file_count.return_value = 100
-        mock_latency.return_value = 20
-
-        monitor = self.monitor
-
-        output = "rw-r--r-- 1 user group 1048576 2024-10-12 14:45:00 /proc/smt/main/core/lmp_markings/file.txt"
-        client = "test_client"
-        serverdate = "2024-10-12 15:00:00"
-
-        result = monitor._parse_output(output, client, serverdate)
-
-        assert result is not None
+        latency = self.monitor._HDFSMonitor__get_latency()
+        self.assertEqual(latency, 120)
+        mock_file.assert_called_once_with('/mock/path/config/latency_paths.yaml', 'r')

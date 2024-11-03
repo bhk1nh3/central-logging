@@ -142,12 +142,12 @@ class TestUtils(unittest.TestCase):
         mock_requests_put.return_value = mock_response
 
         data = [{'key': 'value'}]
-        host = 'si0vmc3822.de.bosch.com'
+        host = 'localhost'
         port = 5043
         status_code = send_data_to_logstash(data, host, port)
         self.assertEqual(status_code, 200)
         mock_requests_put.assert_called_once_with(
-            'http://si0vmc3822.de.bosch.com:5043',
+            'http://localhost:5043',
             data='[{"key": "value"}]',
             headers={'Content-Type': 'application/json', 'Accept': 'application/json'}
         )
