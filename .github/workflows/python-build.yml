@@ -90,9 +90,31 @@ jobs:
       #          ls -la
       #          pwd
 
-      - name: Execute test cases
+      - name: Execute tableau_monitoring test cases
         working-directory: "monitoring_scripts/tableau_monitoring/"
         run: python run_tests.py
+      - name: Execute cluster_health_monitoring test cases
+        working-directory: "monitoring_scripts/cluster_health_monitoring/"
+        run: python run_tests.py
+      - name: Execute group_validator test cases
+        working-directory: "monitoring_scripts/group_validator/"
+        run: python run_tests.py
+      - name: Execute hdfs_monitoring_webhdfs test cases
+        working-directory: "monitoring_scripts/hdfs_monitoring_webhdfs/"
+        run: python run_tests.py
+      - name: Execute index_storage_monitoring test cases
+        working-directory: "monitoring_scripts/index_storage_monitoring/"
+        run: python run_tests.py
+      - name: Execute merger_tmp_monitoring test cases
+        working-directory: "monitoring_scripts/merger_tmp_monitoring/"
+        run: python run_tests.py
+      - name: Execute smt_hdfs_monitoring test cases
+        working-directory: "monitoring_scripts/smt_hdfs_monitoring/"
+        run: python run_tests.py
+      - name: Execute spark_batch_monitoring test cases
+        working-directory: "monitoring_scripts/spark_batch_monitoring/"
+        run: python run_tests.py
+
 
       # # Calling the GitHub app for Chekout, and Release
       # - uses: actions/create-github-app-token@v1
