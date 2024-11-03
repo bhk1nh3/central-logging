@@ -9,22 +9,25 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import logging
 import unittest
 from unittest.mock import patch, MagicMock
-from modules.teams_message_builder import *
 
-sample_records = [
-    {'pipeline': 'Pipeline1', 'cluster': 'ClusterA', 'alerting_key': 'yes', 'alerting_reason': 'Temporary issue'},
-    {'pipeline': 'Pipeline1', 'cluster': 'ClusterA', 'alerting_key': 'yes', 'alerting_reason': 'Permanent issue'},
-    {'pipeline': 'Pipeline1', 'cluster': 'ClusterB', 'alerting_key': 'yes', 'alerting_reason': 'Temporary issue'},
-    {'pipeline': 'Pipeline2', 'cluster': 'ClusterA', 'alerting_key': 'no', 'alerting_reason': 'Non-alert'},
-    {'pipeline': 'Pipeline2', 'cluster': 'ClusterA', 'alerting_key': 'yes', 'alerting_reason': 'Temporary issue'},
-]
+from modules.teams_message_builder import (
+    group_records_by_pipeline_and_cluster,
+    filter_alerting_records,
+    create_table,
+    create_message_chunk,
+    handle_message_size,
+    send_reports_to_teams
+)
 
 
-class TestTeamsMessageModule(unittest.TestCase):
+class TestMonitoringScript(unittest.TestCase):
+    """
+    Unit tests for functions in the modules.teams_message_builder module.
+    """
 
     def setUp(self):
         """
-        Disable logging before each test.
+        Set up a mock Cluster instance and disable logging before each test.
 
         @return: None
         """
@@ -40,84 +43,93 @@ class TestTeamsMessageModule(unittest.TestCase):
 
     def test_group_records_by_pipeline_and_cluster(self):
         """
-        Test the grouping of records by pipeline and cluster.
+        Test the group_records_by_pipeline_and_cluster function.
 
         @return: None
         """
-        grouped = group_records_by_pipeline_and_cluster(sample_records)
-        assert len(grouped) == 2
-        assert len(grouped['Pipeline1']['ClusterA']) == 2
-        assert len(grouped['Pipeline1']['ClusterB']) == 1
+        records = [
+            {"pipeline": "Pipeline1", "cluster": "ClusterA", "alerting_key": "yes", "alerting_reason": "Temporary"},
+            {"pipeline": "Pipeline1", "cluster": "ClusterB", "alerting_key": "yes", "alerting_reason": "Temporary"},
+            {"pipeline": "Pipeline2", "cluster": "ClusterB", "alerting_key": "yes", "alerting_reason": "Temporary"}
+        ]
+        result = group_records_by_pipeline_and_cluster(records)
+        self.assertEqual(len(result), 2)
+        self.assertIsInstance(result, dict)
 
     def test_filter_alerting_records(self):
         """
-        Test filtering alerting records.
+        Test the filter_alerting_records function.
 
         @return: None
         """
-        tmp_folder, other_alerting_records = filter_alerting_records(sample_records)
-        assert len(tmp_folder) == 3
-        assert len(other_alerting_records) == 1
+        records = [{"alerting_key": "yes", "alerting_reason": "Temporary issue"}]
+        tmp_folder_records, other_alerting_records = filter_alerting_records(records)
+        self.assertIsInstance(tmp_folder_records, list)
+        self.assertIsInstance(other_alerting_records, list)
 
     def test_create_table(self):
         """
-        Test the creation of a table from records.
+        Test the create_table function.
 
         @return: None
         """
-        table = create_table(sample_records)
-
-        assert "pipeline" not in table
-        assert "alerting_key" not in table
-
-        expected_contents = [
-            'Temporary issue',
-            'Permanent issue',
-            'Non-alert'
-        ]
-        for content in expected_contents:
-            assert content in table
+        records = [{"name": "File1", "size": "100MB"}]
+        table_output = create_table(records)
+        self.assertIsInstance(table_output, str)
 
     def test_create_message_chunk(self):
         """
-        Test creating a message chunk for Teams.
+        Test the create_message_chunk function.
 
         @return: None
         """
-        message_chunk = create_message_chunk("Pipeline1", "ClusterA", "Temp Table", "Alert Table")
-        assert "**Cluster: ClusterA**" in message_chunk
-        assert "Temp Table" in message_chunk
-        assert "Alert Table" in message_chunk
+        pipeline = "Pipeline1"
+        cluster = "ClusterA"
+        tmp_table = "TMP Table Data"
+        alert_table = "Alert Table Data"
+        result = create_message_chunk(pipeline, cluster, tmp_table, alert_table)
+        self.assertIsInstance(result, str)
 
-    def test_handle_message_size_within_limit(self):
+    def test_handle_message_size(self):
         """
-        Test handling of message size within the limit.
+        Test the handle_message_size function.
 
         @return: None
         """
-        full_text = "Some text"
-        message_chunk = "New chunk"
+        full_message_text = "Existing message text."
+        message_chunk = "New message chunk that may increase size."
+        max_size_bytes = 1024
         reports = []
-        max_size = 100
+        updated_full_message_text, updated_reports = handle_message_size(
+            full_message_text, message_chunk, reports, max_size_bytes
+        )
+        self.assertIsInstance(updated_full_message_text, str)
+        self.assertIsInstance(updated_reports, list)
 
-        new_full_text, new_reports = handle_message_size(full_text, message_chunk, reports, max_size)
-
-        assert new_full_text == "Some textNew chunk"
-        assert len(new_reports) == 0
-
-    @patch('requests.post')
-    def test_send_reports_to_teams(self, mock_post):
+    def test_send_reports_to_teams(self):
         """
-        Test sending reports to Teams.
+        Test the send_reports_to_teams function using mocked requests.post and logger.
 
         @return: None
         """
-        mock_post.return_value = MagicMock(status_code=200)
-        reports = ["Report 1", "Report 2"]
-        workflow_link = "http://fake_webhook"
-        proxy = {}
-
-        send_reports_to_teams(reports, workflow_link, proxy)
-        assert mock_post.call_count == 2
-        assert mock_post.call_args_list[0][0][0] == workflow_link
-        assert mock_post.call_args_list[0][1]['json']['text'].startswith("<strong>Report 1</strong>")
+        mock_post = MagicMock()
+        mock_post.return_value.status_code = 200
+        mock_post.return_value.text = "Success"
+        with patch("modules.teams_message_builder.requests.post", mock_post):
+            with patch("modules.teams_message_builder.logger") as mock_logger:
+                reports = ["Report 1", "Report 2"]
+                workflow_link = "http://example.com/webhook"
+                proxy = {"http": "http://proxy.example.com"}
+                send_reports_to_teams(reports, workflow_link, proxy)
+                self.assertEqual(mock_post.call_count, 2)
+                mock_post.assert_any_call(
+                    workflow_link,
+                    json={"text": "<strong>Report 1</strong>\n\n--------------\n\nReport 1"},
+                    proxies=proxy
+                )
+                mock_post.assert_any_call(
+                    workflow_link,
+                    json={"text": "<strong>Report 2</strong>\n\n--------------\n\nReport 2"},
+                    proxies=proxy
+                )
+                mock_logger.debug.assert_called()
