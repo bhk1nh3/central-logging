@@ -23,17 +23,17 @@ class TestWebHDFSFileTime(unittest.TestCase):
         @param MockCluster: Mocked Cluster class from modules.cluster_functions.
         @return: None
         """
-        # logging.disable(logging.CRITICAL + 1)
+        logging.disable(logging.CRITICAL + 1)
         self.mock_cluster = MockCluster.return_value
         self.webhdfs = WebHDFSFileTime('HtvP')
 
-    # def tearDown(self):
-    #     """
-    #     Tear down the test environment.
-    #
-    #     @return: None
-    #     """
-    #     logging.disable(logging.NOTSET)
+    def tearDown(self):
+        """
+        Tear down the test environment.
+
+        @return: None
+        """
+        logging.disable(logging.NOTSET)
 
     @patch('modules.webhdfs_fetch_time.pendulum.from_timestamp')
     def test_get_timezone(self, mock_from_timestamp):
@@ -191,7 +191,6 @@ class TestWebHDFSFileTime(unittest.TestCase):
             db="htvolap2"
         )
 
-        # Assert the mock return values are as expected
         self.assertEqual(len(result_list), 1)
         self.assertEqual(result_list[0]["pathsuffix"], "file.parquet")
         self.assertEqual(result_list[0]["pipeline"], "mes_dp")

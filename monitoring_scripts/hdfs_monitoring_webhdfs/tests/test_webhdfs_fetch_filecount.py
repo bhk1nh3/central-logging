@@ -63,17 +63,18 @@ class TestWebHDFSFileCount(unittest.TestCase):
         result = self.webhdfs_file_count.parse_filecount_json_data(mock_response)
         self.assertEqual(result, expected_result)
 
-    @patch('modules.krb_functions.webhdfs_api_call')
-    def test_webhdfs_fetch_filecount_retries_and_name_nodes(self, mock_webhdfs_api_call):
+    @patch('modules.krb_functions.requests.get')
+    def test_webhdfs_fetch_filecount_retries_and_name_nodes(self, mock_requests_get):
         """
         Test the `webhdfs_fetch_filecount` method of WebHDFSFileCount to ensure it correctly
         fetches file count and size from WebHDFS, handles retries, and interacts with name nodes.
 
-        @param mock_webhdfs_api_call: Mocked webhdfs_api_call function.
-        @type mock_webhdfs_api_call: unittest.mock.MagicMock
+        @param mock_requests_get: Mocked `requests.get` method.
+        @type mock_requests_get: unittest.mock.MagicMock
         @return: None
         @rtype: None
         """
+        # Simulate a successful response from requests.get
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
@@ -82,9 +83,12 @@ class TestWebHDFSFileCount(unittest.TestCase):
                 'length': 5242880  # 5 MB
             }
         }
+        mock_requests_get.return_value = mock_response
 
+        # Initialize an empty result list
         mock_result_list = []
 
+        # Call the method under test
         result_list = self.webhdfs_file_count.webhdfs_fetch_filecount(
             directory_path="proc/mes_qdata/quality_data/vasapi/group_assignment/parquet_output",
             result_list=mock_result_list,
@@ -92,6 +96,12 @@ class TestWebHDFSFileCount(unittest.TestCase):
             db="quality_data"
         )
 
+        # Assert that the result list has one entry with the expected structure
         self.assertEqual(len(result_list), 1)
         self.assertIsInstance(result_list[0]['file_count'], int)
         self.assertIsInstance(result_list[0]['file_size_mb'], float)
+        self.assertEqual(result_list[0]['file_count'], 5)
+        self.assertEqual(result_list[0]['file_size_mb'], 5.0)  # 5 MB in float
+
+        # Verify that requests.get was called
+        self.assertTrue(mock_requests_get.called)
