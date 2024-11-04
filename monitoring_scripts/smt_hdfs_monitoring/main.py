@@ -9,9 +9,10 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import multiprocessing
 import time
 from functools import partial
-from utils.utils import *
-from modules.hdfs_monitor import HDFSMonitor
+
 from config.logging_setup import setup_logging
+from modules.hdfs_monitor import HDFSMonitor
+from utils.utils import *
 
 logger = setup_logging()
 

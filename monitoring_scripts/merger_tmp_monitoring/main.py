@@ -9,11 +9,12 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import sys
 import time
 from os import system
+
 import requests
 
 from modules.merger_tmp_monitor import MergerTmpMonitor
-from utils.utils import get_yaml_config, get_cli_arguments
 from modules.path_handlers import *
+from utils.utils import get_yaml_config, get_cli_arguments
 
 logger = setup_logging()
 proxy = get_yaml_config("config/hdfs_paths.yaml").get('PROXIES')

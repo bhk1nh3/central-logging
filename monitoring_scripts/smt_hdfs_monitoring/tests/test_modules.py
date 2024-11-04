@@ -9,9 +9,10 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import logging
 import unittest
 from unittest.mock import MagicMock, patch, Mock, mock_open
-import yaml
-from utils.utils import *
+
 from modules.hdfs_monitor import HDFSMonitor
+from utils.utils import *
+
 
 class TestHDFSMonitor(unittest.TestCase):
 

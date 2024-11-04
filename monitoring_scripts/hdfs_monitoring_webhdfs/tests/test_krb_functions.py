@@ -6,10 +6,10 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 import logging
-import unittest
-from unittest.mock import patch, Mock
 import os
+import unittest
 import warnings
+from unittest.mock import patch, Mock
 
 warnings.filterwarnings('ignore')
 import requests

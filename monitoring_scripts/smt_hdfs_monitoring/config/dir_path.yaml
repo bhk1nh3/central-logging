@@ -5,121 +5,121 @@ logstash:
 
 smt:
   clusters:
-      - PgP1
-      - WujP
-      - MdP
-      - RtP2
-      - SzP
-      - BrgP
-      - HtvP
-      - SzhP1
-      - AnP
-      - CljP
-      - JuP1
-      - NhP1
-      - CeaP
+    - PgP1
+    - WujP
+    - MdP
+    - RtP2
+    - SzP
+    - BrgP
+    - HtvP
+    - SzhP1
+    - AnP
+    - CljP
+    - JuP1
+    - NhP1
+    - CeaP
   path:
-      - /proc/smt/main/core/lmp_markings
-      - /proc/smt/main/core/rfl_solderings
-      - /proc/smt/main/core/smd_traces
-      - /proc/smt/main/core/spi_tests
-      - /proc/smt/main/core/smd_programs
-      - /proc/smt/main/core/spp_prints
-      - /proc/smt/main/core/plc_errors
-      - /proc/smt/main/core/inspections
-      - /proc/smt/main/core/mae_telegrams
-      - /proc/smt/main/core/panacim1001
-      - /proc/smt/main/core/panacim520
-      - /proc/smt/main/core/smd_asm_programs
-      - /proc/smt/main/core/smd_asm_traces
+    - /proc/smt/main/core/lmp_markings
+    - /proc/smt/main/core/rfl_solderings
+    - /proc/smt/main/core/smd_traces
+    - /proc/smt/main/core/spi_tests
+    - /proc/smt/main/core/smd_programs
+    - /proc/smt/main/core/spp_prints
+    - /proc/smt/main/core/plc_errors
+    - /proc/smt/main/core/inspections
+    - /proc/smt/main/core/mae_telegrams
+    - /proc/smt/main/core/panacim1001
+    - /proc/smt/main/core/panacim520
+    - /proc/smt/main/core/smd_asm_programs
+    - /proc/smt/main/core/smd_asm_traces
 
   ict_paths:
-      - /proc/smt/main/core/ict_tests
+    - /proc/smt/main/core/ict_tests
 
 
 clusters:
-    PgP1:
-      host: pg0vm00060.apac.bosch.com
-      ip: 10.182.1.24
-      smt:
-        - smt
+  PgP1:
+    host: pg0vm00060.apac.bosch.com
+    ip: 10.182.1.24
+    smt:
+      - smt
 
-    BrgP:
-      host: brgvm00185.emea.bosch.com
-      ip: 10.121.101.176
-      smt:
-        - smt
+  BrgP:
+    host: brgvm00185.emea.bosch.com
+    ip: 10.121.101.176
+    smt:
+      - smt
 
-    MdP:
-        host: md0vm66.emea.bosch.com
-        ip:  10.100.161.26
-        smt:
-              - smt
+  MdP:
+    host: md0vm66.emea.bosch.com
+    ip: 10.100.161.26
+    smt:
+      - smt
 
-    RtP2:
-        host: rt0vm773.de.bosch.com
-        ip:  10.13.47.33
-        smt:
-              - smt
+  RtP2:
+    host: rt0vm773.de.bosch.com
+    ip: 10.13.47.33
+    smt:
+      - smt
 
-    SzhP1:
-        host: szhvm094.apac.bosch.com
-        ip:  10.54.9.26
-        smt:
-              - smt
+  SzhP1:
+    host: szhvm094.apac.bosch.com
+    ip: 10.54.9.26
+    smt:
+      - smt
 
-    HtvP:
-        host: htvvm285.emea.bosch.com
-        ip:  10.75.3.31
-        smt:
-              - smt
+  HtvP:
+    host: htvvm285.emea.bosch.com
+    ip: 10.75.3.31
+    smt:
+      - smt
 
-    JuP1:
-        host: ju2avm004.us.bosch.com
-        ip:  10.226.53.25
-        smt:
-              - smt
-
-
-    CljP:
-        host: cljvm089.emea.bosch.com
-        ip:  10.74.71.26
-        smt:
-              - smt
+  JuP1:
+    host: ju2avm004.us.bosch.com
+    ip: 10.226.53.25
+    smt:
+      - smt
 
 
-    AnP:
-        host: an0vm004.de.bosch.com
-        ip:  10.17.115.23
-        smt:
-              - smt
+  CljP:
+    host: cljvm089.emea.bosch.com
+    ip: 10.74.71.26
+    smt:
+      - smt
 
-    SzP:
-        host: sz0vm143.de.bosch.com
-        ip:  10.27.35.33
-        smt:
-              - smt
 
-    NhP1:
-        host: nh3vm078.apac.bosch.com
-        ip:  10.166.33.26
-        smt:
-              - smt
+  AnP:
+    host: an0vm004.de.bosch.com
+    ip: 10.17.115.23
+    smt:
+      - smt
 
-    MoP:
-        host: mo0vm004.emea.bosch.com
-        ip:  10.81.9.26
-        smt:
-              - smt
+  SzP:
+    host: sz0vm143.de.bosch.com
+    ip: 10.27.35.33
+    smt:
+      - smt
 
-    WujP:
-        host: szhvm094.apac.bosch.com
-        ip:  10.54.9.26
-        smt:
-              - smt
+  NhP1:
+    host: nh3vm078.apac.bosch.com
+    ip: 10.166.33.26
+    smt:
+      - smt
 
-    CeaP:
-        host: ju2avm004.us.bosch.com
-        ip:  10.226.53.25
-        smt:
-              - smt
+  MoP:
+    host: mo0vm004.emea.bosch.com
+    ip: 10.81.9.26
+    smt:
+      - smt
+
+  WujP:
+    host: szhvm094.apac.bosch.com
+    ip: 10.54.9.26
+    smt:
+      - smt
+
+  CeaP:
+    host: ju2avm004.us.bosch.com
+    ip: 10.226.53.25
+    smt:
+      - smt

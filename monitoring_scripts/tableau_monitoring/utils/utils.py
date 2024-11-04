@@ -6,14 +6,15 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
+import json
 import os
 import platform
-import json
-import pytz
-import yaml
-import requests
 import warnings
 from datetime import datetime
+
+import pytz
+import requests
+import yaml
 from config.logging_setup import setup_logging
 
 logger = setup_logging()

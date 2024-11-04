@@ -7,10 +7,10 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import sys
-import pandas as pd
-import requests
 from typing import List, Dict, Tuple
 
+import pandas as pd
+import requests
 from config.logging_setup import setup_logging
 
 logger = setup_logging()

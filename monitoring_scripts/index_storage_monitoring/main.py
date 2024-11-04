@@ -6,8 +6,9 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-from modules.elk_monitor import ELKMonitor
 from config.logging_setup import setup_logging
+from modules.elk_monitor import ELKMonitor
+
 logger = setup_logging()
 
 if __name__ == "__main__":

@@ -5,14 +5,14 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
-import time
 import re
+import time
 from datetime import datetime, timedelta
 
 from modules.cluster_functions import *
-from utils.utils import get_yaml_config
 from modules.path_handlers import *
 from modules.teams_message_builder import *
+from utils.utils import get_yaml_config
 
 logger = setup_logging()
 

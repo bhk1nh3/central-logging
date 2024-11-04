@@ -6,9 +6,10 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 import json
+import logging
 import unittest
 from unittest.mock import patch, MagicMock
-import logging
+
 import requests
 from modules.tableau_monitor import TableauViewMonitor  # Adjust based on your project structure
 

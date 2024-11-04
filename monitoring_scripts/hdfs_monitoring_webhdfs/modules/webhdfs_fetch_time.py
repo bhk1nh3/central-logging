@@ -9,6 +9,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import json
 import logging
 import time
+
 import pendulum
 
 from .cluster_functions import Cluster
@@ -102,7 +103,8 @@ class WebHDFSFileTime:
             self.logger.info(f"Modified time milliseconds: {modified_time_milliseconds}")
 
             # Calculate time difference and formats
-            time_diff, cluster_time_millisecond, cluster_time_format = self.get_time_difference(modified_time_milliseconds)
+            time_diff, cluster_time_millisecond, cluster_time_format = self.get_time_difference(
+                modified_time_milliseconds)
             time_format = self.get_timezone(modified_time_milliseconds)
             self.logger.info(f"Time format: {time_format}")
 

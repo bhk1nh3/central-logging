@@ -6,13 +6,13 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 import logging
-import unittest
 import os
+import unittest
 from unittest.mock import patch, Mock
-import requests
-from requests_kerberos import HTTPKerberosAuth, REQUIRED
 
+import requests
 from modules.cluster_functions import Cluster, webhdfs_api_call
+from requests_kerberos import HTTPKerberosAuth, REQUIRED
 
 kerbos_auth = HTTPKerberosAuth(mutual_authentication=REQUIRED, sanitize_mutual_error_response=False)
 

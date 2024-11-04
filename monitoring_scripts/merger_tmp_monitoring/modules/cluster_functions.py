@@ -8,10 +8,11 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import logging
 import os
+
 import requests
+from config.logging_setup import setup_logging
 from requests_kerberos import HTTPKerberosAuth, REQUIRED
 from utils.utils import load_cluster_vars
-from config.logging_setup import setup_logging
 
 logger = setup_logging()
 

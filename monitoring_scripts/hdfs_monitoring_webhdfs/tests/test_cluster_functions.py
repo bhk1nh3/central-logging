@@ -6,8 +6,8 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import unittest
 import logging
+import unittest
 from unittest.mock import patch
 
 from modules.cluster_functions import Cluster

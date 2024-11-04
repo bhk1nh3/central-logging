@@ -6,17 +6,18 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
+import argparse
+import json
+import os
 import platform
 from datetime import datetime
-import psutil
-import paramiko
-import json
-import requests
-import os
-import argparse
-import yaml
 
+import paramiko
+import psutil
+import requests
+import yaml
 from config.logging_setup import setup_logging
+
 logger = setup_logging()
 
 

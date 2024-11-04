@@ -8,9 +8,9 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import logging
 import unittest
+from unittest import mock
 from unittest.mock import patch, MagicMock, mock_open
 
-from unittest import mock
 from utils.utils import *
 
 
@@ -56,6 +56,7 @@ class TestUtils(unittest.TestCase):
         Test the `get_cur_path` function to ensure it returns the current directory path in a format
         consistent with the operating system.
         """
+
         def remove_last_folder(path):
             components = path.split('/')
             return '/'.join(components[:-1])

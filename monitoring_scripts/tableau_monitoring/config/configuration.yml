@@ -4,122 +4,122 @@ logstash_port: 5056
 logstash_host: si0vmc3048.de.bosch.com
 
 clusters:
-      - cluster: AnP
-        token_name: ELK
-        content_url: AnP
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p05.de.bosch.com
-        smt_project: SMT_BIG_DATA
-        bi_project: SHOPFLOOR_KPI
+  - cluster: AnP
+    token_name: ELK
+    content_url: AnP
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p05.de.bosch.com
+    smt_project: SMT_BIG_DATA
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: CLJP
-        token_name: ELK
-        content_url: CLJP
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p03.emea.bosch.com
-        smt_project: SMT_BIG_DATA
-        bi_project: SHOPFLOOR_KPI
+  - cluster: CLJP
+    token_name: ELK
+    content_url: CLJP
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p03.emea.bosch.com
+    smt_project: SMT_BIG_DATA
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: HtvP
-        token_name: ELK
-        content_url: HtvP
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p04.emea.bosch.com
-        smt_project: SMT_BIG_DATA
-        bi_project: SHOPFLOOR_KPI
+  - cluster: HtvP
+    token_name: ELK
+    content_url: HtvP
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p04.emea.bosch.com
+    smt_project: SMT_BIG_DATA
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: NhP1
-        token_name: ELK
-        content_url: NhP1
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p07.apac.bosch.com
-        smt_project: SMT_BIG_DATA
-        bi_project: SHOPFLOOR_KPI
+  - cluster: NhP1
+    token_name: ELK
+    content_url: NhP1
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p07.apac.bosch.com
+    smt_project: SMT_BIG_DATA
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: SzP
-        token_name: ELK
-        content_url: SzP
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p10.de.bosch.com
-        smt_project: SMT Big Data
-        bi_project: SHOPFLOOR_KPI
+  - cluster: SzP
+    token_name: ELK
+    content_url: SzP
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p10.de.bosch.com
+    smt_project: SMT Big Data
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: RBEM
-        token_name: ELK
-        content_url: RBEMTEF_DataAnalitic
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p02.emea.bosch.com/
-        smt_project: 04_SMD_Problem_solving
-        bi_project: None
+  - cluster: RBEM
+    token_name: ELK
+    content_url: RBEMTEF_DataAnalitic
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p02.emea.bosch.com/
+    smt_project: 04_SMD_Problem_solving
+    bi_project: None
 
-      - cluster: MDP
-        token_name: ELK_BI
-        content_url: RBEM
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p02.emea.bosch.com/
-        smt_project: None
-        bi_project: SHOPFLOOR_KPI
+  - cluster: MDP
+    token_name: ELK_BI
+    content_url: RBEM
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p02.emea.bosch.com/
+    smt_project: None
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: BRGP
-        token_name: ELK
-        content_url: AE
-        token_secret: <<token secret>>
-        tableau_server: https://fe-pt7.de.bosch.com/
-        smt_project: BrgP_SmtDataStreams
-        bi_project: None
+  - cluster: BRGP
+    token_name: ELK
+    content_url: AE
+    token_secret: <<token secret>>
+    tableau_server: https://fe-pt7.de.bosch.com/
+    smt_project: BrgP_SmtDataStreams
+    bi_project: None
 
-      - cluster: AE_CENTRAL
-        token_name: ELK_BI
-        content_url: AE-PLANT
-        token_secret: <<token secret>>
-        tableau_server: https://fe-pt7.de.bosch.com/
-        smt_project: AE_PLANT_KPI_REPORTING
-        bi_project: SHOPFLOOR_KPI
+  - cluster: AE_CENTRAL
+    token_name: ELK_BI
+    content_url: AE-PLANT
+    token_secret: <<token secret>>
+    tableau_server: https://fe-pt7.de.bosch.com/
+    smt_project: AE_PLANT_KPI_REPORTING
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: PGP1
-        token_name: ELK
-        content_url: PgP1
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p12.apac.bosch.com/
-        smt_project: AE_Common
-        bi_project: None
+  - cluster: PGP1
+    token_name: ELK
+    content_url: PgP1
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p12.apac.bosch.com/
+    smt_project: AE_Common
+    bi_project: None
 
-      - cluster: JUP1
-        token_name: ELK
-        content_url: JuP1
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p09.us.bosch.com
-        smt_project: SMT_BIG_DATA
-        bi_project: SHOPFLOOR_KPI
+  - cluster: JUP1
+    token_name: ELK
+    content_url: JuP1
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p09.us.bosch.com
+    smt_project: SMT_BIG_DATA
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: CEAP
-        token_name: ELK_BI
-        content_url: CeaP
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p09.us.bosch.com
-        smt_project: None
-        bi_project: SHOPFLOOR_KPI
+  - cluster: CEAP
+    token_name: ELK_BI
+    content_url: CeaP
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p09.us.bosch.com
+    smt_project: None
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: RBAC
-        token_name: ELK
-        content_url: RBAC-AE
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p08.apac.bosch.com
-        smt_project: MSE2_BIGDATA
-        bi_project: SHOPFLOOR_KPI
+  - cluster: RBAC
+    token_name: ELK
+    content_url: RBAC-AE
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p08.apac.bosch.com
+    smt_project: MSE2_BIGDATA
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: RtP2
-        token_name: ELK
-        content_url: RtP2
-        token_secret: <<token secret>>
-        tableau_server: https://tableaug03p01.de.bosch.com
-        smt_project: None
-        bi_project: SHOPFLOOR_KPI
+  - cluster: RtP2
+    token_name: ELK
+    content_url: RtP2
+    token_secret: <<token secret>>
+    tableau_server: https://tableaug03p01.de.bosch.com
+    smt_project: None
+    bi_project: SHOPFLOOR_KPI
 
-      - cluster: test_cluster
-        token_name: test_token
-        content_url: test_cluster
-        token_secret: test_secret
-        tableau_server: https://testtableauserver.de.bosch.com
-        smt_project: SMT
-        bi_project: BI
+  - cluster: test_cluster
+    token_name: test_token
+    content_url: test_cluster
+    token_secret: test_secret
+    tableau_server: https://testtableauserver.de.bosch.com
+    smt_project: SMT
+    bi_project: BI

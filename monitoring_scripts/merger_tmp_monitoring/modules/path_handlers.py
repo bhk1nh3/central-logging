@@ -7,6 +7,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 from typing import Tuple, List
+
 from config.logging_setup import setup_logging
 
 logger = setup_logging()

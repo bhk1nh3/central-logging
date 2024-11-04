@@ -7,8 +7,9 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import base64
-from utils.utils import *
+
 from config.logging_setup import setup_logging
+from utils.utils import *
 
 logger = setup_logging()
 
@@ -19,6 +20,7 @@ class HDFSMonitor:
     :param pipeline: name of the pipeline
     :param cluster: name of the cluster
     """
+
     def __init__(self, pipeline: str, cluster: str) -> None:
         self._pipeline = pipeline
         self._cluster = cluster
@@ -107,7 +109,7 @@ class HDFSMonitor:
         format_date, _ = execute_command('date')
         return output, err, serverdate, format_date
 
-    def __get_file_size(self,client: object,path: str) -> float:
+    def __get_file_size(self, client: object, path: str) -> float:
         """
         Get the file size of the HDFS path and convert it into MB.
         @returns: float: File size in MB.
@@ -313,5 +315,3 @@ class HDFSMonitor:
         client.close()
         logger.info("SSH session closed.")
         logger.info("Process completed successfully.")
-
-

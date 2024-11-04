@@ -8,7 +8,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import logging
 
-from .log_utils import log_parser, senddata_to_logstash
+from .log_utils import log_parser
 from .ssh_connection import SSHConnection
 from .utils import ConfigManager
 

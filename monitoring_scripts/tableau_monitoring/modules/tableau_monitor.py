@@ -6,9 +6,8 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-from utils.utils import *
-
 from config.logging_setup import setup_logging
+from utils.utils import *
 
 warnings.filterwarnings('ignore')
 header = {"Content-Type": "application/json", "Accept": "application/json"}

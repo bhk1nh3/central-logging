@@ -7,6 +7,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 from threading import Thread
+
 from modules.tableau_monitor import TableauViewMonitor
 from utils.utils import get_yaml_config
 

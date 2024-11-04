@@ -6,11 +6,12 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import requests
-from requests.auth import HTTPBasicAuth
 import base64
 import json
+
+import requests
 from config.config import *
+from requests.auth import HTTPBasicAuth
 from utils.data_processing import *
 from utils.size_conversion import *
 

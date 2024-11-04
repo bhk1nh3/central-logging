@@ -8,9 +8,8 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import logging
 import unittest
-import pytest
+from unittest.mock import patch, MagicMock
 
-from unittest.mock import patch, MagicMock, Mock
 from modules.merger_tmp_monitor import MergerTmpMonitor
 
 
@@ -141,8 +140,10 @@ class TestMergerTmpMonitor(unittest.TestCase):
         mock_post.return_value = mock_response
 
         records = [
-            {'pipeline': 'pipeline1', 'cluster': 'test_cluster', 'alerting_key': 'yes', 'alerting_reason': 'Temporary work folder found in the path'},
-            {'pipeline': 'pipeline1', 'cluster': 'test_cluster', 'alerting_key': 'yes', 'alerting_reason': 'Some other error'},
+            {'pipeline': 'pipeline1', 'cluster': 'test_cluster', 'alerting_key': 'yes',
+             'alerting_reason': 'Temporary work folder found in the path'},
+            {'pipeline': 'pipeline1', 'cluster': 'test_cluster', 'alerting_key': 'yes',
+             'alerting_reason': 'Some other error'},
         ]
 
         self.monitor._send_to_teams(records)
