@@ -1,0 +1,4 @@
+2024-10-15 10:45:41,326 - modules.cluster_functions - INFO - Create new Cluster object for test_cluster 
+2024-10-15 10:45:41,329 - root - INFO - Ignoring special path: _spark_metadata
+2024-10-15 10:45:41,329 - root - INFO - Ignoring special path: success
+2024-10-15 10:45:41,330 - root - INFO - Found directory with date/year: hdfs:///path/to/folder/2023-10-02
