@@ -9,6 +9,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import json
 import logging
 import time
+
 import pendulum
 
 from .cluster_functions import Cluster
@@ -49,7 +50,6 @@ class WebHDFSFileTime:
     def get_latency(self, pipeline: str, directory_path: str) -> int:
         """
         Retrieves the latency value for a specific pipeline and cluster.
-
         @param pipeline: The name of the pipeline.
         @param directory_path: The directory path for latency configuration.
         @return: Latency in minutes.
@@ -100,16 +100,12 @@ class WebHDFSFileTime:
         try:
             modified_time_milliseconds = response.get("modificationTime", 0)
             self.logger.info(f"Modified time milliseconds: {modified_time_milliseconds}")
-
-            # Calculate time difference and formats
-            time_diff, cluster_time_millisecond, cluster_time_format = self.get_time_difference(modified_time_milliseconds)
+            time_diff, cluster_time_millisecond, cluster_time_format = self.get_time_difference(
+                modified_time_milliseconds)
             time_format = self.get_timezone(modified_time_milliseconds)
             self.logger.info(f"Time format: {time_format}")
-
-            # Get latency for the pipeline
-            latency = self.get_latency(pipeline, response.get('location', ''))
+            latency = self.get_latency(pipeline, location)
             self.logger.info(f"Latency: {latency}")
-
             filename = response.get('pathSuffix', '').rsplit('/', 1)[0]
             recent_file_info = {
                 "pathsuffix": response.get("pathSuffix", ""),
@@ -149,7 +145,9 @@ class WebHDFSFileTime:
                 self.logger.info(
                     f"Webhdfs file timestamp: Trying cluster name node: {name_node}, with {retries} retries")
                 try:
-                    response = get_latest_filename(protocol_node_port=name_node, path=directory_path)
+                    response = get_latest_filename(protocol_node_port=name_node, path=directory_path, pipeline=pipeline,
+                                                   cluster=self.cluster_name)
+                    self.logger.info(f"webhdfs_fetch_time response {response}")
                     if response:
                         result = self.parse_time_json_data(response, pipeline, db, directory_path)
                         result_list.append(result)

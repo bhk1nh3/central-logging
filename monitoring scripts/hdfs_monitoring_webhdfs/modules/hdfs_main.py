@@ -7,8 +7,8 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 import json
 import logging
+import multiprocessing
 import time
-from threading import Thread
 from typing import Tuple, List
 
 import requests
@@ -101,7 +101,7 @@ def send_data_to_logstash(data: dict, logstash_info: dict) -> int:
     url = f"http://{logstash_info['host']}:{logstash_info['port']}"
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
 
-    logger.info(f"Sending data to Logstash host - {url}")
+    logger.info(f"Sending data to Logstash host - {url},{data}")
     try:
         response = requests.put(url, data=json.dumps(data), headers=headers)
         response.raise_for_status()
@@ -113,32 +113,40 @@ def send_data_to_logstash(data: dict, logstash_info: dict) -> int:
     return response.status_code
 
 
-def webhdfs_multithreading(directory_path: str, cluster: str, pipeline: str, db: str) -> dict:
+def fetch_hdfs_data(location, cluster: str, pipeline: str, db: str, hdfs_config):
     """
-    Run webHDFS fetch operations concurrently using multithreading.
+    Fetch HDFS data for a specific location, cluster, and pipeline, and send it to Logstash if applicable.
 
-    @param directory_path: HDFS directory path.
-    @param cluster: Hadoop cluster name.
-    @param pipeline: Data pipeline name.
-    @param db: Database name.
-    @return: Merged results of the webHDFS fetch operations.
+    @param location: The HDFS location to fetch data from.
+    @param cluster: The name of the cluster.
+    @param pipeline: The name of the data pipeline.
+    @param db: The database associated with the location.
+    @param hdfs_config: Configuration dictionary containing HDFS and Logstash details.
     """
-    threads = []
-    combined_results = []
-    file_time = WebHDFSFileTime(cluster)
-    file_count = WebHDFSFileCount(cluster)
-    for function in [file_time.webhdfs_fetch_time, file_count.webhdfs_fetch_filecount]:
+    logger.info(f"Start fetch data - {location}")
+    exclude_paths = get_yaml_config("config/exclude_paths.yaml")
+    val = f"{pipeline}|{cluster}|{location}"
+    logger.info(f"Checking {val} in exclude YAML file: {val in exclude_paths}")
+    if val not in exclude_paths:
+        logger.info(f"Start to fetch HDFS information for {location} in {cluster}")
         result_list = []
-        thread = Thread(target=function, args=[directory_path, result_list, pipeline, db])
-        thread.start()
-        threads.append((thread, result_list))
+        file_time = WebHDFSFileTime(cluster)
+        file_count = WebHDFSFileCount(cluster)
+        lit1 = file_time.webhdfs_fetch_time(location, result_list, pipeline, db)
+        lit2 = file_count.webhdfs_fetch_filecount(location, result_list, pipeline, db)
+        combined_results = lit1 + lit2
+        result = {k: v for res in combined_results for k, v in res.items()}
 
-    for thread, result_list in threads:
-        thread.join()
-        combined_results.extend(result_list)
-
-    merged_results = {k: v for result in combined_results for k, v in result.items()}
-    return merged_results
+        if result and all(key in result for key in ['time_diff_min', 'file_size_mb']):
+            logger.info(f"Final HDFS data for {cluster} cluster and {pipeline} pipeline: {result}")
+            try:
+                send_data_to_logstash(result, hdfs_config['logstash'])
+            except Exception as e:
+                logger.error(f"Failed to send data to Logstash: {e}")
+        else:
+            logger.warning("One or both keys are missing, or result is empty. Skipping Logstash.")
+    else:
+        logger.info(f"Location {location} is excluded.")
 
 
 def hdfs_monitoring_main(hdfs_config: dict, pipeline: str) -> None:
@@ -150,28 +158,19 @@ def hdfs_monitoring_main(hdfs_config: dict, pipeline: str) -> None:
     """
     clusters = hdfs_config.get(pipeline, {}).get("clusters", [])
     logger.info(f"Pipeline clusters {clusters}")
-    exclude_paths = get_yaml_config("config/exclude_paths.yaml")
 
     for cluster in clusters:
         database, paths = get_paths_and_dbs(hdfs_config, pipeline, cluster)
         locations = build_locations(database, paths, pipeline)
-
+        processes = []
         for location, db in locations:
-            val = f"{pipeline}|{cluster}|{location}"
-            logger.info(f"checking {val} in exclude yaml file {val in exclude_paths}")
-            if val not in exclude_paths:
-                logger.info(f"Start to fetch HDFS information for {location} in {cluster}")
+            process = multiprocessing.Process(target=fetch_hdfs_data,
+                                              args=(location, cluster, pipeline, db, hdfs_config))
+            processes.append(process)
+            process.start()
 
-                result = webhdfs_multithreading(location, cluster, pipeline, db)
-                if result and all(key in result for key in ['time_diff_min', 'file_size_mb']):
-                    logger.info(f"Final hdfs data for {cluster} cluster and {pipeline} pipeline: {result}")
-                    try:
-                        send_data_to_logstash(result, hdfs_config['logstash'])
-                    except Exception as e:
-                        logger.error(f"Failed to send data to Logstash: {e}")
-                else:
-                    logger.warning("One or both keys are missing or result is empty. Skipping Logstash.")
-            else:
-                logger.info(f"Location {location} is excluded.")
+        # Join processes to ensure all finish before exiting the function
+        for process in processes:
+            process.join()
 
-            time.sleep(2)
+        time.sleep(2)

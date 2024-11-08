@@ -7,7 +7,9 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 import logging
 import os
-from typing import Union, Tuple, Dict
+import re
+from datetime import datetime
+from typing import Union, Dict, Tuple, List
 
 import requests
 from requests_kerberos import HTTPKerberosAuth, REQUIRED
@@ -16,14 +18,21 @@ logger = logging.getLogger(__name__)
 
 kerbos_auth = HTTPKerberosAuth(mutual_authentication=REQUIRED, sanitize_mutual_error_response=False)
 
-#  IF running in windows use proxy, configure in this format -
+# TODO: IF running in windows use proxy, configure in this format -
 #  {"http":"http://username:password@proxyhost:proxyport","https":"http://username:password@proxyhost:proxyport"}
 PROXIES = None
 
 CERT_PATH = "/hdfs_monitoring/certs/Bosch-CA-bundle.cert.pem"
 
+suffix_map = {
+    "SzhP1": "369W",
+    "WujP": "369V",
+    "JuP1": "8640",
+    "CaeP": "3020"
+}
 
-def webhdfs_api_call(protocol_node_port: str, path: str, api_endpoint: str) -> Union[requests.Response, None]:
+
+def webhdfs_api_call(protocol_node_port: str, path: str, api_endpoint: str):
     """
     Perform a WebHDFS API call to the specified URL.
 
@@ -53,6 +62,28 @@ def webhdfs_api_call(protocol_node_port: str, path: str, api_endpoint: str) -> U
         return response
 
 
+def extract_date(folder_name: str) -> Union[datetime, None]:
+    """
+    Extract date from the folder name in either the format '=YYYY-MM-DD' or 'partition_year=YYYY'.
+
+    @param folder_name: The folder name from which to extract the date.
+    @return: The extracted date as a datetime object, or None if no date pattern matches.
+    """
+
+    # First, try to find a full date in the format '=YYYY-MM-DD'
+    match = re.search(r"=(\d{4}-\d{2}-\d{2})", folder_name)
+    if match:
+        return datetime.strptime(match.group(1), "%Y-%m-%d")
+
+    # If not found, check for 'partition_year=YYYY' and set date to January 1st of that year
+    year_match = re.search(r"partition_year=(\d{4})", folder_name)
+    if year_match:
+        year = int(year_match.group(1))
+        return datetime(year, 1, 1)  # Set date to January 1st of the found year
+
+    return None
+
+
 def process_file_status(entry: Dict, path: str) -> Tuple[str, Dict]:
     """
     Process a file status entry to determine if it's the latest file based on modification time.
@@ -66,39 +97,68 @@ def process_file_status(entry: Dict, path: str) -> Tuple[str, Dict]:
     return None, None
 
 
-def find_latest_file(protocol_node_port: str, path: str) -> Tuple[str, Dict]:
+def sort_files_by_modification_time(files: List[Dict]) -> List[Dict]:
+    """Sort files by modification time in descending order."""
+    return sorted(files, key=lambda x: int(x['modificationTime']), reverse=True)
+
+
+def split_directories_by_date(directories: List[Dict]) -> Tuple[List[Tuple[Dict, datetime]], List[Dict]]:
     """
-    Find the latest file under the specified HDFS path, considering only the latest updated directory
-    and ignoring '_spark_metadata' folders.
+    Split directories into those with a date pattern and those without.
 
-    @param protocol_node_port: The protocol node port for the WebHDFS API.
-    @param path: The HDFS path.
-    @return: The path and metadata of the latest file, or None if not found.
+    @param directories: List of directory entries.
+    @return: A tuple of (dated_directories, undated_directories).
     """
+    dated_directories = []
+    undated_directories = []
 
-    latest_entry = None
-    latest_filepath = None
+    for entry in directories:
+        folder_date = extract_date(entry['pathSuffix'])
+        if folder_date:
+            dated_directories.append((entry, folder_date))
+        else:
+            undated_directories.append(entry)
 
-    response = webhdfs_api_call(protocol_node_port, path, "?op=LISTSTATUS")
-    if response is None and latest_entry is None:
-        return None, None
+    return dated_directories, undated_directories
 
-    file_statuses = response.json().get('FileStatuses', {}).get('FileStatus', [])
 
-    sorted_file_statuses = sorted(file_statuses, key=lambda x: x['modificationTime'], reverse=True)
+def sort_directories_by_date(dated_directories: List[Tuple[Dict, datetime]]) -> List[Dict]:
+    """
+    Split directories into those with a date pattern and those without.
 
-    files = [entry for entry in sorted_file_statuses if entry['type'] == 'FILE']
-    directories = [entry for entry in sorted_file_statuses if
-                   entry['type'] == 'DIRECTORY' and entry['pathSuffix'] != '_spark_metadata']
-    if not (files or directories or latest_entry):
-        for entry in sorted_file_statuses:
-            if entry['pathSuffix'] == "_spark_metadata":
-                entry['pathSuffix'] = path + "/_spark_metadata"
-                return "_spark_metadata", entry
-
-    logger.info(f"Latest top 10 Files found in this {path} - {[entry['pathSuffix'] for entry in files[:10]]}")
+    @param directories: List of directory entries.
+    @return: A tuple of (dated_directories, undated_directories).
+    """
     logger.info(
-        f"Latest Top 10 Directories found in this {path} - {[entry['pathSuffix'] for entry in directories[:10]]}")
+        f"sprted {[dir_entry for dir_entry, _ in sorted(dated_directories, key=lambda x: x[1], reverse=True)][:2]}")
+    today = datetime.now().date()
+    today_dirs = [dir_entry for dir_entry, date in dated_directories if date.date() == today]
+    logger.info(f"today dire {today_dirs}")
+
+    if len(today_dirs) == 1:
+        return today_dirs
+    else:
+        return [dir_entry for dir_entry, _ in sorted(dated_directories, key=lambda x: x[1], reverse=True)][:2]
+
+
+def handle_directory_path(path: str, directory: Dict) -> str:
+    """Handle directory path decoding if necessary and return the full path."""
+    if "%3A" in directory['pathSuffix']:
+        decoded_path = directory['pathSuffix'].replace('%', '%25')
+        return f"{path}/{decoded_path}"
+    return f"{path}/{directory['pathSuffix']}"
+
+
+def process_latest_file(files: List[Dict], path: str, latest_entry: Dict) -> Tuple[Union[str, None], Union[Dict, None]]:
+    """
+    Process and return the latest file found based on modification time.
+
+    @param files: List of file entries to check.
+    @param path: The base HDFS path.
+    @param latest_entry: The metadata of the currently latest file found.
+    @return: The path of the latest file and its metadata, or None if not found.
+    """
+    latest_filepath = None
 
     for entry in files:
         file_path, file_metadata = process_file_status(entry, path)
@@ -107,17 +167,79 @@ def find_latest_file(protocol_node_port: str, path: str) -> Tuple[str, Dict]:
             latest_entry = file_metadata
             latest_filepath = file_path
 
-    if directories:
-        latest_directory = directories[0]
-        if "%3A" in latest_directory['pathSuffix']:
-            decoded_path = latest_directory['pathSuffix'].replace('%', '%25')
-            subdir_path = f"{path}/{decoded_path}"
+    return latest_filepath, latest_entry
+
+
+def find_latest_in_directory(protocol_node_port: str, path: str, pipeline: str, cluster: str, latest_entry: Dict) -> \
+        Tuple[str, Dict]:
+    """
+    Recursively find the latest file by navigating into directories.
+
+    @param protocol_node_port: The protocol node port for the WebHDFS API.
+    @param path: The HDFS path.
+    @param pipeline: Pipeline information.
+    @param cluster: Cluster information.
+    @param latest_entry: The metadata of the currently latest file found.
+    @return: The path and metadata of the latest file found, or None if not found.
+    """
+    subdir_filepath, subdir_entry = find_latest_file(protocol_node_port, path, pipeline, cluster)
+    if subdir_entry and (
+            latest_entry is None or subdir_entry['modificationTime'] > latest_entry['modificationTime']):
+        return subdir_filepath, subdir_entry
+    return None, None
+
+
+def find_latest_file(protocol_node_port: str, path: str, pipeline: str, cluster: str) -> Tuple[
+    str, Dict]:
+    """
+    Find the latest file under the specified HDFS path, considering only the latest updated directory
+    and ignoring '_spark_metadata' folders.
+
+    @param protocol_node_port: The protocol node port for the WebHDFS API.
+    @param path: The HDFS path.
+    @param pipeline: Pipeline information.
+    @param cluster: Cluster information.
+    @return: The path and metadata of the latest file, or None if not found.
+    """
+
+    latest_entry = None
+    latest_filepath = None
+
+    response = webhdfs_api_call(protocol_node_port, path, "?op=LISTSTATUS")
+    if response is None:
+        return None, None
+
+    file_statuses = response.json().get('FileStatuses', {}).get('FileStatus', [])
+    all_files = [entry for entry in file_statuses if entry['type'] == 'FILE']
+    all_directories = [entry for entry in file_statuses if
+                       entry['type'] == 'DIRECTORY' and entry['pathSuffix'] != '_spark_metadata']
+
+    logger.info(f"Files found: {[entry['pathSuffix'] for entry in all_files[:10]]}")
+    logger.info(f"Directories found: {[entry['pathSuffix'] for entry in all_directories[:10]]}")
+
+    files = sort_files_by_modification_time(all_files)
+    latest_filepath, latest_entry = process_latest_file(files, path, latest_entry)
+
+    # If no directories exist, return the latest file
+    if not all_directories:
+        return latest_filepath, latest_entry
+
+    dated_directories, undated_directories = split_directories_by_date(all_directories)
+    combined_directories = undated_directories
+    if dated_directories:
+        sorted_dated_directories = sort_directories_by_date(dated_directories)
+        logger.info(f"Sorted date directories are {sorted_dated_directories}")
+        if len(sorted_dated_directories) > 0:
+            combined_directories += [sorted_dated_directories[0]]
         else:
-            subdir_path = f"{path}/{latest_directory['pathSuffix']}"
-        if not latest_entry and latest_directory['length'] == 0:
-            latest_directory['pathSuffix'] = subdir_path
-            return subdir_path, latest_directory
-        subdir_filepath, subdir_entry = find_latest_file(protocol_node_port, subdir_path)
+            combined_directories = undated_directories
+
+        logger.info(f"Processing directories: {[entry['pathSuffix'] for entry in combined_directories]}")
+
+    for entry in combined_directories:
+        subdir_path = handle_directory_path(path, entry)
+        subdir_filepath, subdir_entry = find_latest_in_directory(protocol_node_port, subdir_path, pipeline, cluster,
+                                                                 latest_entry)
         if subdir_entry and (
                 latest_entry is None or subdir_entry['modificationTime'] > latest_entry['modificationTime']):
             latest_entry = subdir_entry
@@ -126,7 +248,7 @@ def find_latest_file(protocol_node_port: str, path: str) -> Tuple[str, Dict]:
     return latest_filepath, latest_entry
 
 
-def get_latest_filename(protocol_node_port: str, path: str) -> Dict:
+def get_latest_filename(protocol_node_port: str, path: str, pipeline: str, cluster: str) -> Dict:
     """
     Wrapper function to get the latest filename with its modification time, and update pathSuffix.
 
@@ -134,8 +256,9 @@ def get_latest_filename(protocol_node_port: str, path: str) -> Dict:
     @param path: The HDFS path.
     @return: Dictionary with the updated pathSuffix and file metadata, or None if not found.
     """
-    logger.info("Getting the latest filename")
-    latest_filepath, file_metadata = find_latest_file(protocol_node_port, path)
+
+    logger.info(f"Getting the latest filename - {cluster}")
+    latest_filepath, file_metadata = find_latest_file(protocol_node_port, path, pipeline, cluster)
     if file_metadata:
         file_metadata['pathSuffix'] = latest_filepath
         logger.info(f"Latest file metadata: {file_metadata}")

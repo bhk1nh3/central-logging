@@ -11,13 +11,12 @@
 "matdb|JuP1|proc/matdb/job_control": 1440
 "matdb|NhP1|proc/matdb/job_control": 1440
 "matdb|SzhP1|proc/matdb/job_control": 1440
-"matdb|SzhP1|proc/matdb/msl_definition": 21600
+"matdb|SzhP1|proc/matdb/msl_definition": 17280
 "matdb|SzP|proc/matdb/msl_definition": 21600
 "matdb|JuP1|proc/matdb/msl_definition": 21600
 "matdb|NhP1|proc/matdb/msl_definition": 21600
 "matdb|HtvP|proc/matdb/msl_definition": 21600
 "matdb|CljP|proc/matdb/msl_definition": 21600
-
 
 #mes paths
 "mes|MdP|proc/mdmpt04a_pps3qual/mes/parsing-backup/mes-batch": 170
@@ -41,7 +40,7 @@
 "mes|JuP1|proc/jumes18/mes/parsing-backup/mes-parts": 100
 "mes|JuP1|proc/jumes18/mes/parsing-backup/mes-setups": 100
 
-"mes|Jup1|proc/jumes36/mes/parsing-backup/mes-batch": 120
+"mes|JuP1|proc/jumes36/mes/parsing-backup/mes-batch": 120
 "mes|JuP1|proc/jumes36/mes/parsing-backup/mes-parts": 120
 "mes|JuP1|proc/jumes36/mes/parsing-backup/mes-setups": 120
 
