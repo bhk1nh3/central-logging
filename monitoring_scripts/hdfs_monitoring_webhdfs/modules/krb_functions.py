@@ -230,7 +230,7 @@ def find_latest_file(protocol_node_port: str, path: str, pipeline: str, cluster:
         sorted_dated_directories = sort_directories_by_date(dated_directories)
         logger.info(f"Sorted date directories are {sorted_dated_directories}")
         if len(sorted_dated_directories) > 0:
-            combined_directories += [sorted_dated_directories[0]]
+            combined_directories += [sorted_dated_directories]
         else:
             combined_directories = undated_directories
 
