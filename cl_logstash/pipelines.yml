@@ -1,6 +1,12 @@
 - pipeline.id: kafka_metrics_rtp
   path.config: "${LOGSTASH_BASE}/pipeline/kafka_metrics_rtp.conf"
   queue.type: persisted
+- pipeline.id: kafka_pgp
+  path.config: "${LOGSTASH_BASE}/pipeline/kafka_metrics_pgp.conf"
+  queue.type: persisted
+- pipeline.id: kafka_clj
+  path.config: "${LOGSTASH_BASE}/pipeline/kafka_metrics_clj.conf"
+  queue.type: persisted
 - pipeline.id: vm_stats
   path.config: "${LOGSTASH_BASE}/pipeline/vm_stats.conf"
   queue.type: persisted
