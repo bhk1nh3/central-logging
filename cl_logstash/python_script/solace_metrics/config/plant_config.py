@@ -1,3 +1,4 @@
+
 """
 Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
 This program and the accompanying materials are made available under
@@ -5,6 +6,7 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
+
 
 class PlantConfig:
     """ Common class for plant configuration parameters.
@@ -16,7 +18,7 @@ class PlantConfig:
         """ Initialize PlantConfig instance
 
         Params:
-        -------
+        -------q
         solace_host
             solace server name, e.g. ["an0vm020.de.bosch.com"] or ["cljvm00356.emea.bosch.com","cljvm00357.emea.bosch.com"]
 
@@ -47,3 +49,4 @@ PLANT_CONFIGURATION_COLLECTION = {
     "wuj": PlantConfig(["wujvm00065.apac.bosch.com", "wujvm00066.apac.bosch.com"], "WujP"),
     "dummy": PlantConfig(["dummyhost.bosch.com"], "dummy")
 }
+
