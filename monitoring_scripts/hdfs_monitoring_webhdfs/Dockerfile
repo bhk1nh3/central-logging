@@ -27,7 +27,6 @@ COPY config/ /hdfs_monitoring/config
 COPY modules/ /hdfs_monitoring/modules
 COPY certs/ /hdfs_monitoring/certs
 COPY main.py /hdfs_monitoring/main.py
-#COPY dte1nh3.keytab /hdfs_monitoring/dte1nh3.keytab
 COPY requirements.txt /hdfs_monitoring/requirements.txt
 
 # upgarding the pip to version 20.0.2
