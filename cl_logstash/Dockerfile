@@ -51,6 +51,7 @@ ENV LOGSTASH_DEBUG=false \
     SPARK_ADAPTER_INDEX="elastic_hadoop_logs_index"\
     TABLEAU_VIEW_INDEX="tableau_view_index"\
     PYTHON_APP_INDEX="python_apps_logs"\
+    PYTHON_PROD_APP_INDEX="python_prod_app_logs"\
     VM_STATS_INDEX="vm_stats_index"\
     PRTV2_INDEX="prtv2_logs"\
     KAFKA_METRICS_INDEX="kafka_metrics_index"\
@@ -80,7 +81,7 @@ COPY python_script/ $LOGSTASH_BASE/python_scripts/
 COPY pipelines/ $LOGSTASH_BASE/pipeline
 COPY pipelines.yml $LOGSTASH_BASE/config/
 #COPY jvm.options  $LOGSTASH_BASE/config/
-COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
+COPY certificates/ COPY certificates/
 RUN mkdir $LOGSTASH_BASE/output
 ENV REQUESTS_CA_BUNDLE=$LOGSTASH_BASE/certificates/BOSCH-CA-DE_pem.cer
 # Run logstash
