@@ -92,7 +92,7 @@ jobs:
 
       - name: Execute Cluster health monitoring test cases    
         working-directory: ./monitoring_scripts    
-        run: pytest ./cluster_health_monitoring/python run_tests.py
+        run: pytest ./cluster_health_monitoring/run_tests.py
 
       - name: Execute test cases
         run: |
