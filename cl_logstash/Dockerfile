@@ -10,7 +10,7 @@ ENV LOGSTASH_DEBUG=false \
     ADAPTER_AIMODELSERVER_INDEX="adapter_stream_ai_scoring" \
     # WEBSCADA STREAM CONFIGURATION
     WEBSCADA_STREAM_INDEX="webscada_stream" \
-    #HDFS MONITORING CONFIGURATION
+        #HDFS MONITORING CONFIGURATION
     HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
     HDFS_MONITOR_MES_DP_INDEX="hdfs_monitor_mes_dp"\
     HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
@@ -51,6 +51,7 @@ ENV LOGSTASH_DEBUG=false \
     SPARK_ADAPTER_INDEX="elastic_hadoop_logs_index"\
     TABLEAU_VIEW_INDEX="tableau_view_index"\
     PYTHON_APP_INDEX="python_apps_logs"\
+    PYTHON_PROD_APP_INDEX="python_prod_app_logs"\
     VM_STATS_INDEX="vm_stats_index"\
     PRTV2_INDEX="prtv2_logs"\
     KAFKA_METRICS_INDEX="kafka_metrics_index"\

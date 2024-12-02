@@ -13,23 +13,16 @@ class PlantConfig:
     Plant specific parameters are passed during initialization.
     Default parameters are already set.
     """
+    solace_port = "1082"
 
     def __init__(self, solace_host: list, cluster: str):
         """ Initialize PlantConfig instance
 
-        Params:
-        -------q
-        solace_host
-            solace server name, e.g. ["an0vm020.de.bosch.com"] or ["cljvm00356.emea.bosch.com","cljvm00357.emea.bosch.com"]
-
-        Returns
-        -------
-            instance of PlantConfig
+        @params :solace_host :solace server name, e.g. ["an0vm020.de.bosch.com"]
+        @returns: instance of PlantConfig
         """
         self.solace_host = solace_host
         self.cluster = cluster
-
-    solace_port = "1082"
 
 
 PLANT_CONFIGURATION_COLLECTION = {
