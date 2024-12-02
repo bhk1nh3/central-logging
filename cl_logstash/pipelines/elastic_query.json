@@ -1,12 +1,8 @@
 {
-  "size": 1,
-  "sort": [
-    {
-      "@timestamp": {
-        "order": "desc"
-      }
-    }
-  ],
+   "size":1,
+   "sort" : [
+      {"@timestamp" : {"order" : "desc"}}
+   ],
   "query": {
     "bool": {
       "must": [
@@ -39,6 +35,26 @@
       "avg": {
         "field": "txMsgRate"
       }
-    }
+    },
+    "average_of_ingressrate" :{
+      "avg": {
+        "field": "rxMsgRate"
+      }
+    },
+          "top_hits_agg": {
+            "top_hits": {
+              "size": 1,
+              "sort": [
+                {
+                  "@timestamp": {
+                    "order": "desc"
+                  }
+                }
+                ],
+                "_source": {
+                  "includes": ["relative-spool-usage-memory"]
+                }
+            }
+          }
   }
 }

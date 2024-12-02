@@ -1,4 +1,4 @@
-FROM bcr-de01.inside.bosch.cloud/centralized_logging/logstash_8_14_3:latest
+FROM bcr-de01.inside.bosch.cloud/centralized_logging/logstash_8_15_2:latest
 
 ENV LOGSTASH_DEBUG=false \
     LOGSTASH_BASE=/usr/share/logstash \
@@ -45,12 +45,9 @@ ENV LOGSTASH_DEBUG=false \
     TPTLOGS_INDEX="tptlogs_index"\
     TASK_LOGS_INDEX="task_logs"\
     RBEM_WINLOG_INDEX="rbem_winlog_logs"\
-    ECU_FILEBEAT_INDEX="ecu_filebeat_index"\
-    ECU_HEARTBEAT_INDEX="ecu_heartbeat_index"\
     CLUSTER_HEALTH_INDEX="cluster_health_index"\
     INDEX_STORAGE_REPORT_INDEX="index_storage_report"\
     KPILOGS_INDEX="kpi_logs_index"\
-    MESDP_DATACOMPLETENESS_INDEX="mesdp_datacompleteness"\
     SPARK_ADAPTER_INDEX="elastic_hadoop_logs_index"\
     TABLEAU_VIEW_INDEX="tableau_view_index"\
     PYTHON_APP_INDEX="python_apps_logs"\
