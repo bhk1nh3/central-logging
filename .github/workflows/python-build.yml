@@ -161,14 +161,11 @@ jobs:
       - name: 'Prepare Image Variables'
         run: |
           if [[ "${GITHUB_REF}" == "refs/heads/master" ]]; then
-            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"latest"",""${IMAGE_REPOSITORY_PATH}":"${image_tag/-SNAPSHOT/}"  >> "$GITHUB_ENV"
+            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"latest"  >> "$GITHUB_ENV"
             printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
           elif [[ "${GITHUB_REF}" == "refs/heads/develop" ]]; then
-            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"${image_tag}"  >> "$GITHUB_ENV"
+            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"latest"  >> "$GITHUB_ENV"
             printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
-          else 
-          printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"test"  >> "$GITHUB_ENV"
-          printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV" 
           fi   
       # Set image build variables
       - name: 'Set image build variables'
