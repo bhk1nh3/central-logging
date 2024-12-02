@@ -13,7 +13,10 @@ import os
 
 sys.path.append(os.getcwd())
 from config.logging_setup import setup_logging
-
+import sys
+import os
+ 
+sys.path.append(os.getcwd())
 logging = setup_logging()
 
 _TESTCASES_PATH = Path('tests/')
