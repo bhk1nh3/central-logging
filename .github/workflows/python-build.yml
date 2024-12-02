@@ -83,17 +83,19 @@ jobs:
       - name: Check contents
         run: ls -ltr     
 
-      - name: Inistall Packages
+      - name: Install Packages
         run: |
           apt-get update
           cp krb5.conf /etc/
           apt-get install -y krb5-user libkrb5-dev
           pip install -r requirements.txt
 
+      - name: Execute Cluster health monitoring test cases    
+        working-directory: ./monitoring_scripts    
+        run: pytest ./cluster_health_monitoring/python run_tests.py
 
       - name: Execute test cases
         run: |
-          cd ./monitoring_scripts/cluster_health_monitoring && python run_tests.py
           cd ./monitoring_scripts/group_validator && python run_tests.py
           cd ./monitoring_scripts/hdfs_monitoring_webhdfs && python run_tests.py
           cd ./monitoring_scripts/index_storage_monitoring && python run_tests.py
