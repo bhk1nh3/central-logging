@@ -22,7 +22,7 @@ kerbos_auth = HTTPKerberosAuth(mutual_authentication=REQUIRED, sanitize_mutual_e
 #  {"http":"http://username:password@proxyhost:proxyport","https":"http://username:password@proxyhost:proxyport"}
 PROXIES = None
 
-CERT_PATH = "/merger_tmp_monitoring/certs/Bosch-CA-bundle.cert.pem"
+CERT_PATH = "/merger_tmp_monitoring/certs/ca-bundle.crt"
 
 
 class Cluster:
