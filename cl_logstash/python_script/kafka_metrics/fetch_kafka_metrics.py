@@ -27,6 +27,7 @@ HOSTNAMES = [
 USERNAME = "<username>"
 PASSWORD = "<password>"
 PORT = 8587
+CERT_PATH = "/usr/share/logstash/certificates/ca-bundle.crt"
 
 
 class CookieManager:
@@ -61,7 +62,7 @@ class CookieManager:
     def login_and_get_cookie(self, hostname):
         """ Logs in to the given hostname and retrieves a new cookie. """
         url = f"https://{hostname}:{PORT}/api/v1/admin/auth/login"
-        response = requests.post(url, auth=HTTPBasicAuth(self.username, self.password), timeout=60)
+        response = requests.post(url, auth=HTTPBasicAuth(self.username, self.password), timeout=60, verify=cert_path)
         response.raise_for_status()  # Raise an error for bad responses
         cookie = response.cookies.get_dict()
         self.update_cookie(hostname, cookie)
@@ -92,7 +93,7 @@ class MetricsFetcher:
         """ Makes a request to the given URL and returns the JSON response. """
         try:
             cookies = self.cookie_manager.get_cookie(self.hostname['host'])
-            response = requests.get(url, cookies=cookies, timeout=60)
+            response = requests.get(url, cookies=cookies, timeout=60, verify=cert_path)
             response.raise_for_status()
             return response.json()
 
@@ -100,7 +101,7 @@ class MetricsFetcher:
             if "401 Client Error:" in str(err):  # Unauthorized
                 try:
                     cookies = self.cookie_manager.login_and_get_cookie(self.hostname['host'])
-                    response = requests.get(url, cookies=cookies, timeout=60)
+                    response = requests.get(url, cookies=cookies, timeout=60, verify=cert_path)
                     response.raise_for_status()
                     return response.json()
                 except requests.exceptions.HTTPError as e:
