@@ -18,7 +18,7 @@ elk_host = "https://90e9dbd7867e4177b926393a8347f9e5.rb-ece.rbesz01.com:9243"
 elk_username = "elastic_user"
 elk_password = "elastic_pass"
 
-elk_cert = os.path.join(os.path.dirname(os.path.dirname(__file__)), "certs", "BOSCH-CA-DE_pem.cer")
+elk_cert = os.path.join(os.path.dirname(os.path.dirname(__file__)), "certs", "ca-bundle.crt")
 
 # Logstash Info
 logstash_host = "si0vmc3048.de.bosch.com"

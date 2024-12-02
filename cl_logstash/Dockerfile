@@ -10,7 +10,7 @@ ENV LOGSTASH_DEBUG=false \
     ADAPTER_AIMODELSERVER_INDEX="adapter_stream_ai_scoring" \
     # WEBSCADA STREAM CONFIGURATION
     WEBSCADA_STREAM_INDEX="webscada_stream" \
-        #HDFS MONITORING CONFIGURATION
+    #HDFS MONITORING CONFIGURATION
     HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
     HDFS_MONITOR_MES_DP_INDEX="hdfs_monitor_mes_dp"\
     HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
@@ -79,8 +79,8 @@ COPY logstash.yml $LOGSTASH_BASE/config/
 COPY python_script/ $LOGSTASH_BASE/python_scripts/
 COPY pipelines/ $LOGSTASH_BASE/pipeline
 COPY pipelines.yml $LOGSTASH_BASE/config/
-#COPY jvm.options  $LOGSTASH_BASE/config/
 COPY certificates/BOSCH-CA-DE_pem.cer $LOGSTASH_BASE/certificates/
+COPY certificates/ca-bundle.crt  $LOGSTASH_BASE/ca-certificates/
 RUN mkdir $LOGSTASH_BASE/output
 ENV REQUESTS_CA_BUNDLE=$LOGSTASH_BASE/certificates/BOSCH-CA-DE_pem.cer
 # Run logstash
