@@ -96,13 +96,14 @@ jobs:
 
       - name: Execute test cases
         run: |
-          cd ./monitoring_scripts/group_validator && python run_tests.py
-          cd ./monitoring_scripts/hdfs_monitoring_webhdfs && python run_tests.py
-          cd ./monitoring_scripts/index_storage_monitoring && python run_tests.py
-          cd ./monitoring_scripts/merger_tmp_monitoring && python run_tests.py
-          cd ./monitoring_scripts/smt_hdfs_monitoring && python run_tests.py
-          cd ./monitoring_scripts/spark_batch_monitoring && python run_tests.py
-          cd ./monitoring_scripts/tableau_monitoring && python run_tests.py
+          python ./monitoring_scripts/cluster_health_monitoring/run_tests.py
+          python ./monitoring_scripts/group_validator/run_tests.py
+          python ./monitoring_scripts/hdfs_monitoring_webhdfs/run_tests.py
+          python ./monitoring_scripts/index_storage_monitoring/run_tests.py
+          python ./monitoring_scripts/merger_tmp_monitoring/run_tests.py
+          python ./monitoring_scripts/smt_hdfs_monitoring/run_tests.py
+          python ./monitoring_scripts/spark_batch_monitoring/run_tests.py
+          python ./monitoring_scripts/tableau_monitoring/run_tests.py
           
       # - name: Execute test cases          
       #   run: |
