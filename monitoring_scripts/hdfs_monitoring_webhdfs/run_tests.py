@@ -9,7 +9,8 @@ import logging
 from pathlib import Path
 from unittest import TestLoader, TestResult
 
-from config.logging_setup import setup_loggingimport sys
+from config.logging_setup import setup_logging
+import sys
 import os
  
 sys.path.append(os.getcwd())
