@@ -94,16 +94,34 @@ jobs:
         working-directory: ./monitoring_scripts/cluster_health_monitoring/
         run: python run_tests.py
 
-      - name: Execute test cases
-        run: |
-          python ./monitoring_scripts/cluster_health_monitoring/run_tests.py
-          python ./monitoring_scripts/group_validator/run_tests.py
-          python ./monitoring_scripts/hdfs_monitoring_webhdfs/run_tests.py
-          python ./monitoring_scripts/index_storage_monitoring/run_tests.py
-          python ./monitoring_scripts/merger_tmp_monitoring/run_tests.py
-          python ./monitoring_scripts/smt_hdfs_monitoring/run_tests.py
-          python ./monitoring_scripts/spark_batch_monitoring/run_tests.py
-          python ./monitoring_scripts/tableau_monitoring/run_tests.py
+      - name: Execute Group validator test cases    
+        working-directory: ./monitoring_scripts/group_validator/
+        run: python run_tests.py
+
+      - name: Execute HDFS monitoring webhdfs test cases    
+        working-directory: ./monitoring_scripts/hdfs_monitoring_webhdfs/
+        run: python run_tests.py
+
+      - name: Execute Index Storage monitoring test cases    
+        working-directory: ./monitoring_scripts/index_storage_monitoring/
+        run: python run_tests.py
+
+      - name: Execute Merger tmp monitoring test cases    
+        working-directory: ./monitoring_scripts/merger_tmp_monitoring/
+        run: python run_tests.py
+
+      - name: Execute SMT HDFS monitoring test cases    
+        working-directory: ./monitoring_scripts/smt_hdfs_monitoring/
+        run: python run_tests.py
+
+      - name: Execute Spark Batch monitoring test cases    
+        working-directory: ./monitoring_scripts/spark_batch_monitoring/
+        run: python run_tests.py
+
+      - name: Execute Tableau monitoring test cases    
+        working-directory: ./monitoring_scripts/tableau_monitoring/
+        run: python run_tests.py
+
           
       # - name: Execute test cases          
       #   run: |
