@@ -69,7 +69,6 @@ jobs:
         run: |
           python --version
           pip --version
-          echo $JAVA_OPTS
 
       # Check out source code
       - name: checkout Project
@@ -122,18 +121,6 @@ jobs:
         working-directory: ./monitoring_scripts/tableau_monitoring/
         run: python run_tests.py
 
-          
-      # - name: Execute test cases          
-      #   run: |
-      #     python ./monitoring_scripts/cluster_health_monitoring/run_tests.py
-      #     python ./monitoring_scripts/group_validator/run_tests.py
-      #     python ./monitoring_scripts/hdfs_monitoring_webhdfs/run_tests.py
-      #     python ./monitoring_scripts/index_storage_monitoring/run_tests.py
-      #     python ./monitoring_scripts/merger_tmp_monitoring/run_tests.py
-      #     python ./monitoring_scripts/smt_hdfs_monitoring/run_tests.py
-      #     python ./monitoring_scripts/spark_batch_monitoring/run_tests.py
-      #     python ./monitoring_scripts/tableau_monitoring/run_tests.py
-
       - name: 'Upload image build artifact'
         uses: actions/upload-artifact@v3.1.3
         if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
@@ -143,10 +130,6 @@ jobs:
             ./monitoring_scripts
           retention-days: 1
           if-no-files-found: error  
-
-      - name: check contents
-        run: ls -ltr ./checker    
-
 
       # Clean up the runner image from stored credentials
       - name: Clean up
