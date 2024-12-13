@@ -12,5 +12,3 @@
 */30 * * * * cd /hdfs_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring/dte1nh3.keytab && /usr/bin/python3 /hdfs_monitoring/main.py --pipeline activealignment >/dev/null 2>&1
 0 */4 * * * cd /hdfs_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring/dte1nh3.keytab && /usr/bin/python3 /hdfs_monitoring/main.py --pipeline mmpd >/dev/null 2>&1
 
-## SMT REPLAY DIRECTORY
-*/30 * * * * cd /hdfs_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring/dte1nh3.keytab && /usr/bin/python3 /hdfs_monitoring/main.py --pipeline smt >/dev/null 2>&1
