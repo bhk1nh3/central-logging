@@ -134,6 +134,7 @@ jobs:
         run: |
           git checkout -f feature/PJASC-12370-finalaise-release-mechanism-for-central-logging-repo
           CURRENT_VERSION=$(hatch version)
+          git commit --allow-empty -m "Releasing version $CURRENT_VERSION"
           git tag -a "$CURRENT_VERSION" -m "Releasing version $CURRENT_VERSION"    
           git push origin "$CURRENT_VERSION"
 
