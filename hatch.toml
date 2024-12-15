@@ -1,8 +1,10 @@
-[version]
-path = "version.py"
+[build.hooks.vcs]
+version-file = "version.py"
 
-[version.plugins]
-hatch_vcs = {use_snapshot = true}
+[metadata.hooks.vcs]
+tag_format = "v{version}"        # Tags will be created with this format, e.g., 'v1.0.0'
+version_regex = "v(?P<version>.+)"
 
-[tool.hatch.version]
-increment = "minor"  # Defines how the version is incremented.
+[metadata.hooks.vcs.urls]
+Homepage = "https://github.boschdevcloud.com/bios-asc/central-logging"
+source_archive = "https://github.boschdevcloud.com/bios-asc/central-logging/archive/{commit_hash}.zip"
