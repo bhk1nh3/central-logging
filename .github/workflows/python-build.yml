@@ -80,8 +80,9 @@ jobs:
           token: ${{ secrets.USER_GITHUB_TOKEN }}
           fetch-depth: 0    
 
-      - name: Check contents
-        run: ls -ltr     
+      - name: Check commit message
+        run: |
+          git log -1 --no-merges --pretty=%B
 
       - name: Environment Preparation
         run: |
