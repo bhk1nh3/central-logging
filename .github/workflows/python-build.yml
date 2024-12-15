@@ -80,10 +80,6 @@ jobs:
           token: ${{ secrets.USER_GITHUB_TOKEN }}
           fetch-depth: 0    
 
-      - name: Check commit message
-        run: |
-          git log -1 --no-merges --pretty=%B
-
       - name: Environment Preparation
         run: |
           apt-get update
@@ -93,6 +89,10 @@ jobs:
           git config --global --add safe.directory '*'
           git config user.email "git1nh3@bosch.com"
           git config user.name "git1nh3"
+
+      - name: Check commit message
+        run: |
+          git log -1 --no-merges --pretty=%B
 
       - name: Execute Cluster health monitoring test cases    
         working-directory: ./monitoring_scripts/cluster_health_monitoring/
