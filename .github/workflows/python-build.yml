@@ -83,12 +83,15 @@ jobs:
       - name: Check contents
         run: ls -ltr     
 
-      - name: Install Packages
+      - name: Environment Preparation
         run: |
           apt-get update
           cp krb5.conf /etc/
           apt-get install -y krb5-user libkrb5-dev
           pip install -r requirements.txt
+          git config --global --add safe.directory '*'
+          git config user.email "git1nh3@bosch.com"
+          git config user.name "git1nh3"
 
       - name: Execute Cluster health monitoring test cases    
         working-directory: ./monitoring_scripts/cluster_health_monitoring/
@@ -159,8 +162,6 @@ jobs:
       - name: Commit Updated Version
         if: ${{ !contains(github.event.head_commit.message,'Increment version for release') }}
         run: |
-          git config user.name "GitHub Actions"
-          git config user.email "actions@github.com"
           git add version.py
           VERSION=$(python -c "import version; print(version.__version__.replace('-SNAPSHOT', ''))")
           git commit -m "Increment version for release $VERSION"
