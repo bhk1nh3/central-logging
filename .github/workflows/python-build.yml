@@ -133,7 +133,7 @@ jobs:
         if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') }}
         run: |
           git checkout -f feature/PJASC-12370-finalaise-release-mechanism-for-central-logging-repo
-          CURRENT_VERSION=$(python -c "from version import __version__; print(__version__)")
+          CURRENT_VERSION=$(hatch version)
           git tag -a "$CURRENT_VERSION" -m "Releasing version $CURRENT_VERSION"    
           git push origin "$CURRENT_VERSION"
 
@@ -143,11 +143,10 @@ jobs:
           # Increment the version for release
           hatch version minor
 
-          git add 
+          git add version.py
 
-          # Update the version in version.py to include '-SNAPSHOT'
-          echo "__version__ = '$NEW_VERSION-SNAPSHOT'" > version.py
-          git commit -am "Update version $NEW_VERSION-SNAPSHOT"
+          NEW_VERSION=$(hatch version)
+          git commit -am "Update version $NEW_VERSION"
           git push
 
 
