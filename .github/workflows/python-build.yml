@@ -152,12 +152,19 @@ jobs:
       #     git tag -a "$NEW_VERSION" -m "Release $NEW_VERSION"    
       #     git push origin "$NEW_VERSION"
 
+      # - name: Increment Version for Master
+      #   if: ${{ !contains(github.event.head_commit.message,'Increment version for release') }}
+      #   run: |
+      #     if [ "${{ github.ref }}" == "refs/heads/master" ]; then
+      #       hatch version minor --allow-snapshot
+      #     fi
+      #     hatch version minor --allow-snapshot
+
       - name: Increment Version for Master
         if: ${{ !contains(github.event.head_commit.message,'Increment version for release') }}
         run: |
-          if [ "${{ github.ref }}" == "refs/heads/master" ]; then
-            hatch version minor --allow-snapshot
-          fi
+          git checkout -f feature/PJASC-12370-finalaise-release-mechanism-for-central-logging-repo
+          hatch version minor --allow-snapshot
 
       - name: Commit Updated Version
         if: ${{ !contains(github.event.head_commit.message,'Increment version for release') }}
