@@ -9,6 +9,7 @@ on:
     branches:
       - develop
       - master
+      - "**"
 
     tags:
       - "**"
@@ -120,6 +121,57 @@ jobs:
       - name: Execute Tableau monitoring test cases    
         working-directory: ./monitoring_scripts/tableau_monitoring/
         run: python run_tests.py
+
+      # - name: Verify Current branch
+      #   id : verify_branch
+      #   run: echo "BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)" >> $GITHUB_ENV
+
+      # - name: Update Version for Release
+      #   if: ${{ !contains(github.event.head_commit.message,'Update version to') }}
+      #   run: |
+      #     CURRENT_VERSION=$(python -c "from version import __version__; print(__version__)")
+      #     echo "Current version: $CURRENT_VERSION"  
+          
+      #     # Increment the version for release
+      #     NEW_VERSION=$(hatch version minor) # Increment minor, adjust as needed
+      #     echo "New version: $NEW_VERSION"
+
+      #     # Update the version in version.py to include '-SNAPSHOT'
+      #     echo "__version__ = '$NEW_VERSION-SNAPSHOT'" > version.py
+      #     git config --global --add safe.directory '*'
+      #     git config user.email "git1nh3@bosch.com"
+      #     git config user.name "git1nh3"
+      #     git commit -am "Update version to $NEW_VERSION-SNAPSHOT"
+
+      # - name: Create Tag
+      #   if: ${{ !contains(github.event.head_commit.message,'Update version to') }}
+      #   run: |
+      #     git tag -a "$NEW_VERSION" -m "Release $NEW_VERSION"    
+      #     git push origin "$NEW_VERSION"
+
+      - name: Increment Version for Master
+        if: ${{ !contains(github.event.head_commit.message,'Increment version for release') }}
+        run: |
+          if [ "${{ github.ref }}" == "refs/heads/master" ]; then
+            hatch version minor --allow-snapshot
+          fi
+
+      - name: Commit Updated Version
+        if: ${{ !contains(github.event.head_commit.message,'Increment version for release') }}
+        run: |
+          git config user.name "GitHub Actions"
+          git config user.email "actions@github.com"
+          git add version.py
+          VERSION=$(python -c "import version; print(version.__version__.replace('-SNAPSHOT', ''))")
+          git commit -m "Increment version for release $VERSION"
+
+      - name: Create Release Tag
+        if: ${{ !contains(github.event.head_commit.message,'Increment version for release') }}
+        run: |
+          VERSION=$(python -c "import version; print(version.__version__.replace('-SNAPSHOT', ''))")
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+          echo "Release $VERSION created."
 
       - name: 'Upload image build artifact'
         uses: actions/upload-artifact@v3.1.3

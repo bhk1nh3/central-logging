@@ -1,0 +1,8 @@
+[version]
+path = "version.py"
+
+[version.plugins]
+hatch_vcs = {use_snapshot = true}
+
+[tool.hatch.version]
+increment = "minor"  # Defines how the version is incremented.
