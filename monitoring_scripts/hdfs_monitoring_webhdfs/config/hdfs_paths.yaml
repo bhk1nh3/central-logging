@@ -130,35 +130,6 @@ mes_pdamda:
     - proc/mes_pdamda/pda-mda/vasapi/process_result/transformed
     - proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed
 
-smt:
-  clusters:
-    - PgP1
-    - MdP
-    - RtP2
-    - SzP
-    - BrgP
-    - HtvP
-    - SzhP1
-    - AnP
-    - CljP
-    - JuP1
-    - NhP1
-
-  smt_tmp_path:
-    - /main/tmp/.transmission/asmProgramDataSourceReplay
-    - /main/tmp/.transmission/asmTraceDataSourceReplay
-    - /main/tmp/.transmission/ictTestsSourceReplay
-    - /main/tmp/.transmission/inspectionsSourceReplay
-    - /main/tmp/.transmission/lmpMarkingsSourceReplay
-    - /main/tmp/.transmission/maeTelegramsSourceReplay
-    - /main/tmp/.transmission/panacim1001SourceReplay
-    - /main/tmp/.transmission/panacim520SourceReplay
-    - /main/tmp/.transmission/plcErrorsSourceReplay
-    - /main/tmp/.transmission/rflSolderingsSourceReplay
-    - /main/tmp/.transmission/smdProgramDataSourceReplay
-    - /main/tmp/.transmission/smdTraceDataSourceReplay
-    - /main/tmp/.transmission/spiTestsSourceReplay
-    - /main/tmp/.transmission/sppProcessSourceReplay
 
 radar:
   clusters:
@@ -320,9 +291,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
@@ -337,15 +305,12 @@ clusters:
       - brg025l.emea.bosch.com
       - brg026l.emea.bosch.com
     timezone: Europe/Paris
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mws:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     radar:
       db:
         - radar
@@ -380,8 +345,6 @@ clusters:
       - clj020l.emea.bosch.com
       - clj019l.emea.bosch.com
     timezone: Europe/Bucharest
-    smt:
-      - smt_tmp_path
     webscada:
       - webscada
 
@@ -389,7 +352,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mmpd:
       - mmpd
     matdb:
@@ -416,15 +378,12 @@ clusters:
       path:
         - /mrr_xml_raw_vasapi_source
         - /mrr_xml_raw_vasapi
-    smt:
-      - smt_tmp_path
     rexroth:
       - rexroth
     mws:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     matdb:
       - matdb
     mmpd:
@@ -456,15 +415,12 @@ clusters:
       - jumes36
       - jumes41
       - jumes32
-    smt:
-      - smt_tmp_path
     mes_pdamda:
       - mes_pdamda
     mws:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mmpd:
       - mmpd
     radar:
@@ -490,11 +446,8 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mes_pdamda:
       - mes_pdamda
-    smt:
-      - smt_tmp_path
     mmpd:
       - mmpd
     matdb:
@@ -516,7 +469,6 @@ clusters:
       - mws_xml
       - mws_xml_archive
       - mws_impala
-      - end-to-end/replay/solace-source
     mmpd:
       - mmpd
 
@@ -533,9 +485,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
@@ -552,8 +501,6 @@ clusters:
     timezone: Asia/Kuala_Lumpur
     mes:
       - pg1mes1
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mmpd:
@@ -564,7 +511,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mes_dp:
       - quality_data
     webscada:
@@ -582,13 +528,10 @@ clusters:
       - rtp2ap1
     webscada:
       - webscada
-    smt:
-      - smt_tmp_path
     mws:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-      - end-to-end/replay/solace-source
     mes_pdamda:
       - mes_pdamda
     mmpd:
@@ -631,10 +574,6 @@ clusters:
       - mws_xml_wuj
       - mws_xml_archive_wuj
       - mws_impala
-      - end-to-end/replay/solace-source
-      - end-to-end/replay/solace-source-wuj
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
@@ -653,8 +592,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
