@@ -29,3 +29,12 @@ logstash_port = "<<LOGSTASH PORT>>"
 
 # Elasticsearch URL
 URL = 'https://{0}:{1}/_cat/indices'.format(ELASTICSEARCH_HOST, ELASTICSEARCH_PORT)
+
+
+# Application Log Monitoring in a Single Index
+# Format: { index-name : field name }
+# Specify the field name in the index, such as the application name, to classify and calculate the log size
+index_conf = {
+    "cluster_health_index": "cluster"
+}
+
