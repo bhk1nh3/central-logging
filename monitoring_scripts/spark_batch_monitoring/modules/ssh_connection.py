@@ -74,7 +74,7 @@ class SSHConnection:
         @param passwd: The base64 encoded password.
         @return: A tuple containing the decoded username and password.
         """
-        return str(base64.b64decode(user), "utf-8"), str(base64.b64decode(passwd), "utf-8")
+        return user, passwd
 
     def execute_command(self, command: str) -> tuple:
         """

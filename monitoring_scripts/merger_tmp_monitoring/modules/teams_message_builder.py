@@ -1,3 +1,4 @@
+
 """
 Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
 This program and the accompanying materials are made available under
@@ -7,12 +8,12 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import sys
-from typing import List, Dict, Tuple
-
 import pandas as pd
 import requests
-from config.logging_setup import setup_logging
+from typing import List, Dict, Tuple
 
+from config.logging_setup import setup_logging
+from utils.utils import *
 logger = setup_logging()
 
 
@@ -54,7 +55,7 @@ def create_reports(grouped_records: Dict[str, Dict[str, List[Dict[str, str]]]], 
 
             message_chunk = create_message_chunk(pipeline, cluster, tmp_table, alert_table)
             full_message_text, reports = handle_message_size(full_message_text, message_chunk, reports,
-                                                             max_size_bytes)
+                                                               max_size_bytes)
 
     if full_message_text.strip():
         reports.append(full_message_text)
@@ -70,10 +71,8 @@ def filter_alerting_records(records: List[Dict[str, str]]) -> Tuple[List[Dict[st
     """
     logger.debug("Filtering alerting records.")
     tmp_folder_records = [r for r in records if r['alerting_key'] == 'yes' and 'Temporary' in r['alerting_reason']]
-    other_alerting_records = [r for r in records if
-                              r['alerting_key'] == 'yes' and 'Temporary' not in r['alerting_reason']]
-    logger.info(
-        f"Filtered into {len(tmp_folder_records)} tmp folder records and {len(other_alerting_records)} other alerts.")
+    other_alerting_records = [r for r in records if r['alerting_key'] == 'yes' and 'Temporary' not in r['alerting_reason']]
+    logger.info(f"Filtered into {len(tmp_folder_records)} tmp folder records and {len(other_alerting_records)} other alerts.")
     return tmp_folder_records, other_alerting_records
 
 
@@ -110,8 +109,7 @@ def create_message_chunk(pipeline: str, cluster: str, tmp_table: str, alert_tabl
             "--------------\n\n" if tmp_table or alert_table else "")
 
 
-def handle_message_size(full_message_text: str, message_chunk: str, reports: List[str], max_size_bytes: int) -> Tuple[
-    str, List[str]]:
+def handle_message_size(full_message_text: str, message_chunk: str, reports: List[str], max_size_bytes: int) -> Tuple[str, List[str]]:
     """
     Handles splitting the message into smaller reports if it exceeds the max size.
     @param full_message_text: The accumulated message text to check size against.
@@ -136,6 +134,7 @@ def send_reports_to_teams(reports: List[str], workflow_link: str, proxy: Dict[st
     @param workflow_link: The webhook URL for sending messages to Teams.
     @param proxy: Proxy settings for the request.
     """
+    ca_cert = get_cur_path() + "docker_mount_folder/certs/ca-bundle.crt"
     logger.debug("Sending reports to Teams.")
     for idx, report in enumerate(reports, 1):
         message = {"text": f"<strong>Report {idx}</strong>\n\n--------------\n\n{report}"}
@@ -145,3 +144,4 @@ def send_reports_to_teams(reports: List[str], workflow_link: str, proxy: Dict[st
                         if response.status_code == 200 else f"Failed: {response.status_code} - {response.text}")
         except Exception as e:
             logger.error(f"Exception while sending report to Teams: {str(e)}")
+

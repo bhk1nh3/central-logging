@@ -10,8 +10,10 @@ import argparse
 import logging
 import os
 import platform
+import base64
 
 import yaml
+from cryptography.fernet import Fernet
 
 logger = logging.getLogger(__name__)
 
@@ -53,18 +55,26 @@ class ConfigManager:
         """
         return config.get(self.pipeline, {}).get('clusters', {}).get(self.cluster, {}).get(key, default)
 
-    def get_technical_cred(self) -> dict:
+    def get_technical_cred(self):
         """Retrieve technical credentials from the credentials YAML configuration file.
 
         @return: A dictionary containing the user and password.
         """
-        cred_filepath = os.path.join(get_cur_path(), "config", "credentials.yml")
-        cred_config = load_yaml(cred_filepath)
+        filepath = os.path.join(get_cur_path(), "docker_mount_folder", "credentials.yml")
 
-        return {
-            'user': cred_config.get('credentials', {}).get('user', ''),
-            'password': cred_config.get('credentials', {}).get('password', '')
-        }
+        with open(filepath, 'r') as file:
+            conf = yaml.safe_load(file)['credentials']
+
+        cipher_suite = Fernet(conf['key'].encode())
+
+        def decrypt(encoded_data: str) -> str:
+            decoded_data = cipher_suite.decrypt(base64.urlsafe_b64decode(encoded_data.encode()))
+            return decoded_data.decode('utf-8')
+
+        user = decrypt(conf['user'])
+        password = decrypt(conf['pass'])
+
+        return user, password
 
 
 def get_cur_path() -> str:

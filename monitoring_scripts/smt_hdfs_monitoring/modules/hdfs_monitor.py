@@ -7,9 +7,9 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import base64
-
-from config.logging_setup import setup_logging
 from utils.utils import *
+from config.logging_setup import setup_logging
+from cryptography.fernet import Fernet
 
 logger = setup_logging()
 
@@ -20,7 +20,6 @@ class HDFSMonitor:
     :param pipeline: name of the pipeline
     :param cluster: name of the cluster
     """
-
     def __init__(self, pipeline: str, cluster: str) -> None:
         self._pipeline = pipeline
         self._cluster = cluster
@@ -49,18 +48,24 @@ class HDFSMonitor:
 
     def __get_technical_cred(self) -> None:
         """
-        Load technical credentials from the 'credentials.yaml' file.
+        Load technical credentials from the 'credentials.toml' file.
         Raises:
             Exception: If any error occurs during the process.
         """
-        filepath = get_cur_path() + "config/credentials.yaml"
+        filepath = get_cur_path() + "docker_mount_folder/credentials.yml"
         logger.info("Loading credentials from %s", filepath)
         try:
-            with open(filepath, 'r') as file:
+            with open(filepath, 'rb') as file:
                 cred_config = yaml.safe_load(file)
             self._cred = cred_config['credentials']
-            self._login_user = str(base64.b64decode(self._cred['user']), "utf-8")
-            self._login_pass = str(base64.b64decode(self._cred['password']), "utf-8")
+            cipher_suite = Fernet(self._cred['key'].encode())
+
+            def decrypt(encoded_data: str) -> str:
+                decoded_data = cipher_suite.decrypt(base64.urlsafe_b64decode(encoded_data.encode()))
+                return decoded_data.decode('utf-8')
+
+            self._login_user = decrypt(self._cred['user'])
+            self._login_pass = decrypt(self._cred['pass'])
             logger.info("Successfully loaded technical credentials.")
         except Exception as e:
             logger.error("Error loading credentials: %s", e)
@@ -109,12 +114,12 @@ class HDFSMonitor:
         format_date, _ = execute_command('date')
         return output, err, serverdate, format_date
 
-    def __get_file_size(self, client: object, path: str) -> float:
+    def __get_file_size(self,client: object,path: str) -> float:
         """
         Get the file size of the HDFS path and convert it into MB.
         @returns: float: File size in MB.
         """
-        command = f"hdfs dfs -du -s {path}"
+        command = f"hdfs dfs -du -s {self._path}"
         logger.info("Executing command to get file size: %s", command)
         try:
             stdin, stdout, stderr = client.exec_command(command)
@@ -262,6 +267,7 @@ class HDFSMonitor:
 
         final = {
             "filename": self._filename,
+            # "last_updated": timestamp,
             "recent_updated": timestamp,
             "location": self._path,
             "hostname": self._config['host'],
@@ -315,3 +321,4 @@ class HDFSMonitor:
         client.close()
         logger.info("SSH session closed.")
         logger.info("Process completed successfully.")
+
