@@ -6,6 +6,7 @@ ENV LOGSTASH_DEBUG=false \
     ADAPTER_INDEX="adapter_stream" \
     ADAPTER_QUALITY_INDEX="adapter_quality_index" \
     ADAPTER_STARTUP_INDEX="adapter_startup" \
+    ADAPTER_IMAGEPIPELINE_INDEX="adapter_imagepipeline"\
     ADAPTER_STARTUP_SOURCE_INDEX="adapter_startup_source" \
     ADAPTER_AIMODELSERVER_INDEX="adapter_stream_ai_scoring" \
     # WEBSCADA STREAM CONFIGURATION
