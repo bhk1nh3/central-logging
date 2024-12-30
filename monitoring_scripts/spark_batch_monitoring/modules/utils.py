@@ -55,16 +55,15 @@ class ConfigManager:
         """
         return config.get(self.pipeline, {}).get('clusters', {}).get(self.cluster, {}).get(key, default)
 
-    def get_technical_cred(self):
-        """Retrieve technical credentials from the credentials YAML configuration file.
-
-        @return: A dictionary containing the user and password.
+    def get_technical_cred(self) -> tuple:
+        """
+        Retrieve technical credentials from the credentials YAML configuration file.
+        @return: A tuple containing the user and password.
         """
         filepath = os.path.join(get_cur_path(), "docker_mount_folder", "credentials.yml")
 
         with open(filepath, 'r') as file:
             conf = yaml.safe_load(file)['credentials']
-
         cipher_suite = Fernet(conf['key'].encode())
 
         def decrypt(encoded_data: str) -> str:

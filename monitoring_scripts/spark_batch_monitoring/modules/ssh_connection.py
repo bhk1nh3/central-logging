@@ -41,7 +41,6 @@ class SSHConnection:
         logger.info(f"Initializing SSH connection to {self.host}")
         MAX_RETRIES = 10
         retries = 0
-        self.user, self.passwd = self.initialize_credentials(self.user, self.passwd)
 
         while retries < MAX_RETRIES:
             try:
@@ -65,16 +64,6 @@ class SSHConnection:
         if self.client:
             self.client.close()
             logger.info(f"Connection to {self.host} closed.")
-
-    @staticmethod
-    def initialize_credentials(user: str, passwd: str) -> tuple:
-        """Decode base64-encoded username and password.
-
-        @param user: The base64 encoded username.
-        @param passwd: The base64 encoded password.
-        @return: A tuple containing the decoded username and password.
-        """
-        return user, passwd
 
     def execute_command(self, command: str) -> tuple:
         """
