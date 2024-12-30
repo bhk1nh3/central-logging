@@ -134,7 +134,7 @@ if __name__ == "__main__":
     pipeline = get_cli_arguments()
     try:
         if sys.platform != "win32":
-            system(f"kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab")
+            system(f"kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab")
         merger_tmp_monitoring_main(hdfs_config, pipeline)
 
     except Exception as e:

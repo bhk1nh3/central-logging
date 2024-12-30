@@ -17,7 +17,7 @@ user = "<<ELASTICSEARCH_USER>>"
 password = "<<ELASTICSEARCH_PAASWORD>>"
 
 # SSL/TLS Certificate Path
-cert = os.path.join(os.path.dirname(os.path.dirname(__file__)), "certs", "ca-bundle.crt")
+cert = os.path.join(os.path.dirname(os.path.dirname(__file__)), "docker_mount_folder/certs", "ca-bundle.crt")
 
 # Headers and Params
 header = {"Content-Type": "application/json", "Accept": "application/json"}

@@ -18,7 +18,6 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 COPY modules/ /index_storage_monitoring/modules
 COPY config/ /index_storage_monitoring/config
 COPY utils/ /index_storage_monitoring/utils
-COPY certs/ /index_storage_monitoring/certs
 COPY main.py /index_storage_monitoring/main.py
 COPY requirements.txt /index_storage_monitoring/requirements.txt
 

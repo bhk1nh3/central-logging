@@ -10,6 +10,7 @@ import os
 import platform
 
 import yaml
+from cryptography.fernet import Fernet
 
 
 def get_filepath() -> str:
@@ -37,11 +38,18 @@ def get_technical_cred() -> (str, str):
 
     @return: None
     """
-    filepath = get_filepath() + "config" + "/credentials.yml"
+    filepath = f"{get_filepath()}docker_mount_folder/credentials.yml"
     with open(filepath, 'r') as file:
-        conf = yaml.safe_load(file)
-    conf = conf['credentials']
-    return str(base64.b64decode(conf['user']), "utf-8"), str(base64.b64decode(conf['password']), "utf-8")
+        conf = yaml.safe_load(file)['credentials']
+    cipher_suite = Fernet(conf['key'].encode())
+
+    def decrypt(encoded_data: str) -> str:
+        decoded_data = cipher_suite.decrypt(base64.urlsafe_b64decode(encoded_data.encode()))
+        return decoded_data.decode('utf-8')
+
+    user = decrypt(conf['user'])
+    password = decrypt(conf['pass'])
+    return user, password
 
 
 def parse_response(response: dict) -> list:
