@@ -1,0 +1,182 @@
+# Copyright (c) 2024 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+[build-system]
+# Build system configuration
+requires = ["hatchling"]  # Using Hatchling as the build backend
+build-backend = "hatchling.build"
+
+[project]
+# Project metadata
+name = "ELK_monitoring"
+dynamic = ["version"]
+description = "ELK Monitoring Project"
+readme = "README.md"
+license = {text = "BIOSL-v4"}
+
+authors = [
+    {name = "Hari Priya S", email = "hari.priya@in.bosch.com"},
+    {name = "Gowtham R", email = "r.gowtham@in.bosch.com"}
+]
+
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python",
+    "Topic :: Utilities"
+]
+
+dependencies = [
+    "pyyaml==6.0.1",
+    "elasticsearch==8.15.0",
+    "requests==2.32.0",
+    "python-dotenv==1.0.1",
+    "requests-kerberos==0.14.0",
+    "pendulum==3.0.0",
+    "paramiko==3.4.0",
+    "schedule==1.2.0",
+    "pygrok==1.0.0",
+    "cryptography==42.0.2",
+    "pandas==2.0.3",
+    "tabulate==0.9.0",
+    "psutil==5.9.5",
+    "xmltodict==0.13.0",
+    "pytz==2023.3.post1",
+    "pytest",
+]
+
+[project.optional-dependencies]
+dev = ["hatch"]  # Optional development dependencies
+
+[tool.hatch.version]
+# Versioning configuration
+path = "version.py"
+
+[tool.hatch.metadata]
+# Metadata options
+allow-direct-references = true
+
+[tool.pytest.ini_options]
+# Pytest configuration
+minversion = "8.0"
+addopts = [
+  "--html=test_reports/pytest/pytest_report.html",
+  "--cov-report=term",
+  "--cov-report=html",
+  "--cov-report=json",
+  "--cov",
+]
+testpaths = [
+  "tests"
+]
+
+[tool.coverage.run]
+# Coverage tool configuration
+source_pkgs = [
+  "cluster_health_monitoring",
+  "group_validator",
+  "hdfs_monitoring_webhdfs",
+  "index_storage_monitoring",
+  "merger_tmp_monitoring",
+  "smt_hdfs_monitoring",
+  "spark_batch_monitoring",
+  "tableau_monitoring"
+]
+branch = true
+
+omit = [
+  "version.py",
+]
+
+[tool.coverage.paths]
+source = [
+  "monitoring_scripts/",
+  "*/site-packages/",
+  "*/dist-packages/",
+]
+
+[tool.coverage.html]
+directory = "test_reports/coverage"
+
+[tool.coverage.json]
+output = "test_reports/coverage/coverage.json"
+
+[tool.coverage.report]
+exclude_lines = [
+  "no cov",
+  "if __name__ == .__main__.:",
+]
+
+[tool.ruff]
+# Ruff configuration (Python linting)
+
+[tool.ruff.lint]
+aextend-select = ["I"]
+
+[tool.mypy]
+# Mypy static type checker configuration
+files = [
+  "monitoring_scripts",
+  "tests",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = "yaml"
+ignore_missing_imports = true
+
+[tool.bandit]
+# Security analysis configuration
+exclude_dirs = [
+  "docs",
+  "notebooks",
+  "tests",
+  "cl_logstash"
+]
+
+[tool.hatch.build.targets.wheel]
+# Wheel build configuration
+include = [
+    "./**",
+    "*.md",
+    "LICENSE",
+    "pyproject.toml",
+    "src/**/*.py",
+    "tests/**/*.py",
+]
+extend-exclude = ["*_pb2.py"]
+
+[tool.hatch.envs.default]
+# Default environment dependencies
+dependencies = ["pytest", "hatch"]
+features = ["dev"]
+
+[tool.setuptools.packages.find]
+# Setuptools package discovery
+where = [
+    "cluster_health_monitoring_docker",
+    "group_validator_monitoring_docker",
+    "index_storage_monitoring_docker",
+    "merger_tmp_monitoring",
+    "new_hdfs_monitoring",
+    "new_merger_logs_docker",
+    "SMT_hdfsMonitoring_docker",
+    "tableau_monitoring_docker"
+]
+exclude = [
+    "test",
+    "*.test",
+    "*/tests",
+    "*/tests/*"
+]
+
+[project.urls]
+# URLs for the project
+Homepage = "https://github.boschdevcloud.com/bios-asc/central-logging"
+License = "https://github.boschdevcloud.com/bios-asc/central-logging/blob/master/LICENSE.txt"
