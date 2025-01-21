@@ -11,8 +11,8 @@ USER root
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends curl git git-lfs python3 python3-pip python3-venv \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY krb_conf/* /etc/
-COPY config/pip.conf .pip/
+COPY hdfs_monitoring/krb_conf/* /etc/
+COPY hdfs_monitoring/config/pip.conf .pip/
 RUN ln -fs /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
@@ -22,25 +22,25 @@ RUN DEBIAN_FRONTEND=noninteractive \
     apt-get install -y build-essential libssl-dev python3-dev krb5-config libkrb5-dev krb5-user python3-gssapi \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# copying the files from local to container
+COPY pyproject.toml /hdfs_monitoring/pyproject.toml
+COPY version.py /hdfs_monitoring/version.py
+COPY hdfs_monitoring/config/ /hdfs_monitoring/config
+COPY hdfs_monitoring/modules/ /hdfs_monitoring/modules
+COPY hdfs_monitoring/main.py /hdfs_monitoring/main.py
 
-COPY config/ /hdfs_monitoring/config
-COPY modules/ /hdfs_monitoring/modules
-COPY certs/ /hdfs_monitoring/certs
-COPY main.py /hdfs_monitoring/main.py
-COPY requirements.txt /hdfs_monitoring/requirements.txt
-
-# upgarding the pip to version 20.0.2
+# upgarding the pip to version 20.0.2 and installing hatch
 RUN pip install --upgrade pip==20.0.2
 
-#installing the python packages which is defined in the requirements from artifactory
-RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple -r /hdfs_monitoring/requirements.txt
+RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple hatch
 
-# Running kinit for Kerberos Authentication
-#RUN kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring/dte1nh3.keytab
+# Installing Python packages using pyproject.toml from Artifactory
+WORKDIR /hdfs_monitoring
+RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
-COPY config/hdfs_crontab /etc/cron.d/hdfs_crontab
+COPY hdfs_monitoring/config/hdfs_crontab /etc/cron.d/hdfs_crontab
 RUN chmod 0644 /etc/cron.d/hdfs_crontab
 RUN crontab /etc/cron.d/hdfs_crontab
 CMD ["cron", "-f"]

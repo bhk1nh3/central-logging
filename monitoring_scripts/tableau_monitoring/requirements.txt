@@ -1,5 +1,0 @@
-
-xmltodict==0.13.0
-requests==2.31.0
-pyyaml==6.0.1
-pytz==2023.3.post1
