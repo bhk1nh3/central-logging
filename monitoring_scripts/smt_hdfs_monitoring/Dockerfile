@@ -11,7 +11,7 @@ USER root
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends curl git git-lfs python3 python3-pip python3-venv \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY SMT_hdfsMonitoring_docker/config/pip.conf .pip/
+COPY smt_hdfs_monitoring/config/pip.conf .pip/
 RUN ln -fs /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
@@ -20,10 +20,10 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 # copying the files from local to container
 COPY pyproject.toml /smt_hdfs_monitoring/pyproject.toml
 COPY version.py /smt_hdfs_monitoring/version.py
-COPY SMT_hdfsMonitoring_docker/config/ /smt_hdfs_monitoring/config
-COPY SMT_hdfsMonitoring_docker/utils/ /smt_hdfs_monitoring/utils
-COPY SMT_hdfsMonitoring_docker/modules/ /smt_hdfs_monitoring/modules
-COPY SMT_hdfsMonitoring_docker/main.py /smt_hdfs_monitoring/main.py
+COPY smt_hdfs_monitoring/config/ /smt_hdfs_monitoring/config
+COPY smt_hdfs_monitoring/utils/ /smt_hdfs_monitoring/utils
+COPY smt_hdfs_monitoring/modules/ /smt_hdfs_monitoring/modules
+COPY smt_hdfs_monitoring/main.py /smt_hdfs_monitoring/main.py
 
 
 # upgarding the pip to version 20.0.2 and installing hatch
@@ -37,7 +37,7 @@ RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
-COPY SMT_hdfsMonitoring_docker/config/hdfs_crontab /etc/cron.d/hdfs_crontab
+COPY smt_hdfs_monitoring/config/hdfs_crontab /etc/cron.d/hdfs_crontab
 RUN chmod 0644 /etc/cron.d/hdfs_crontab
 RUN crontab /etc/cron.d/hdfs_crontab
 CMD ["cron", "-f"]

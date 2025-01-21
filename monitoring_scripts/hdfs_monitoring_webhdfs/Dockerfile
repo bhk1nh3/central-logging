@@ -11,8 +11,8 @@ USER root
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends curl git git-lfs python3 python3-pip python3-venv \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY new_hdfs_monitoring/krb_conf/* /etc/
-COPY new_hdfs_monitoring/config/pip.conf .pip/
+COPY hdfs_monitoring/krb_conf/* /etc/
+COPY hdfs_monitoring/config/pip.conf .pip/
 RUN ln -fs /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
@@ -25,9 +25,9 @@ RUN DEBIAN_FRONTEND=noninteractive \
 # copying the files from local to container
 COPY pyproject.toml /hdfs_monitoring/pyproject.toml
 COPY version.py /hdfs_monitoring/version.py
-COPY new_hdfs_monitoring/config/ /hdfs_monitoring/config
-COPY new_hdfs_monitoring/modules/ /hdfs_monitoring/modules
-COPY new_hdfs_monitoring/main.py /hdfs_monitoring/main.py
+COPY hdfs_monitoring/config/ /hdfs_monitoring/config
+COPY hdfs_monitoring/modules/ /hdfs_monitoring/modules
+COPY hdfs_monitoring/main.py /hdfs_monitoring/main.py
 
 # upgarding the pip to version 20.0.2 and installing hatch
 RUN pip install --upgrade pip==20.0.2
@@ -40,7 +40,7 @@ RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
-COPY new_hdfs_monitoring/config/hdfs_crontab /etc/cron.d/hdfs_crontab
+COPY hdfs_monitoring/config/hdfs_crontab /etc/cron.d/hdfs_crontab
 RUN chmod 0644 /etc/cron.d/hdfs_crontab
 RUN crontab /etc/cron.d/hdfs_crontab
 CMD ["cron", "-f"]

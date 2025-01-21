@@ -85,7 +85,7 @@ source_pkgs = [
   "index_storage_monitoring",
   "merger_tmp_monitoring",
   "smt_hdfs_monitoring",
-  "spark_batch_monitoring",
+  "smt_merger_monitoring",
   "tableau_monitoring"
 ]
 branch = true
@@ -160,14 +160,14 @@ features = ["dev"]
 [tool.setuptools.packages.find]
 # Setuptools package discovery
 where = [
-    "cluster_health_monitoring_docker",
-    "group_validator_monitoring_docker",
-    "index_storage_monitoring_docker",
-    "merger_tmp_monitoring",
-    "new_hdfs_monitoring",
-    "new_merger_logs_docker",
-    "SMT_hdfsMonitoring_docker",
-    "tableau_monitoring_docker"
+  "cluster_health_monitoring",
+  "group_validator",
+  "hdfs_monitoring_webhdfs",
+  "index_storage_monitoring",
+  "merger_tmp_monitoring",
+  "smt_hdfs_monitoring",
+  "smt_merger_monitoring",
+  "tableau_monitoring"
 ]
 exclude = [
     "test",

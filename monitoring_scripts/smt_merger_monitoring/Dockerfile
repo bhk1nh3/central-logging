@@ -10,7 +10,7 @@ USER root
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends curl git git-lfs python3 python3-pip python3-venv \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY new_merger_logs_docker/config/pip.conf .pip/
+COPY smt_merger_monitoring/config/pip.conf .pip/
 RUN ln -fs /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
@@ -19,9 +19,9 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 # copying the files from local to container
 COPY pyproject.toml /merger_monitoring/pyproject.toml
 COPY version.py /merger_monitoring/version.py
-COPY new_merger_logs_docker/modules/ /merger_monitoring/modules
-COPY new_merger_logs_docker/config/ /merger_monitoring/config
-COPY new_merger_logs_docker/main.py /merger_monitoring/main.py
+COPY smt_merger_monitoring/modules/ /merger_monitoring/modules
+COPY smt_merger_monitoring/config/ /merger_monitoring/config
+COPY smt_merger_monitoring/main.py /merger_monitoring/main.py
 
 # upgarding the pip to version 20.0.2 and installing hatch
 RUN pip install --upgrade pip==20.0.2
@@ -32,7 +32,7 @@ WORKDIR /merger_monitoring
 RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple .
 
 RUN apt-get update && apt-get -y install cron
-COPY new_merger_logs_docker/config/merger_crontab /etc/cron.d/merger_crontab
+COPY smt_merger_monitoring/config/merger_crontab /etc/cron.d/merger_crontab
 RUN chmod 0644 /etc/cron.d/merger_crontab
 RUN crontab /etc/cron.d/merger_crontab
 CMD ["cron", "-f"]
