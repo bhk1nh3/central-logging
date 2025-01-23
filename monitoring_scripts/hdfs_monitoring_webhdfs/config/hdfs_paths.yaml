@@ -1,8 +1,3 @@
-workflow_link: <<TEAMS WOKRFLOW LINK>>
-
-PROXIES: <<PROXY>>
-
-
 logstash:
     host: si0vmc3048.de.bosch.com
     port: 5068
@@ -17,7 +12,6 @@ mes:
     - HtvP
     - JuP1
     - NhP1
-    - MoP
 
   path:
     - /mes/parsing-backup/source-data-json
@@ -100,7 +94,6 @@ mmpd:
     - HtvP
     - JuP1
     - MdP
-    - MoP
     - NhP1
     - PgP1
     - RtP2
@@ -130,7 +123,6 @@ mes_pdamda:
     - proc/mes_pdamda/pda-mda/vasapi/process_result/transformed
     - proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed
 
-
 radar:
   clusters:
     - WujP
@@ -147,7 +139,6 @@ mws:
     - HtvP
     - JuP1
     - MdP
-    - MoP
     - NhP1
     - PgP1
     - RtP2
@@ -454,23 +445,6 @@ clusters:
       - matdb
     mes_dp:
       - quality_data
-
-  MoP:
-    host: mo0vm004.emea.bosch.com
-    ip: 10.81.9.26
-    cluster: MoP
-    name_nodes:
-      - mo-015l.emea.bosch.com
-      - mo-014l.emea.bosch.com
-    timezone: Europe/Paris
-    mes:
-      - momes2
-    mws:
-      - mws_xml
-      - mws_xml_archive
-      - mws_impala
-    mmpd:
-      - mmpd
 
   NhP1:
     host: nh3vm078.apac.bosch.com
