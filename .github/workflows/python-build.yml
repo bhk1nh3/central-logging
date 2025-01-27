@@ -91,7 +91,10 @@ jobs:
 
       - name: Install Packages
         run: |
-          pip install build hatch
+          python -m pip install --upgrade pip
+          pip install hatch
+          hatch build
+          pip install .[dev]
 
       - name: Execute Cluster health monitoring test cases    
         working-directory: ./monitoring_scripts/cluster_health_monitoring/
