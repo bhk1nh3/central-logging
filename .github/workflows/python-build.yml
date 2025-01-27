@@ -92,8 +92,6 @@ jobs:
       - name: Install Packages
         run: |
           apt-get update
-          cp krb5.conf /etc/
-          apt-get install -y krb5-user libkrb5-dev
           pip install .
 
       - name: Execute Cluster health monitoring test cases    
