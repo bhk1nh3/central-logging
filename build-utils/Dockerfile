@@ -16,6 +16,10 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Copying the files from local to container
+COPY pyproject.toml /cluster_monitoring/pyproject.toml
+COPY version.py /cluster_monitoring/version.py
+
 COPY cluster_health_monitoring/config/ /cluster_monitoring/config
 COPY cluster_health_monitoring/modules/ /cluster_monitoring/modules
 COPY cluster_health_monitoring/utils/ /cluster_monitoring/utils
@@ -24,9 +28,10 @@ COPY cluster_health_monitoring/requirements.txt /cluster_monitoring/requirements
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-
+# installing hatch for build system
+RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -r /cluster_monitoring/requirements.txt
+RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
@@ -53,6 +58,9 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Copying the files from local to container
+COPY pyproject.toml /cluster_monitoring/pyproject.toml
+COPY version.py /cluster_monitoring/version.py
 
 # copying the files from local to container
 COPY group_validator/modules/ /groupvalidator_monitoring/modules
@@ -63,9 +71,10 @@ COPY group_validator/requirements.txt /groupvalidator_monitoring/requirements.tx
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-
+# installing hatch for build system
+RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -r /groupvalidator_monitoring/requirements.txt
+RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
@@ -99,6 +108,9 @@ RUN DEBIAN_FRONTEND=noninteractive \
     apt-get install -y build-essential libssl-dev python3-dev krb5-config libkrb5-dev krb5-user python3-gssapi \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Copying the files from local to container
+COPY pyproject.toml /cluster_monitoring/pyproject.toml
+COPY version.py /cluster_monitoring/version.py
 
 COPY hdfs_monitoring_webhdfs/config/ /hdfs_monitoring/config
 COPY hdfs_monitoring_webhdfs/modules/ /hdfs_monitoring/modules
@@ -108,9 +120,10 @@ COPY hdfs_monitoring_webhdfs/requirements.txt /hdfs_monitoring/requirements.txt
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-
+# installing hatch for build system
+RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -r /hdfs_monitoring/requirements.txt
+RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
@@ -138,6 +151,10 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Copying the files from local to container
+COPY pyproject.toml /cluster_monitoring/pyproject.toml
+COPY version.py /cluster_monitoring/version.py
+
 # copying the files from local to container
 COPY hdfs_monitoring_webhdfs/modules/ /index_storage_monitoring/modules
 COPY hdfs_monitoring_webhdfs/config/ /index_storage_monitoring/config
@@ -148,9 +165,10 @@ COPY hdfs_monitoring_webhdfs/requirements.txt /index_storage_monitoring/requirem
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-
+# installing hatch for build system
+RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -r /index_storage_monitoring/requirements.txt
+RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
@@ -181,6 +199,9 @@ RUN DEBIAN_FRONTEND=noninteractive \
     apt-get install -y build-essential libssl-dev python3-dev krb5-config libkrb5-dev krb5-user python3-gssapi \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Copying the files from local to container
+COPY pyproject.toml /cluster_monitoring/pyproject.toml
+COPY version.py /cluster_monitoring/version.py
 
 COPY merger_tmp_monitoring/config/ /merger_tmp_monitoring/config
 COPY merger_tmp_monitoring/modules/ /merger_tmp_monitoring/modules
@@ -191,9 +212,10 @@ COPY merger_tmp_monitoring/requirements.txt /merger_tmp_monitoring/requirements.
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-
+# installing hatch for build system
+RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -r /merger_tmp_monitoring/requirements.txt
+RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
@@ -220,6 +242,9 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Copying the files from local to container
+COPY pyproject.toml /cluster_monitoring/pyproject.toml
+COPY version.py /cluster_monitoring/version.py
 
 COPY smt_hdfs_monitoring/config/ /smt_hdfs_monitoring/config
 COPY smt_hdfs_monitoring/utils/ /smt_hdfs_monitoring/utils
@@ -229,9 +254,10 @@ COPY smt_hdfs_monitoring/requirements.txt /smt_hdfs_monitoring/requirements.txt
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-
+# installing hatch for build system
+RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -r /smt_hdfs_monitoring/requirements.txt
+RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
@@ -259,6 +285,9 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Copying the files from local to container
+COPY pyproject.toml /cluster_monitoring/pyproject.toml
+COPY version.py /cluster_monitoring/version.py
 
 # copying the files from local to container
 COPY spark_batch_monitoring/spark_merger_logs.py /merger_monitoring/spark_merger_logs.py
@@ -268,9 +297,10 @@ COPY spark_batch_monitoring/requirements.txt /merger_monitoring/requirements.txt
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-
+# installing hatch for build system
+RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -r /merger_monitoring/requirements.txt
+RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
@@ -299,6 +329,10 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Copying the files from local to container
+COPY pyproject.toml /cluster_monitoring/pyproject.toml
+COPY version.py /cluster_monitoring/version.py
+
 # copying the files from local to container
 COPY tableau_monitoring/config/ /tableau_monitoring/config
 COPY tableau_monitoring/modules/ /tableau_monitoring/modules
@@ -308,9 +342,10 @@ COPY tableau_monitoring/requirements.txt  /tableau_monitoring/requirements.txt
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-
+# installing hatch for build system
+RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
-RUN pip install -r /tableau_monitoring/requirements.txt
+RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron

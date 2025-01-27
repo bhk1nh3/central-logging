@@ -9,7 +9,6 @@ on:
     branches:
       - develop
       - master
-      - "**"
 
     tags:
       - "**"
@@ -128,7 +127,7 @@ jobs:
         working-directory: ./monitoring_scripts/tableau_monitoring/
         run: python run_tests.py
 
-      - name: 'Upload image build artifact'
+      - name: Upload image build artifact
         uses: actions/upload-artifact@v3.1.3
         if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
         with:
@@ -136,7 +135,29 @@ jobs:
           path: |
             ./monitoring_scripts
           retention-days: 1
-          if-no-files-found: error  
+          if-no-files-found: error
+
+      - name: Create Tag
+        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/master' }}
+        run: |
+          git checkout -f feature/PJASC-12370-finalaise-release-mechanism-for-central-logging-repo
+          CURRENT_VERSION=$(hatch version)
+          git commit --allow-empty -m "Releasing version $CURRENT_VERSION"
+          git tag -a "$CURRENT_VERSION" -m "Releasing version $CURRENT_VERSION"    
+          git push origin "$CURRENT_VERSION"
+
+      - name: Update Version for Release
+        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/master' }}
+        run: |  
+          # Increment the version for release
+          hatch version minor
+  
+          git add version.py
+
+          NEW_VERSION=$(hatch version)
+          git commit -am "Update version $NEW_VERSION"
+          git push
+
 
       # Clean up the runner image from stored credentials
       - name: Clean up
