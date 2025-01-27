@@ -1,19 +1,19 @@
 ##Merger Monitoring crontab
 
-0 6 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline mes_dp >/dev/null 2>&1
+0 6 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline mes_dp >/dev/null 2>&1
 
-30 6 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline mws >/dev/null 2>&1
+30 6 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline mws >/dev/null 2>&1
 
-0 7 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline radar >/dev/null 2>&1
+0 7 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline radar >/dev/null 2>&1
 
-30 7 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline mes_pdamda >/dev/null 2>&1
+30 7 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline mes_pdamda >/dev/null 2>&1
 
-0 8 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline mes >/dev/null 2>&1
+0 8 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline mes >/dev/null 2>&1
 
-30 8 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline matdb >/dev/null 2>&1
+30 8 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline matdb >/dev/null 2>&1
 
-0 9 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline webscada >/dev/null 2>&1
+0 9 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline webscada >/dev/null 2>&1
 
-30 9 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline atlas_copco >/dev/null 2>&1
+30 9 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline atlas_copco >/dev/null 2>&1
 
-0 10 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline rexorth >/dev/null 2>&1
+0 10 * * * cd /merger_tmp_monitoring && kinit dte1nh3@APAC.BOSCH.COM -k -t /merger_tmp_monitoring/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /merger_tmp_monitoring/main.py --pipeline rexorth >/dev/null 2>&1

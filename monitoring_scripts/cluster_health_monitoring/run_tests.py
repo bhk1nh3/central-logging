@@ -8,6 +8,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 from pathlib import Path
 from unittest import TestLoader, TestResult
+
 from config.logging_setup import setup_logging
 
 logging = setup_logging()

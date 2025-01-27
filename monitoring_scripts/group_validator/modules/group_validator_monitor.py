@@ -17,6 +17,7 @@ import requests
 import yaml
 from config.config import *
 from requests.auth import HTTPBasicAuth
+from cryptography.fernet import Fernet
 
 from .elk_query import ElkQuery
 
@@ -56,7 +57,7 @@ class GroupValidatorMonitor:
         @return: None
         """
         cred_path = os.path.abspath(os.path.dirname(__file__))
-        filepath = os.path.join(cred_path, "../config/credentials.yml")
+        filepath = os.path.join(cred_path, "../docker_mount_folder/credentials.yml")
 
         with open(filepath, 'r') as file:
             credconfig = yaml.safe_load(file)
@@ -68,9 +69,14 @@ class GroupValidatorMonitor:
         Decodes the username and password from base64.
         @return: None
         """
-        self._user = base64.b64decode(self._cred['user']).decode("utf-8")
-        self._passwd = base64.b64decode(self._cred['password']).decode("utf-8")
-        self.logger.info('Decoded technical user credentials')
+        cipher_suite = Fernet(self._cred['key'].encode())
+
+        def decrypt(encoded_data: str) -> str:
+            decoded_data = cipher_suite.decrypt(base64.urlsafe_b64decode(encoded_data.encode()))
+            return decoded_data.decode('utf-8')
+
+        self._user = decrypt(self._cred['user'])
+        self._passwd = decrypt(self._cred['pass'])
 
     def _get_time(self) -> str:
         """
@@ -89,7 +95,7 @@ class GroupValidatorMonitor:
             "filter": f"user=t_mes_qdata_proc AND name={self._cluster_name}-proc-nmdp-qdb-group-validator",
             "from": start_time
         }
-        url = f"https://{self._host}:{cloudera_port}{basic_url}/{self._cluster_name}/services/YARN/yarnApplications"
+        url = f"https://{self._host}:{port}{basic_url}/{self._cluster_name}/services/YARN/yarnApplications"
         self.logger.debug(f"GET request to {url} with args {params}")
         try:
             with requests.Session() as session:
