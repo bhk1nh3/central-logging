@@ -91,7 +91,7 @@ jobs:
 
       - name: Install Packages
         run: |
-          pip install build twine
+          pip install build hatch
 
       - name: Execute Cluster health monitoring test cases    
         working-directory: ./monitoring_scripts/cluster_health_monitoring/
