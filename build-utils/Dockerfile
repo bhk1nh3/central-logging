@@ -82,9 +82,6 @@ CMD ["cron", "-f"]
 FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS hdfs_monitoring_webhdfs
 SHELL ["/bin/bash", "-c"]
 
-ARG CONDA_USER
-ARG CONDA_PASS
-
 # creating python3 env inside the container with installation of pip
 # Add Kerberos Authentication for the Container
 USER root
@@ -167,9 +164,6 @@ CMD ["cron", "-f"]
 # Pulling the image from the BCR Registry
 FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS merger_tmp_monitoring
 
-ARG CONDA_USER
-ARG CONDA_PASS
-
 # creating python3 env inside the container with installation of pip
 # Add Kerberos Authentication for the Container
 USER root
@@ -213,9 +207,6 @@ CMD ["cron", "-f"]
 # Pulling the image from the BCR Registry
 FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS smt_hdfs_monitoring
 SHELL ["/bin/bash", "-c"]
-
-ARG CONDA_USER
-ARG CONDA_PASS
 
 # creating python3 env inside the container with installation of pip
 # Add Kerberos Authentication for the Container
