@@ -71,13 +71,19 @@ jobs:
           python --version
           pip --version
 
+      - uses: actions/create-github-app-token@v1
+        id: de-build-automation-token
+        with:
+          app-id: ${{ secrets.DE_BUILD_AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.DE_BUILD_AUTOMATION_APP_PK }}
+
       # Check out source code
       - name: checkout Project
         uses: actions/checkout@v3
         with:
           fetch-tags: true
           set-safe-directory: true
-          token: ${{ secrets.USER_GITHUB_TOKEN }}
+          token:  ${{ steps.de-build-automation-token.outputs.token }}
           fetch-depth: 0    
 
       - name: Check contents
