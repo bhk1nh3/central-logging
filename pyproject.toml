@@ -6,7 +6,7 @@
 
 [build-system]
 # Build system configuration
-requires = ["hatch"]  # Using Hatchling as the build backend
+requires = ["hatch","hatchling","hatch-vcs"]  # Using Hatchling as the build backend
 build-backend = "hatchling.build"
 
 [project]
