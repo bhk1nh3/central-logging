@@ -56,9 +56,6 @@ dev = ["hatch"]  # Optional development dependencies
 
 [tool.hatch.version]
 # Versioning configuration
-source="vcs"
-
-[tool.hatch.build.hooks.vcs]
 path = "version.py"
 
 [tool.hatch.metadata]
@@ -183,3 +180,13 @@ exclude = [
 # URLs for the project
 Homepage = "https://github.boschdevcloud.com/bios-asc/central-logging"
 License = "https://github.boschdevcloud.com/bios-asc/central-logging/blob/master/LICENSE.txt"
+
+
+[tool.hatch.metadata.hooks.vcs]
+# Metadata hooks configuration
+tag_format = "v{version}"        # Tags will be created with this format, e.g., 'v1.0.0'
+version_regex = "v(?P<version>.+)"
+
+[tool.hatch.build.hooks.vcs]
+# Version file configuration
+version-file = "version.py"
