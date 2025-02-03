@@ -5,7 +5,7 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
-
+import logging
 import unittest
 from unittest.mock import patch, MagicMock
 import requests
@@ -14,6 +14,14 @@ from config.plant_config import *
 
 
 class TestMetricsFetcher(unittest.TestCase):
+
+    def setUp(self):
+        """ Disable logging before each test. """
+        logging.disable(logging.CRITICAL + 1)
+
+    def tearDown(self):
+        """  Re-enable logging after each test.  """
+        logging.disable(logging.NOTSET)
 
     def test_metrics_fetcher_init(self):
         """

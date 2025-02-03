@@ -5,7 +5,7 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
-
+import logging
 import unittest
 from unittest import mock
 from config.plant_config import *
@@ -13,6 +13,14 @@ from modules.cookie_manager import CookieManager
 
 
 class TestCookieManager(unittest.TestCase):
+
+    def setUp(self):
+        """ Disable logging before each test. """
+        logging.disable(logging.CRITICAL + 1)
+
+    def tearDown(self):
+        """  Re-enable logging after each test.  """
+        logging.disable(logging.NOTSET)
 
     @mock.patch.object(CookieManager, '_load_cookies', return_value={"hostname": "cookie_data"})
     def test_load_cookies(self, mock_load_cookies):
