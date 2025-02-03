@@ -1,0 +1,3 @@
+*/6 * * * * cd /kafka_metrics_monitoring && python3 main.py  --plant rtp >/dev/null 2>&1
+*/6 * * * * cd /kafka_metrics_monitoring && python3 main.py  --plant pgp >/dev/null 2>&1
+*/6 * * * * cd /kafka_metrics_monitoring && python3 main.py  --plant clj >/dev/null 2>&1

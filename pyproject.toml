@@ -86,7 +86,8 @@ source_pkgs = [
   "merger_tmp_monitoring",
   "smt_hdfs_monitoring",
   "smt_merger_monitoring",
-  "tableau_monitoring"
+  "tableau_monitoring",
+  "kafka_metrics_monitoring"
 ]
 branch = true
 
@@ -167,7 +168,8 @@ where = [
   "merger_tmp_monitoring",
   "smt_hdfs_monitoring",
   "smt_merger_monitoring",
-  "tableau_monitoring"
+  "tableau_monitoring",
+    "kafka_metrics_monitoring"
 ]
 exclude = [
     "test",
