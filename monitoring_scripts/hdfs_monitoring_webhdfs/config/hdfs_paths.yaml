@@ -151,7 +151,6 @@ webscada:
   clusters:
     - PgP1
     - RtP2
-    - WujP
     - CljP
     - SzP
 
@@ -162,14 +161,6 @@ webscada:
     - proc/ecur_plc/vcu/dispensing/vcuArchiveOutput
     - proc/ecur_plc/vcu/tightening/vcuArchiveOutputPlc
     - proc/ecur_plc/vcu/tightening/vcuTighteningOutputPlc
-
-  WujP_path:
-    - proc/vcu_plc_wujp/vcu/dispensing/vcuDispensingOutput
-    - proc/vcu_plc_wujp/vcu/dispensing/vcuArchiveOutput
-    - proc/vcu_plc_wujp/vcu/tightening/vcuArchiveOutputPlc
-    - proc/vcu_plc_wujp/vcu/tightening/vcuTighteningOutputPlc
-    - proc/vcu_plc_wujp/vcu/station_error_matrix
-    - proc/vcu_plc_wujp/vcu/source_station_error_matrix
 
   RtP2_path:
     - proc/pe/webscada/pbd_pick_place_wafflepack_archive
@@ -538,10 +529,6 @@ clusters:
       - szh117l.apac.bosch.com
       - szh117l.apac.bosch.com
     timezone: Asia/Shanghai
-
-    webscada:
-      - webscada
-
     mws:
       - mws_xml
       - mws_xml_archive

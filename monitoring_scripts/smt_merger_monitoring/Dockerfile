@@ -1,5 +1,5 @@
 # Pulling the image from the BCR Registry
-FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS merger_monitoring
+FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS smt_merger_monitoring
 SHELL ["/bin/bash", "-c"]
 
 ARG CONDA_USER
@@ -25,7 +25,7 @@ COPY smt_merger_monitoring/main.py /merger_monitoring/main.py
 
 # upgarding the pip to version 20.0.2 and installing hatch
 RUN pip install --upgrade pip==20.0.2
-RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple hatch paramiko==3.1.0 schedule==1.2.0
+RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple hatch
 
 # Installing Python packages using pyproject.toml from Artifactory
 WORKDIR /merger_monitoring
