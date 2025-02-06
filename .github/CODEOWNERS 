@@ -1,0 +1,8 @@
+# Assign code owners for changes in the repo
+
+# Assign the owners to review changes at the code level
+* @kr88rt @krm1nh3 @gru2nh3
+
+
+# Assign specific individuals to review changes at the configuration files
+/.github    @kr88rt @viy1nh3 @krm1nh3 @gru2nh3
