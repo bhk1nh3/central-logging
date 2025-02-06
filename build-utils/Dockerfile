@@ -36,7 +36,7 @@ RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
-COPY cluster_health_monitoring/config/cluster_crontab.crontab /etc/cron.d/cluster_crontab.crontab
+RUN cp ./config/cluster_crontab.crontab /etc/cron.d/cluster_crontab.crontab
 RUN chmod 0644 /etc/cron.d/cluster_crontab.crontab
 RUN crontab /etc/cron.d/cluster_crontab.crontab
 CMD ["cron", "-f"]
