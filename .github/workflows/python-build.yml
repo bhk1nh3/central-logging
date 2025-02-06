@@ -87,6 +87,15 @@ jobs:
           token:  ${{ steps.de-build-automation-token.outputs.token }}
           fetch-depth: 0
 
+      - name: Environment Preparation
+        run: |
+          apt-get update
+          cp krb5.conf /etc/
+          apt-get install -y krb5-user libkrb5-dev
+          git config --global --add safe.directory '*'
+          git config user.email "git1nh3@bosch.com"
+          git config user.name "git1nh3"    
+
       - name: Check contents
         run: ls -ltr
 
@@ -95,7 +104,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install hatch
           hatch build
-          pip install .
+          sudo -H pip install .
 
 #      - name: Execute Cluster health monitoring test cases
 #        working-directory: ./monitoring_scripts/cluster_health_monitoring/
