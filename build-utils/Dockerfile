@@ -19,7 +19,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 # Copying the files from local to container
 COPY pyproject.toml /cluster_monitoring/pyproject.toml
 #COPY hatch.toml /cluster_monitoring/hatch.toml
-COPY version.py /cluster_monitoring/version.py
+#COPY version.py /cluster_monitoring/version.py
 
 COPY monitoring_scripts/cluster_health_monitoring/config/ /cluster_monitoring/config
 COPY monitoring_scripts/cluster_health_monitoring/modules/ /cluster_monitoring/modules
