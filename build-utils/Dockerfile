@@ -8,13 +8,14 @@ SHELL ["/bin/bash", "-c"]
 # creating python3 env inside the container with installation of pip
 USER root
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
-&& apt-get install -y --no-install-recommends curl git git-lfs python3 python3-pip python3-venv \
-&& apt-get clean && rm -rf /var/lib/apt/lists/*
+    && apt-get install apt-get install git --assume-yes \
+    && apt-get install -y --no-install-recommends curl git-lfs python3 python3-pip python3-venv \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 #COPY monitoring_scripts/cluster_health_monitoring/config/pip.conf .pip/
 RUN ln -fs /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
-&& apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
-&& apt-get clean && rm -rf /var/lib/apt/lists/*
+    && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Copying the files from local to container
 COPY pyproject.toml /cluster_monitoring/pyproject.toml
