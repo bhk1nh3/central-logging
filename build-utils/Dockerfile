@@ -31,6 +31,7 @@ RUN pip install --upgrade pip==20.0.2
 # installing hatch for build system
 RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
+WORKDIR /cluster_monitoring
 RUN pip install .
 
 #creating the crontab to schedule the scripts
@@ -73,6 +74,7 @@ RUN pip install --upgrade pip==20.0.2
 # installing hatch for build system
 RUN pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
+WORKDIR /groupvalidator_monitoring
 RUN pip install .
 
 #creating the crontab to schedule the scripts
