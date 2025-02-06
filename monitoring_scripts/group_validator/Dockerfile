@@ -34,6 +34,6 @@ RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
 COPY group_validator/config/group_crontab /etc/cron.d/group_crontab
-RUN chmod 0644 /etc/cron.d/group_crontab
-RUN crontab /etc/cron.d/group_crontab
+RUN chmod 0644 /etc/cron.d/group_crontab.crontab
+RUN crontab /etc/cron.d/group_crontab.crontab
 CMD ["cron", "-f"]

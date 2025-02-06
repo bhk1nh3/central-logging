@@ -22,7 +22,7 @@ env:
   BUILD_CONTEXT_PATH: build-utils
   BUILD_CONFIG_FILE_NAME: build.properties.json
   BUILD_ARTIFACT_NAME: central-logging-image-build-artifact
-  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring'
+  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/groupvalidator_monitoring'
 #  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/groupvalidator_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/hdfs_monitoring_webhdfs,bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/merger_tmp_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/smt_hdfs_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/spark_batch_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/tableau_monitoring'
 
   # Enable manual runs from actions atab
