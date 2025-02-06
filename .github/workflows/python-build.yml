@@ -98,6 +98,13 @@ jobs:
 
       - name: Check contents
         run: ls -ltr
+
+
+      - name: Install Packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m build
+          ls -ltr dist/
 #
 #      - name: Install Packages
 #        run: |
@@ -184,7 +191,7 @@ jobs:
   prepare-docker-image-build-push:
     name: 'Prepare Docker image build and push'
     needs: python-build
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     # Set GitHub token permissions needed for the preparation steps
     permissions:
       contents: read
@@ -247,7 +254,7 @@ jobs:
   call-prt-docker-build:
     name: 'Call Docker image build'
     uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v1.1.0
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
