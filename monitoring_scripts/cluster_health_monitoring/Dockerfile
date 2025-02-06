@@ -36,6 +36,6 @@ RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/
 # Creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
 COPY cluster_health_monitoring/config/cluster_crontab /etc/cron.d/cluster_crontab
-RUN chmod 0644 /etc/cron.d/cluster_crontab
-RUN crontab /etc/cron.d/cluster_crontab
+RUN chmod 0644 /etc/cron.d/cluster_crontab.crontab
+RUN crontab /etc/cron.d/cluster_crontab.crontab
 CMD ["cron", "-f"]

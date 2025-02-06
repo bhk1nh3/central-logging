@@ -20,12 +20,12 @@ class TestConfigFilesPresence(unittest.TestCase):
         - plant_config.py
         - credentials.yml
         - pip.conf
-        - cluster_crontab
+        - cluster_crontab.crontab
 
         If any of these files are missing, the test will fail.
         """
         config_path = os.path.join(os.getcwd(), 'config')
-        required_files = ["plant_config.py", "credentials.yml", "pip.conf", "cluster_crontab"]
+        required_files = ["plant_config.py", "credentials.yml", "pip.conf", "cluster_crontab.crontab"]
 
         for filename in required_files:
             filepath = os.path.join(config_path, filename)
