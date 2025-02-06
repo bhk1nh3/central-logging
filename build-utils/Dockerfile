@@ -21,10 +21,10 @@ COPY pyproject.toml /cluster_monitoring/pyproject.toml
 COPY hatch.toml /cluster_monitoring/hatch.toml
 COPY version.py /cluster_monitoring/version.py
 
-COPY cluster_health_monitoring/config/ /cluster_monitoring/config
-COPY cluster_health_monitoring/modules/ /cluster_monitoring/modules
-COPY cluster_health_monitoring/utils/ /cluster_monitoring/utils
-COPY cluster_health_monitoring/main.py /cluster_monitoring/main.py
+COPY monitoring_scripts/cluster_health_monitoring/config/ /cluster_monitoring/config
+COPY monitoring_scripts/cluster_health_monitoring/modules/ /cluster_monitoring/modules
+COPY monitoring_scripts/cluster_health_monitoring/utils/ /cluster_monitoring/utils
+COPY monitoring_scripts/cluster_health_monitoring/main.py /cluster_monitoring/main.py
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
@@ -36,7 +36,7 @@ RUN pip install .
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
-RUN cp ./config/cluster_crontab.crontab /etc/cron.d/cluster_crontab.crontab
+COPY monitoring_scripts/cluster_health_monitoring/config/cluster_crontab.crontab /etc/cron.d/cluster_crontab.crontab
 RUN chmod 0644 /etc/cron.d/cluster_crontab.crontab
 RUN crontab /etc/cron.d/cluster_crontab.crontab
 CMD ["cron", "-f"]
