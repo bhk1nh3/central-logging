@@ -37,7 +37,6 @@ dependencies = [
     "elasticsearch==8.15.0",
     "requests==2.32.3",
     "python-dotenv==1.0.1",
-    "requests-kerberos==0.14.0",
     "pendulum==3.0.0",
     "paramiko==3.5.0",
     "schedule==1.2.0",
