@@ -63,7 +63,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 COPY pyproject.toml /groupvalidator_monitoring/pyproject.toml
 #COPY hatch.toml /groupvalidator_monitoring/hatch.toml
 COPY version.py /groupvalidator_monitoring/version.py
-COPY *.whl /cluster_monitoring/elk-env.whl
+COPY *.whl /groupvalidator_monitoring/elk-env.whl
 
 # copying the files from local to container
 COPY monitoring_scripts/group_validator/modules/ /groupvalidator_monitoring/modules
