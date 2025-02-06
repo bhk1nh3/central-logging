@@ -105,7 +105,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install build
           python -m build
-          ls -ltr dist/
+          pip install dist/*.whl
 #
 #      - name: Install Packages
 #        run: |
