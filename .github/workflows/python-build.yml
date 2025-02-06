@@ -104,7 +104,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install hatch
           hatch build
-          sudo -H pip install .
+          pip install .
 
 #      - name: Execute Cluster health monitoring test cases
 #        working-directory: ./monitoring_scripts/cluster_health_monitoring/
