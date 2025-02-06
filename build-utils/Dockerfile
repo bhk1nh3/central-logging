@@ -52,16 +52,16 @@ USER root
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends curl git git-lfs python3 python3-pip python3-venv \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY group_validatorconfig/pip.conf .pip/
+COPY group_validator/config/pip.conf .pip/
 RUN ln -fs /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Copying the files from local to container
-COPY pyproject.toml /cluster_monitoring/pyproject.toml
-COPY hatch.toml /cluster_monitoring/hatch.toml
-COPY version.py /cluster_monitoring/version.py
+COPY pyproject.toml /groupvalidator_monitoring/pyproject.toml
+COPY hatch.toml /groupvalidator_monitoring/hatch.toml
+COPY version.py /groupvalidator_monitoring/version.py
 
 # copying the files from local to container
 COPY group_validator/modules/ /groupvalidator_monitoring/modules
