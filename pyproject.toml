@@ -14,12 +14,12 @@ build-backend = "hatchling.build"
 name = "ELK_monitoring"
 dynamic = ["version"]
 description = "ELK Monitoring Project"
-readme = "README.md"
+#readme = "README.md"
+#requires-python = ">=3.9"  # Specify minimum Python version
 license = {text = "BIOSL-v4"}
 
 authors = [
-    {name = "Hari Priya S", email = "hari.priya@in.bosch.com"},
-    {name = "Gowtham R", email = "r.gowtham@in.bosch.com"}
+    {name = "Your Name", email = "your.email@example.com"}
 ]
 
 classifiers = [
@@ -35,11 +35,10 @@ classifiers = [
 dependencies = [
     "pyyaml==6.0.1",
     "elasticsearch==8.15.0",
-    "requests==2.32.3",
+    "requests==2.32.0",
     "python-dotenv==1.0.1",
-    "requests-kerberos==0.14.0",
     "pendulum==3.0.0",
-    "paramiko==3.5.0",
+    "paramiko==3.4.0",
     "schedule==1.2.0",
     "pygrok==1.0.0",
     "cryptography==44.0.0",
@@ -53,6 +52,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["hatch"]  # Optional development dependencies
+kerberos = ["requests-kerberos==0.14.0"]
 
 [tool.hatch.version]
 # Versioning configuration
@@ -80,14 +80,13 @@ testpaths = [
 # Coverage tool configuration
 source_pkgs = [
   "cluster_health_monitoring",
-  "group_validator",
+  "group_validator_monitoring",
   "hdfs_monitoring_webhdfs",
   "index_storage_monitoring",
   "merger_tmp_monitoring",
   "smt_hdfs_monitoring",
-  "smt_merger_monitoring",
-  "tableau_monitoring",
-  "kafka_metrics_monitoring"
+  "smt_merger__monitoring",
+  "tableau_monitoring"
 ]
 branch = true
 
@@ -161,15 +160,14 @@ features = ["dev"]
 [tool.setuptools.packages.find]
 # Setuptools package discovery
 where = [
-  "cluster_health_monitoring",
-  "group_validator",
-  "hdfs_monitoring_webhdfs",
-  "index_storage_monitoring",
-  "merger_tmp_monitoring",
-  "smt_hdfs_monitoring",
-  "smt_merger_monitoring",
-  "tableau_monitoring",
-    "kafka_metrics_monitoring"
+    "cluster_health_monitoring",
+    "group_validator_monitoring",
+    "index_storage_monitoring",
+    "merger_tmp_monitoring",
+    "hdfs_monitoring_webhdfs",
+    "smt_merger_monitoring",
+    "smt_hdfs_monitoring",
+    "tableau_monitoring_docker"
 ]
 exclude = [
     "test",

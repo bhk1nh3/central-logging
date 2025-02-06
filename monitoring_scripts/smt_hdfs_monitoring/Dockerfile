@@ -1,5 +1,6 @@
+
 # Pulling the image from the BCR Registry
-FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS smt_smt_hdfs_monitoring
+FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS smt_hdfs_monitoring
 SHELL ["/bin/bash", "-c"]
 
 ARG CONDA_USER
@@ -17,7 +18,6 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
-# copying the files from local to container
 COPY pyproject.toml /smt_hdfs_monitoring/pyproject.toml
 COPY version.py /smt_hdfs_monitoring/version.py
 COPY smt_hdfs_monitoring/config/ /smt_hdfs_monitoring/config
@@ -25,13 +25,13 @@ COPY smt_hdfs_monitoring/utils/ /smt_hdfs_monitoring/utils
 COPY smt_hdfs_monitoring/modules/ /smt_hdfs_monitoring/modules
 COPY smt_hdfs_monitoring/main.py /smt_hdfs_monitoring/main.py
 
-
-# upgarding the pip to version 20.0.2 and installing hatch
+# upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
+
 RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple hatch
 
 
-# Installing Python packages using pyproject.toml from Artifactory
+#installing the python packages which is defined in the requirements from artifactory
 WORKDIR /smt_hdfs_monitoring
 RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple .
 
