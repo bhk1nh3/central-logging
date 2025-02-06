@@ -18,8 +18,8 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 
 # Copying the files from local to container
 COPY pyproject.toml /cluster_monitoring/pyproject.toml
-#COPY hatch.toml /cluster_monitoring/hatch.toml
-#COPY version.py /cluster_monitoring/version.py
+COPY version.py /cluster_monitoring/version.py
+COPY *.whl /cluster_monitoring/elk-env.whl
 
 COPY monitoring_scripts/cluster_health_monitoring/config/ /cluster_monitoring/config
 COPY monitoring_scripts/cluster_health_monitoring/modules/ /cluster_monitoring/modules
@@ -29,10 +29,10 @@ COPY monitoring_scripts/cluster_health_monitoring/main.py /cluster_monitoring/ma
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
 # installing hatch for build system
-RUN pip install hatch
+RUN #pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
 WORKDIR /cluster_monitoring
-RUN pip install .
+RUN pip install elk-env.whl
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
@@ -63,6 +63,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 COPY pyproject.toml /groupvalidator_monitoring/pyproject.toml
 #COPY hatch.toml /groupvalidator_monitoring/hatch.toml
 COPY version.py /groupvalidator_monitoring/version.py
+COPY *.whl /cluster_monitoring/elk-env.whl
 
 # copying the files from local to container
 COPY monitoring_scripts/group_validator/modules/ /groupvalidator_monitoring/modules
@@ -72,10 +73,10 @@ COPY monitoring_scripts/group_validator/main.py /groupvalidator_monitoring/main.
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
 # installing hatch for build system
-RUN pip install hatch
+RUN #pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
 WORKDIR /groupvalidator_monitoring
-RUN pip install .
+RUN pip install elk-env.whl
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
