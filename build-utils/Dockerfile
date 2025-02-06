@@ -61,7 +61,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 
 # Copying the files from local to container
 COPY pyproject.toml /groupvalidator_monitoring/pyproject.toml
-COPY hatch.toml /groupvalidator_monitoring/hatch.toml
+#COPY hatch.toml /groupvalidator_monitoring/hatch.toml
 COPY version.py /groupvalidator_monitoring/version.py
 
 # copying the files from local to container
