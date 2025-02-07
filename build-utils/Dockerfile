@@ -60,22 +60,20 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Copying the files from local to container
-COPY pyproject.toml /groupvalidator_monitoring/pyproject.toml
+COPY pyproject.toml /group_validator_monitoring/pyproject.toml
 #COPY hatch.toml /groupvalidator_monitoring/hatch.toml
-COPY version.py /groupvalidator_monitoring/version.py
-COPY dist/*.whl /groupvalidator_monitoring/
+COPY version.py /group_validator_monitoring/version.py
+COPY dist/*.whl /group_validator_monitoring/
 
 # copying the files from local to container
-COPY monitoring_scripts/group_validator/modules/ /groupvalidator_monitoring/modules
-COPY monitoring_scripts/group_validator/config/ /groupvalidator_monitoring/config
-COPY monitoring_scripts/group_validator/main.py /groupvalidator_monitoring/main.py
+COPY monitoring_scripts/group_validator/modules/ /group_validator_monitoring/modules
+COPY monitoring_scripts/group_validator/config/ /group_validator_monitoring/config
+COPY monitoring_scripts/group_validator/main.py /group_validator_monitoring/main.py
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-# installing hatch for build system
-RUN #pip install hatch
 #installing the python packages which is defined in the requirements from artifactory
-WORKDIR /groupvalidator_monitoring
+WORKDIR /group_validator_monitoring
 RUN pip install *.whl
 
 #creating the crontab to schedule the scripts

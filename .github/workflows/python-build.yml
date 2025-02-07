@@ -234,7 +234,7 @@ jobs:
             printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"latest"  >> "$GITHUB_ENV"
             printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
           else
-            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"12487-pt2"  >> "$GITHUB_ENV"
+            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"12487-pt1"  >> "$GITHUB_ENV"
             printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
           fi
       # Set image build variables
@@ -256,7 +256,7 @@ jobs:
   call-prt-docker-build:
     name: 'Call Docker image build'
     uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v1.1.0
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
