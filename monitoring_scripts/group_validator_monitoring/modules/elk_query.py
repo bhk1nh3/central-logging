@@ -9,6 +9,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import logging
 
 from config.config import *
+from docker_mount_folder.elasticserach_cred import *
 from elasticsearch import Elasticsearch
 
 
