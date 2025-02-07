@@ -50,12 +50,5 @@ class ElkQuery:
                 ]
             }
         }
-
-        try:
-            self.logger.info(f"ELK Query : {query}")
-            response = self.client.search(index="vasapi_stream", query=query)
-            self.logger.info(f"ELK Query Response: {response}")
-            return response['hits']['total']['value']
-        except Exception as e:
-            self.logger.error(f"Error executing query: {e}")
-            return 0
+        response = self.client.search(index="vasapi_stream", query=query)
+        return response['hits']['total']['value']
