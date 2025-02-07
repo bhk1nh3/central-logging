@@ -21,6 +21,7 @@ from cryptography.fernet import Fernet
 
 from .elk_query import ElkQuery
 
+
 # ignore all warnings.
 warnings.filterwarnings('ignore')
 
@@ -95,7 +96,7 @@ class GroupValidatorMonitor:
             "filter": f"user=t_mes_qdata_proc AND name={self._cluster_name}-proc-nmdp-qdb-group-validator",
             "from": start_time
         }
-        url = f"https://{self._host}:{port}{basic_url}/{self._cluster_name}/services/YARN/yarnApplications"
+        url = f"https://{self._host}:{cloudera_port}{basic_url}/{self._cluster_name}/services/YARN/yarnApplications"
         self.logger.debug(f"GET request to {url} with args {params}")
         try:
             with requests.Session() as session:
