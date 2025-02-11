@@ -201,13 +201,6 @@ webscada:
     - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc_archive
     - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc
 
-activealignment:
-  clusters:
-    - HtvP
-
-  HtvP_path:
-    - proc/video_vs/active_alignment/main/core/data
-
 matdb:
   clusters:
     - AnP
@@ -370,8 +363,6 @@ clusters:
       - matdb
     mmpd:
       - mmpd
-    activealignment:
-      - activealignment
     mes_dp:
       - quality_data
     mes_pdamda:
