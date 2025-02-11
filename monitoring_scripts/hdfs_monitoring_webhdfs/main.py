@@ -20,7 +20,7 @@ if __name__ == "__main__":
     Once completed, it waits for 30 seconds and then kills the process.
     """
     if sys.platform != "win32":
-        system(f"kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring/docker_mount_folder/dte1nh3.keytab")
+        system(f"kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring_webhdfs/docker_mount_folder/dte1nh3.keytab")
 
     file_name = "config/hdfs_paths.yaml"
     hdfs_config = get_yaml_config(file_name)

@@ -55,7 +55,7 @@ def get_paths_and_dbs(hdfs_config: dict, pipeline: str, cluster: str) -> Tuple[L
 
     elif pipeline == 'matdb' and cluster == 'SzhP1':
         return cluster_config, pipeline_config.get('szhp_paths', [])
-    elif pipeline in ('vcu', 'webscada', 'activealignment'):
+    elif pipeline in ('vcu', 'webscada'):
         return cluster_config, pipeline_config.get(f'{cluster}_path', [])
     elif pipeline == 'mes_dp' and cluster == 'WujP':
         return cluster_config, pipeline_config.get('wujp_path', [])
@@ -76,7 +76,7 @@ def build_locations(database: List[str], paths: List[str], pipeline: str) -> Lis
     locations = []
     for db in database:
         for path in paths:
-            if pipeline in ["webscada", "mes_dp", "mes_processes", "activealignment", "mes_pdamda", "mmpd", "rexroth",
+            if pipeline in ["webscada", "mes_dp", "mes_processes", "mes_pdamda", "mmpd", "rexroth",
                             "atlas_copco"]:
                 location = path
             elif pipeline == "mws":
