@@ -1,4 +1,4 @@
-a# TODO: split into jobs (build, test, docs, release, deploy)
+# TODO: split into jobs (build, test, docs, release, deploy)
 name: Python Continuous Integration - Basic Flow
 
 # When to trigger action
