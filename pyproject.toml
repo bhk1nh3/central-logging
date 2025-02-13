@@ -29,7 +29,7 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python",
-    "Topic :: Utilities"a
+    "Topic :: Utilities"
 ]
 
 dependencies = [
@@ -48,7 +48,6 @@ dependencies = [
     "xmltodict==0.13.0",
     "pytz==2023.3.post1",
     "pytest",
-    "hatch"
 ]
 
 [project.optional-dependencies]
