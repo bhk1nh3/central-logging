@@ -55,7 +55,7 @@ dev = ["hatch"]  # Optional development dependencies
 
 # Versioning configuration
 [tool.hatch.version]
-source="dynamic"
+source="vcs"
 
 [tool.hatch.build.hooks.vcs]
 path = "version.py"
