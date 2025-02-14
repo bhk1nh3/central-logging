@@ -185,9 +185,10 @@ class MetricsFetcher:
                 logger.warning(f"No topics data found for {self.hostname['host']}")
                 return
             # Fetch partition data for each topic
+            prefix = 'me-datapublisher-p' if self.hostname['host'] == "si0vm09780.de.bosch.com" else ''
             topic_partition_data = [
                 {**self.fetch_topic_data(topic['name']), 'topic_name': topic['name']}
-                for topic in all_topics_data
+                for topic in all_topics_data if not prefix or topic['name'].startswith(prefix)
             ]
             logger.debug(f"Fetched partition data for {len(topic_partition_data)} topics.")
 

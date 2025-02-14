@@ -182,6 +182,17 @@ webscada:
     - proc/pe/db_managed/pmx_qdas_wli_bww
     - proc/pe/db_managed/pmx_qdas_wli_lsb
     - proc/pe/db_managed/pmx_qdas_wli_ssa
+    - proc/processdetails/webscada/tfm_asmpt_aoi
+    - proc/processdetails/webscada/tfm_asmpt_archive
+    - proc/processdetails/webscada/tfm_asmpt_cleaning
+    - proc/processdetails/webscada/tfm_asmpt_degating
+    - proc/processdetails/webscada/tfm_asmpt_error
+    - proc/processdetails/webscada/tfm_asmpt_media
+    - proc/processdetails/webscada/tfm_asmpt_molding
+    - proc/processdetails/webscada/tfm_asmpt_parameterchange
+    - proc/processdetails/webscada/tfm_asmpt_performance
+    - proc/processdetails/webscada/tfm_asmpt_preheating
+
 
 
   SzP_path:
