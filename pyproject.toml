@@ -53,8 +53,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["hatch"]  # Optional development dependencies
 
-[tool.hatch.version]
 # Versioning configuration
+[tool.hatch.version]
 source="vcs"
 
 [tool.hatch.build.hooks.vcs]
