@@ -6,7 +6,7 @@
 
 [build-system]
 # Build system configuration
-requires = ["hatch","hatchling","hatch-vcs"]  # Using Hatchling as the build backend
+requires = ["hatch","hatchling"]  # Using Hatchling as the build backend
 build-backend = "hatchling.build"
 
 [project]
@@ -55,9 +55,6 @@ dev = ["hatch"]  # Optional development dependencies
 
 # Versioning configuration
 [tool.hatch.version]
-path = "version.py"
-
-[tool.hatch.build.hooks.vcs]
 path = "version.py"
 
 [tool.hatch.metadata]
