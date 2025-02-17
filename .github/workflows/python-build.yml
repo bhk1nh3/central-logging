@@ -44,8 +44,6 @@ jobs:
   # Build jar with sbt
   python-build:
     runs-on: [linux , raas-azure , external , performance]
-    outputs:
-      current_version: ${{ steps.get_current_version.outputs.current_version }}
     container:
       image: python:3.9
       env:
@@ -105,16 +103,22 @@ jobs:
       - name: Install Packages
         run: |
           python -m pip install --upgrade pip
-          pip install build hatch hatch-vcs
+          pip install build hatch
 #          python -m build
-#          pip install dist/*.whl hatch
+#          pip install dist/*.whl
 
-      - name: Get Current version
-        id: get_current_version
+      - name: check version
         run: |
-          current_version=$(hatch version)
-          echo current_version
+          CURRENT_VERSION=$(hatch version)
+          echo $CURRENT_VERSION
 #
+#      - name: Install Packages
+#        run: |
+#          python -m pip install --upgrade pip
+#          pip install hatch
+#          hatch build
+#          pip install .
+
 #      - name: Execute Cluster health monitoring test cases
 #        working-directory: ./monitoring_scripts/cluster_health_monitoring/
 #        run: python run_tests.py
@@ -165,11 +169,10 @@ jobs:
         if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/master' }}
         run: |
           git checkout -f feature/PJASC-12370-finalaise-release-mechanism-for-central-logging-repo
+          CURRENT_VERSION=$(hatch version)
           git commit --allow-empty -m "Releasing version $CURRENT_VERSION"
           git tag -a "$CURRENT_VERSION" -m "Releasing version $CURRENT_VERSION"    
           git push origin "$CURRENT_VERSION"
-        env:
-          CURRENT_VERSION: ${{ steps.get_current_version.outputs.current_version }}
 
       - name: Update Version for Release
         if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/master' }}
@@ -195,7 +198,7 @@ jobs:
   prepare-docker-image-build-push:
     name: 'Prepare Docker image build and push'
     needs: python-build
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     # Set GitHub token permissions needed for the preparation steps
     permissions:
       contents: read
@@ -214,7 +217,6 @@ jobs:
       build_artifact_name: ${{ steps.set-variables.outputs.build_artifact_name }}
       push_image_to_registries: ${{ steps.set-variables.outputs.push_image_to_registries }}
       push_tags: ${{ steps.set-variables.outputs.push_tags }}
-      current_version: ${{ needs.python-build.outputs.current_version }}
 
     # Iterative execution of the preparation steps
     steps:
@@ -237,7 +239,7 @@ jobs:
             printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"latest"  >> "$GITHUB_ENV"
             printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
           else
-            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"12487-pt1-${current_version}"  >> "$GITHUB_ENV"
+            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"12487-pt1"  >> "$GITHUB_ENV"
             printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
           fi
       # Set image build variables
