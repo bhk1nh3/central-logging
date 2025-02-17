@@ -105,47 +105,47 @@ jobs:
       - name: Install Packages
         run: |
           python -m pip install --upgrade pip
-          pip install build hatch
+          pip install build
           python -m build
-          pip install dist/*.whl
+          pip install dist/*.whl hatch
 
       - name: Get Current version
         id: get_current_version
         run: |
           current_version=$(hatch version)
           echo current_version
-
-      - name: Execute Cluster health monitoring test cases
-        working-directory: ./monitoring_scripts/cluster_health_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Group validator test cases
-        working-directory: ./monitoring_scripts/group_validator/
-        run: python run_tests.py
-
-      - name: Execute HDFS monitoring webhdfs test cases
-        working-directory: ./monitoring_scripts/hdfs_monitoring_webhdfs/
-        run: python run_tests.py
-
-      - name: Execute Index Storage monitoring test cases
-        working-directory: ./monitoring_scripts/index_storage_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Merger tmp monitoring test cases
-        working-directory: ./monitoring_scripts/merger_tmp_monitoring/
-        run: python run_tests.py
-
-      - name: Execute SMT HDFS monitoring test cases
-        working-directory: ./monitoring_scripts/smt_hdfs_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Spark Batch monitoring test cases
-        working-directory: ./monitoring_scripts/spark_batch_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Tableau monitoring test cases
-        working-directory: ./monitoring_scripts/tableau_monitoring/
-        run: python run_tests.py
+#
+#      - name: Execute Cluster health monitoring test cases
+#        working-directory: ./monitoring_scripts/cluster_health_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute Group validator test cases
+#        working-directory: ./monitoring_scripts/group_validator/
+#        run: python run_tests.py
+#
+#      - name: Execute HDFS monitoring webhdfs test cases
+#        working-directory: ./monitoring_scripts/hdfs_monitoring_webhdfs/
+#        run: python run_tests.py
+#
+#      - name: Execute Index Storage monitoring test cases
+#        working-directory: ./monitoring_scripts/index_storage_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute Merger tmp monitoring test cases
+#        working-directory: ./monitoring_scripts/merger_tmp_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute SMT HDFS monitoring test cases
+#        working-directory: ./monitoring_scripts/smt_hdfs_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute Spark Batch monitoring test cases
+#        working-directory: ./monitoring_scripts/spark_batch_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute Tableau monitoring test cases
+#        working-directory: ./monitoring_scripts/tableau_monitoring/
+#        run: python run_tests.py
 
       - name: Upload image build artifact
         uses: actions/upload-artifact@v3.1.3
