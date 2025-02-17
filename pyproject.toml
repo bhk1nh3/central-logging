@@ -47,8 +47,7 @@ dependencies = [
     "psutil==5.9.5",
     "xmltodict==0.13.0",
     "pytz==2023.3.post1",
-    "pytest",
-     "hatch"
+    "pytest"
 ]
 
 [project.optional-dependencies]
