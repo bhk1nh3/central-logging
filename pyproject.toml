@@ -48,8 +48,7 @@ dependencies = [
     "xmltodict==0.13.0",
     "pytz==2023.3.post1",
     "pytest",
-     "hatch",
-    "hatch-vcs"
+     "hatch"
 ]
 
 [project.optional-dependencies]
