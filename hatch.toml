@@ -1,14 +1,14 @@
-[build.hooks.vcs]
-version-file = "version.py"
+#[build.hooks.vcs]
+#version-file = "version.py"
+#
+#[metadata.hooks.vcs]
+#tag_format = "v{version}"        # Tags will be created with this format, e.g., 'v1.0.0'
+#version_regex = "v(?P<version>.+)"
+#
+#[metadata.hooks.vcs.urls]
+#Homepage = "https://github.boschdevcloud.com/bios-asc/central-logging"
+#source_archive = "https://github.boschdevcloud.com/bios-asc/acentral-logging/archive/{commit_hash}.zip"
 
-[metadata.hooks.vcs]
-tag_format = "v{version}"        # Tags will be created with this format, e.g., 'v1.0.0'
-version_regex = "v(?P<version>.+)"
-
-[metadata.hooks.vcs.urls]
-Homepage = "https://github.boschdevcloud.com/bios-asc/central-logging"
-source_archive = "https://github.boschdevcloud.com/bios-asc/acentral-logging/archive/{commit_hash}.zip"
-
-#[version]
-#path = "version.py"
-#pattern = "BUILD = 'v(?P<version>.+)'"
+[version]
+path = "version.py"
+pattern = "BUILD = 'v(?P<version>.+)'"
