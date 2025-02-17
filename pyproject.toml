@@ -47,7 +47,8 @@ dependencies = [
     "psutil==5.9.5",
     "xmltodict==0.13.0",
     "pytz==2023.3.post1",
-    "pytest"
+    "pytest",
+    "hatch"
 ]
 
 [project.optional-dependencies]
@@ -153,7 +154,7 @@ extend-exclude = ["*_pb2.py"]
 
 [tool.hatch.envs.default]
 # Default environment dependencies
-dependencies = ["pytest","hatch"]
+dependencies = ["pytest"]
 features = ["dev"]
 
 [tool.setuptools.packages.find]
