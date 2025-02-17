@@ -106,7 +106,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install build hatch hatch-vcs
-          python -m build
+          python -m build .
           pip install dist/*.whl
 
       - name: Get Current version
