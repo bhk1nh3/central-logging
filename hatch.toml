@@ -11,4 +11,5 @@
 
 [version]
 path = "version.py"
-pattern = "BUILD = 'v(?P<version>.+)'"
+pattern = '__version__ = "v(?P<version>.+)"'
+
