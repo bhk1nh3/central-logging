@@ -58,9 +58,6 @@ dev = ["hatch"]  # Optional development dependencies
 [tool.hatch.version]
 path = "version.py"
 
-[tool.hatch.build.hooks.vcs]
-version-file = "version.py"
-
 [tool.hatch.metadata]
 # Metadata options
 allow-direct-references = true
