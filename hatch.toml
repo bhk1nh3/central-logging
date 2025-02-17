@@ -8,10 +8,3 @@ version_regex = "v(?P<version>.+)"
 [metadata.hooks.vcs.urls]
 Homepage = "https://github.boschdevcloud.com/bios-asc/central-logging"
 source_archive = "https://github.boschdevcloud.com/bios-asc/central-logging/archive/{commit_hash}.zip"
-#[version]
-#path = "version.py"
-#pattern = '__version__ = "v(?P<version>.+)"'
-
-#[version]
-#path = "version.py"
-#pattern = '__version__ = "(?P<version>v[\d\.]+)"'
