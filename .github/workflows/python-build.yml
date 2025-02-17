@@ -167,16 +167,16 @@ jobs:
           if-no-files-found: error
 
       - name: Create Tag
-        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/master' }}
+        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') }}
         run: |
-          git checkout -f feature/PJASC-12370-finalaise-release-mechanism-for-central-logging-repo
+          git checkout -f feature/PJASC-11566-Github-Migration
           CURRENT_VERSION=$(hatch version)
           git commit --allow-empty -m "Releasing version $CURRENT_VERSION"
           git tag -a "$CURRENT_VERSION" -m "Releasing version $CURRENT_VERSION"    
           git push origin "$CURRENT_VERSION"
 
       - name: Update Version for Release
-        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/master' }}
+        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') }}
         run: |  
           # Increment the version for release
           hatch version minor
