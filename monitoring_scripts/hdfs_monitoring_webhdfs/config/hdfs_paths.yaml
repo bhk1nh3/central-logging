@@ -1,3 +1,4 @@
+
 logstash:
     host: si0vmc3048.de.bosch.com
     port: 5068
@@ -35,6 +36,7 @@ mes_dp:
     - AnP
     - BrgP
     - CeaP_AnP
+    - CaP
     - CljP
     - HtvP
     - JuP1
@@ -71,6 +73,12 @@ mes_dp:
     - proc/mes_qdata_ceap/quality_data/vasapi/group_assignment
     - proc/mes_qdata_ceap/quality_data/vasapi/parameter_results
     - proc/mes_qdata_ceap/quality_data/vasapi/part_results
+  cap_path:
+    - proc/mes_qdata_cap/quality_data/vasapi/components_ab
+    - proc/mes_qdata_cap/quality_data/vasapi/errors
+    - proc/mes_qdata_cap/quality_data/vasapi/group_assignment
+    - proc/mes_qdata_cap/quality_data/vasapi/parameter_results
+    - proc/mes_qdata_cap/quality_data/vasapi/part_results
 
 rexroth:
   clusters:
@@ -192,7 +200,6 @@ webscada:
     - proc/processdetails/webscada/tfm_asmpt_parameterchange
     - proc/processdetails/webscada/tfm_asmpt_performance
     - proc/processdetails/webscada/tfm_asmpt_preheating
-
 
 
   SzP_path:
@@ -320,6 +327,16 @@ clusters:
     name_nodes:
       - an-024l.de.bosch.com
       - an-025l.de.bosch.com
+    timezone: Europe/Paris
+    mes_dp:
+      - quality_data
+
+  CaP:
+    host: sz0vm143.de.bosch.com
+    ip: 10.27.35.33
+    name_nodes:
+      - sz-034l.de.bosch.com
+      - sz-033l.de.bosch.com
     timezone: Europe/Paris
     mes_dp:
       - quality_data
@@ -574,8 +591,6 @@ clusters:
       - szh117l.apac.bosch.com
       - szh117l.apac.bosch.com
     timezone: Asia/Shanghai
-    webscada:
-      - webscada
     radar:
       db:
         - radar
