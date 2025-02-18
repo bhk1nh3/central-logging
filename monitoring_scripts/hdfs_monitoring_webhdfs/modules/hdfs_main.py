@@ -109,6 +109,14 @@ def send_data_to_logstash(data: dict, logstash_info: dict) -> int:
 
 
 def fetch_hdfs_data(location, cluster: str, pipeline: str, db: str, hdfs_config):
+    """
+        Fetch HDFS data for a specific location, cluster, and pipeline, and send it to Logstash if applicable.
+        @param location: The HDFS location to fetch data from.
+        @param cluster: The name of the cluster.
+        @param pipeline: The name of the data pipeline.
+        @param db: The database associated with the location.
+        @param hdfs_config: Configuration dictionary containing HDFS and Logstash details.
+    """
     logger.info(f"Start fetch data - {location}")
     exclude_paths = get_yaml_config("config/exclude_paths.yaml")
     val = f"{pipeline}|{cluster}|{location}"
