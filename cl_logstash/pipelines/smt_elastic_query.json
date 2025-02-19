@@ -1,0 +1,47 @@
+
+{
+  "size": 1,
+  "sort": [
+    {
+      "@timestamp": {
+        "order": "desc"
+      }
+    }
+  ],
+  "query": {
+    "bool": {
+      "must": [
+        {
+          "range": {
+            "@timestamp": {
+              "gte": "now-30m",
+              "lte": "now"
+            }
+          }
+        },
+        {
+          "match": {
+            "applicationname.keyword": "%{application}"
+          }
+        },
+        {
+          "match": {
+            "stream_value": "1"
+          }
+        },
+        {
+          "match": {
+            "queryname": "%{query}"
+          }
+        }
+      ]
+    }
+  },
+  "aggs": {
+    "sum_rows": {
+      "sum": {
+        "field": "numinputrows"
+      }
+    }
+  }
+}
