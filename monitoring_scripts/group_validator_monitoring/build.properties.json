@@ -1,0 +1,7 @@
+{
+  "login_to_docker_hub": false,
+  "login_to_bdc_artifactory": false,
+  "login_to_bcr_in_epz": false,
+  "login_to_bcr_in_ipz": true,
+  "build_arguments":[ ]
+}

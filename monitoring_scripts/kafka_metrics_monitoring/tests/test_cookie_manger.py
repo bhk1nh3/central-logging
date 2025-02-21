@@ -23,7 +23,8 @@ class TestCookieManager(unittest.TestCase):
         logging.disable(logging.NOTSET)
 
     @mock.patch.object(CookieManager, '_load_cookies', return_value={"hostname": "cookie_data"})
-    def test_load_cookies(self, mock_load_cookies):
+    @mock.patch.object(CookieManager, '_CookieManager__get_technical_cred', return_value=("user", "password"))
+    def test_load_cookies(self, mock_get_cred, mock_load_cookies):
         """
         Test loading cookies without actually reading from a file.
         @param mock_load_cookies: The mocked _load_cookies method.
@@ -33,9 +34,11 @@ class TestCookieManager(unittest.TestCase):
         result = manager._load_cookies()
         self.assertEqual(result, {"hostname": "cookie_data"})
         mock_load_cookies.assert_called_once()
+        mock_get_cred.assert_called_once()
 
     @mock.patch.object(CookieManager, '_save_cookies')
-    def test_save_cookies(self, mock_save_cookies):
+    @mock.patch.object(CookieManager, '_CookieManager__get_technical_cred', return_value=("user", "password"))
+    def test_save_cookies(self, mock_get_cred,mock_save_cookies):
         """
         Test saving cookies without actually writing to a file.
         @param mock_save_cookies: The mocked _save_cookies method.
@@ -45,10 +48,12 @@ class TestCookieManager(unittest.TestCase):
         cookies_data = {"hostname": "cookie_data"}
         manager._save_cookies(cookies_data)
         mock_save_cookies.assert_called_once_with(cookies_data)
+        mock_get_cred.assert_called_once()
 
     @mock.patch.object(CookieManager, '_load_cookies', return_value={"hostname": "cookie_data"})
     @mock.patch.object(CookieManager, '_save_cookies')
-    def test_update_cookie(self, mock_save_cookies, mock_load_cookies):
+    @mock.patch.object(CookieManager, '_CookieManager__get_technical_cred', return_value=("user", "password"))
+    def test_update_cookie(self, mock_get_cred, mock_save_cookies, mock_load_cookies):
         """
         Test updating cookies for a given hostname without opening any files.
         @param mock_save_cookies: The mocked _save_cookies method.
@@ -62,7 +67,8 @@ class TestCookieManager(unittest.TestCase):
 
     @mock.patch("requests.post")
     @mock.patch.object(CookieManager, 'update_cookie')
-    def test_login_and_get_cookie(self, mock_update_cookie, mock_post):
+    @mock.patch.object(CookieManager, '_CookieManager__get_technical_cred', return_value=("user", "password"))
+    def test_login_and_get_cookie(self, mock_get_cred, mock_update_cookie, mock_post):
         """
         Test the login process and fetching cookies without making an actual HTTP request.
         @param mock_update_cookie: The mocked update_cookie method.
@@ -90,7 +96,8 @@ class TestCookieManager(unittest.TestCase):
 
     @mock.patch.object(CookieManager, '_load_cookies', return_value={})
     @mock.patch.object(CookieManager, 'login_and_get_cookie')
-    def test_get_cookie(self, mock_login, mock_load_cookies):
+    @mock.patch.object(CookieManager, '_CookieManager__get_technical_cred', return_value=("user", "password"))
+    def test_get_cookie(self, mock_get_cred, mock_login, mock_load_cookies):
         """
         Test retrieving a cookie, either from a file or by logging in.
         @param mock_login: The mocked login_and_get_cookie method.
@@ -107,3 +114,4 @@ class TestCookieManager(unittest.TestCase):
         mock_load_cookies.assert_called_once()
         mock_login.assert_called_once_with(hostname)
         self.assertEqual(cookie, mock_cookie_data)
+

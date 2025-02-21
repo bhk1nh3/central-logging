@@ -10,3 +10,5 @@
 */30 * * * * cd /hdfs_monitoring_webhdfs && kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring_webhdfs/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /hdfs_monitoring_webhdfs/main.py --pipeline webscada >/dev/null 2>&1
 */30 * * * * cd /hdfs_monitoring_webhdfs && kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring_webhdfs/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /hdfs_monitoring_webhdfs/main.py --pipeline matdb >/dev/null 2>&1
 0 */4 * * * cd /hdfs_monitoring_webhdfs && kinit dte1nh3@APAC.BOSCH.COM -k -t /hdfs_monitoring_webhdfs/docker_mount_folder/dte1nh3.keytab && /usr/bin/python3 /hdfs_monitoring_webhdfs/main.py --pipeline mmpd >/dev/null 2>&1
+
+
