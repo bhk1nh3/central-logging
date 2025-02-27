@@ -33,7 +33,6 @@ def setup_logging() -> logging.Logger:
 
     @return: Logging.Logger - Configured logger instance.
     """
-
     logger = logging.getLogger()
     logger.setLevel(logging.DEBUG)
 
@@ -43,7 +42,7 @@ def setup_logging() -> logging.Logger:
     handler = RotatingFileHandler(
         get_log_filename(),
         maxBytes=5 * 1024 * 1024,  # 5 MB file size limit
-        backupCount=3,  # Keep the last 3 log files
+        backupCount=1,  # Keep the last 1 log files
         encoding='utf-8'
     )
     handler.setFormatter(logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s'))
@@ -52,3 +51,4 @@ def setup_logging() -> logging.Logger:
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s'))
     logger.addHandler(console_handler)
+    return logger
