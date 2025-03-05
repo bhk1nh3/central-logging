@@ -238,6 +238,27 @@ jobs:
           token: ${{ secrets.DE_BDC_GITHUB_TOKEN }}
           lfs: true
 
+      # DYnamic Generation
+      - name: Dynamic values
+        run: |
+          IMAGE_REPOSITORY_PATH="bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/groupvalidator_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/hdfs_monitoring_webhdfs,bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/merger_tmp_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/smt_hdfs_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/smt_merger_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/tableau_monitoring"
+
+          MATRIX_JSON="{"
+
+          IFS=',' read -r -a DOCKER_IMAGE_PATHS <<< "$IMAGE_REPOSITORY_PATH"
+
+          for image_path in "${DOCKER_IMAGE_PATHS[@]}"; do
+            key="${image_path##*/}"  # Extract last part of the path
+            MATRIX_JSON+="\"$key\": \"$image_path\","
+          done
+
+          MATRIX_JSON="${MATRIX_JSON%,}}" # Remove trailing comma
+
+          echo "Generated MATRIX: $MATRIX_JSON"
+          echo "matrix=$MATRIX_JSON" >> $GITHUB_ENV
+          echo "matrix=$MATRIX_JSON" >> $GITHUB_OUTPUT
+
+
       # test new concept
       - name: 'Paths'
         run: |
