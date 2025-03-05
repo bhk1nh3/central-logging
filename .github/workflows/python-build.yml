@@ -313,11 +313,11 @@ jobs:
       - name: 'Set image build variables'
         id: set-variables
         run: |
+          printf 'build_context_path=%s\n' "${{ env.BUILD_CONTEXT_PATH }}" \
+            >> "$GITHUB_OUTPUT"
           printf 'build_config_file_name=%s\n' "${{ env.BUILD_CONFIG_FILE_NAME }}" \
             >> "$GITHUB_OUTPUT"
           printf 'build_artifact_name=%s\n' "${{ env.BUILD_ARTIFACT_NAME }}" \
-            >> "$GITHUB_OUTPUT"
-          printf 'push_tags=%s\n' "${{ env.PUSH_TAGS }}" \
             >> "$GITHUB_OUTPUT"
           printf 'push_image_to_registries=%s\n' "${{ env.PUSH_IMAGE_TO_REGISTRIES }}" \
             >> "$GITHUB_OUTPUT"
@@ -338,7 +338,7 @@ jobs:
     strategy:
       matrix:
         include:
-          image: $$ {{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
+          image: $${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
     with:
       build_context_path:
         ${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}/${{ matrix.image }}
