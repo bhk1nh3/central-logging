@@ -279,36 +279,36 @@ jobs:
 #        run: |
 #          echo "${{ env.cluster_health_monitoring }}"
 #
-
-      # Set environmental variables for image build
-      - name: 'Prepare Image Variables'
-        run: |
-          PUSH_TAGS=""
-          IFS=',' read -ra REPOSITORIES <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
-          
-          if [[ "${GITHUB_REF}" == "refs/heads/master" ]]; then
-            for REPO in "${REPOSITORIES[@]}"; do
-              PUSH_TAGS+="${REPO}:${{ env.current_release_version }},${REPO}:latest,"
-            done
-          
-            printf 'PUSH_TAGS=%s\n' "${PUSH_TAGS%,}" >> "$GITHUB_ENV"
-            printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
-          elif [[ "${GITHUB_REF}" == "refs/heads/develop" ]]; then          
-            for REPO in "${REPOSITORIES[@]}"; do
-              PUSH_TAGS+="${REPO}:${{ env.current_release_version }}-dev,"
-            done
-          
-            printf 'PUSH_TAGS=%s\n' "${PUSH_TAGS%,}" >> "$GITHUB_ENV"
-            printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
-          else
-            for REPO in "${REPOSITORIES[@]}"; do
-              PUSH_TAGS+="${REPO}:${{ env.current_release_version }}-12804-Trial,${REPO}:latest_test,"
-            done
-          
-            printf 'PUSH_TAGS=%s\n' "${PUSH_TAGS%,}" >> "$GITHUB_ENV"
-            printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
-          fi
-        
+#
+#      # Set environmental variables for image build
+#      - name: 'Prepare Image Variables'
+#        run: |
+#          PUSH_TAGS=""
+#          IFS=',' read -ra REPOSITORIES <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
+#
+#          if [[ "${GITHUB_REF}" == "refs/heads/master" ]]; then
+#            for REPO in "${REPOSITORIES[@]}"; do
+#              PUSH_TAGS+="${REPO}:${{ env.current_release_version }},${REPO}:latest,"
+#            done
+#
+#            printf 'PUSH_TAGS=%s\n' "${PUSH_TAGS%,}" >> "$GITHUB_ENV"
+#            printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
+#          elif [[ "${GITHUB_REF}" == "refs/heads/develop" ]]; then
+#            for REPO in "${REPOSITORIES[@]}"; do
+#              PUSH_TAGS+="${REPO}:${{ env.current_release_version }}-dev,"
+#            done
+#
+#            printf 'PUSH_TAGS=%s\n' "${PUSH_TAGS%,}" >> "$GITHUB_ENV"
+#            printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
+#          else
+#            for REPO in "${REPOSITORIES[@]}"; do
+#              PUSH_TAGS+="${REPO}:${{ env.current_release_version }}-12804-Trial,${REPO}:latest_test,"
+#            done
+#
+#            printf 'PUSH_TAGS=%s\n' "${PUSH_TAGS%,}" >> "$GITHUB_ENV"
+#            printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
+#          fi
+#
 
       # Set image build variables
       - name: 'Set image build variables'
