@@ -294,8 +294,6 @@ jobs:
       - name: 'Set image build variables'
         id: set-variables
         run: |
-#          printf 'build_context_path=%s\n' "${{ env.BUILD_CONTEXT_PATH }}" \
-#            >> "$GITHUB_OUTPUT"
           printf 'build_config_file_name=%s\n' "${{ env.BUILD_CONFIG_FILE_NAME }}" \
             >> "$GITHUB_OUTPUT"
           printf 'build_artifact_name=%s\n' "${{ env.BUILD_ARTIFACT_NAME }}" \
