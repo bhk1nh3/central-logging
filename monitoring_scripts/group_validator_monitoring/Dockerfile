@@ -1,7 +1,7 @@
 # Creating Docker Image for contents of group_validator_monitoring
 
 # Pulling the image from the BCR Registry
-FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS groupvalidator_monitoring
+FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS group_validator_monitoring
 SHELL ["/bin/bash", "-c"]
 
 # creating python3 env inside the container with installation of pip
