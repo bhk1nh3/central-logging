@@ -101,21 +101,21 @@ jobs:
 
       - name: Check contents
         run: ls -ltr
-
-
-      - name: Install Packages
-        run: |
-          python -m pip install --upgrade pip
-          pip install build 
-          python -m build 
-          pip install dist/*.whl
-
-      - name: Get current version
-        id: get_current_release_version
-        run: |
-          CURRENT_VERSION=$(hatch version)
-          echo "Current version is : $CURRENT_VERSION"
-          echo "::set-output name=current_release_version::$CURRENT_VERSION"
+#
+#
+#      - name: Install Packages
+#        run: |
+#          python -m pip install --upgrade pip
+#          pip install build
+#          python -m build
+#          pip install dist/*.whl
+#
+#      - name: Get current version
+#        id: get_current_release_version
+#        run: |
+#          CURRENT_VERSION=$(hatch version)
+#          echo "Current version is : $CURRENT_VERSION"
+#          echo "::set-output name=current_release_version::$CURRENT_VERSION"
 
 #      - name: Execute Cluster health monitoring test cases
 #        working-directory: ./monitoring_scripts/cluster_health_monitoring/
@@ -241,26 +241,21 @@ jobs:
       # test new concept
       - name: 'Paths'
         run: |
-          IFS=',' read -ra DOCKER_IMAGE_PATHS <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
+          IFS=',' read -r -a DOCKER_IMAGE_PATHS <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
           
-          declare -A DOCKER_IMAGE_KEY_PAIRS
+          TOTAL_IMAGES=${#DOCKER_IMAGE_PATHS[@]}
           
-          for DOCKER_IMAGE_PATH in "${DOCKER_IMAGE_PATHS[@]}"; do
-            key="${DOCKER_IMAGE_PATH##*/}"
-          
-            value="${DOCKER_IMAGE_PATH}:latest,${DOCKER_IMAGE_PATH}:1.0.0"
-          
-            DOCKER_IMAGE_KEY_PAIRS["$key"]="$value"
+          for (( i=0; i<length; i++ )); do
+            echo "Index: $i"
+            echo "value: ${DOCKER_IMAGE_PATHS[i]}"
+            echo "value altered: ${DOCKER_IMAGE_PATHS[i]##*/}"
           done
-          
-          for key in "${!DOCKER_IMAGE_KEY_PAIRS[@]}"; do
-            echo "$key=${DOCKER_IMAGE_KEY_PAIRS[$key]}" >> GITHUB_ENV
-          done
-
-      - name: 'Print'
-        run: |
-          echo "${{ env.cluster_health_monitoring }}"
-          
+            
+#
+#      - name: 'Print'
+#        run: |
+#          echo "${{ env.cluster_health_monitoring }}"
+#
 
       # Set environmental variables for image build
       - name: 'Prepare Image Variables'
