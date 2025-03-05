@@ -241,14 +241,14 @@ jobs:
       # test new concept
       - name: 'Paths'
         run: |
-          IFS=',' read -r -a DOCKER_IMAGE_PATHS <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
-          
+          IFS=',' read -r -a DOCKER_IMAGE_PATHS <<< "${IMAGE_REPOSITORY_PATH}"
+
           TOTAL_IMAGES=${#DOCKER_IMAGE_PATHS[@]}
           
-          for (( i=0; i<length; i++ )); do
-            echo "Index: $i"
-            echo "value: ${DOCKER_IMAGE_PATHS[i]}"
-            echo "value altered: ${DOCKER_IMAGE_PATHS[i]##*/}"
+          for (( i=0; i<TOTAL_IMAGES; i++ )); do
+              echo "Index: $i"
+              echo "value: ${DOCKER_IMAGE_PATHS[i]}"
+              echo "value altered: ${DOCKER_IMAGE_PATHS[i]##*/}"
           done
             
 #
