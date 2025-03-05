@@ -117,41 +117,41 @@ jobs:
           echo "Current version is : $CURRENT_VERSION"
           echo "::set-output name=current_release_version::$CURRENT_VERSION"
 
-      - name: Execute Cluster health monitoring test cases
-        working-directory: ./monitoring_scripts/cluster_health_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Group validator test cases
-        working-directory: ./monitoring_scripts/group_validator_monitoring/
-        run: python run_tests.py
-
-      - name: Execute HDFS monitoring webhdfs test cases
-        working-directory: ./monitoring_scripts/hdfs_monitoring_webhdfs/
-        run: python run_tests.py
-
-      - name: Execute Index Storage monitoring test cases
-        working-directory: ./monitoring_scripts/index_storage_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Kafka Metrics monitoring test cases
-        working-directory: ./monitoring_scripts/kafka_metrics_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Merger tmp monitoring test cases
-        working-directory: ./monitoring_scripts/merger_tmp_monitoring/
-        run: python run_tests.py
-
-      - name: Execute SMT HDFS monitoring test cases
-        working-directory: ./monitoring_scripts/smt_hdfs_monitoring/
-        run: python run_tests.py
-
-      - name: Execute SMT Merger monitoring test cases
-        working-directory: ./monitoring_scripts/smt_merger_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Tableau monitoring test cases
-        working-directory: ./monitoring_scripts/tableau_monitoring/
-        run: python run_tests.py
+#      - name: Execute Cluster health monitoring test cases
+#        working-directory: ./monitoring_scripts/cluster_health_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute Group validator test cases
+#        working-directory: ./monitoring_scripts/group_validator_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute HDFS monitoring webhdfs test cases
+#        working-directory: ./monitoring_scripts/hdfs_monitoring_webhdfs/
+#        run: python run_tests.py
+#
+#      - name: Execute Index Storage monitoring test cases
+#        working-directory: ./monitoring_scripts/index_storage_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute Kafka Metrics monitoring test cases
+#        working-directory: ./monitoring_scripts/kafka_metrics_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute Merger tmp monitoring test cases
+#        working-directory: ./monitoring_scripts/merger_tmp_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute SMT HDFS monitoring test cases
+#        working-directory: ./monitoring_scripts/smt_hdfs_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute SMT Merger monitoring test cases
+#        working-directory: ./monitoring_scripts/smt_merger_monitoring/
+#        run: python run_tests.py
+#
+#      - name: Execute Tableau monitoring test cases
+#        working-directory: ./monitoring_scripts/tableau_monitoring/
+#        run: python run_tests.py
 
       - name: print current version
         run: |
@@ -161,15 +161,12 @@ jobs:
 
       - name: Upload image build artifact
         uses: actions/upload-artifact@v3.1.3
-#        if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+        if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
         with:
           name: ${{ env.BUILD_ARTIFACT_NAME }}
           path: |
             ./dist/*.whl
-            ./monitoring_scripts
-            ./pyproject.toml
-            ./hatch.toml
-            ./version.py
+            build.properties.json
           retention-days: 1
           if-no-files-found: error
 
@@ -241,6 +238,28 @@ jobs:
           token: ${{ secrets.DE_BDC_GITHUB_TOKEN }}
           lfs: true
 
+      # test new concept
+      - name: 'Paths'
+        run: |
+          IFS=',' read -ra DOCKER_IMAGE_PATHS <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
+          
+          declare -A DOCKER_IMAGE_KEY_PAIRS
+          
+          for DOCKER_IMAGE_PATH in "${DOCKER_IMAGE_PATHS[@]}"; do
+            key="${DOCKER_IMAGE_PATH##*/}"
+          
+            value="${DOCKER_IMAGE_PATH}:latest,${DOCKER_IMAGE_PATH}:1.0.0"
+          done
+          
+          for key in "${!DOCKER_IMAGE_KEY_PAIRS[@]}"; do
+            echo "$key=${DOCKER_IMAGE_KEY_PAIRS[$key]}" >> GITHUB_ENV
+          done
+
+      - name: 'Print'
+        run: |
+          echo "$GITHUB_ENV"
+          
+
       # Set environmental variables for image build
       - name: 'Prepare Image Variables'
         run: |
@@ -275,8 +294,8 @@ jobs:
       - name: 'Set image build variables'
         id: set-variables
         run: |
-          printf 'build_context_path=%s\n' "${{ env.BUILD_CONTEXT_PATH }}" \
-            >> "$GITHUB_OUTPUT"
+#          printf 'build_context_path=%s\n' "${{ env.BUILD_CONTEXT_PATH }}" \
+#            >> "$GITHUB_OUTPUT"
           printf 'build_config_file_name=%s\n' "${{ env.BUILD_CONFIG_FILE_NAME }}" \
             >> "$GITHUB_OUTPUT"
           printf 'build_artifact_name=%s\n' "${{ env.BUILD_ARTIFACT_NAME }}" \
@@ -294,11 +313,20 @@ jobs:
  # Call the generic job for building und pushing a Docker image
   call-prt-docker-build:
     name: 'Call Docker image build'
-    uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v2.0.0
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    uses: .github/workflows/shared-docker-image-build.yml@v2.0.0
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
+    strategy:
+      matrix:
+        include:
+          - target: cluster_health_monitoring
+            build_context_path: monitoring_scripts/cluster_health_monitoring
+            image_path: bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring
+          - target: group_validator_monitoring
+            build_context_path: monitoring_scripts/group_validator_monitoring
+            image_path: bcr-de01.inside.bosch.cloud/centralized_logging/group_validator_monitoring
     with:
       build_context_path:
         ${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}

@@ -1,0 +1,310 @@
+# Copyright (c) 2024 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+#
+# Reuseable GitHub workflow for building and publishing a Docker image
+#
+
+# Name of the workflow which appears also as batch designator
+name: 'Shared Docker image build and push'
+
+# Controls when the workflow will run
+on:
+  # Reusable workflow trigger with required input and output parameters
+  workflow_call:
+    inputs:
+      runner_labels:
+        description: 'JSON array of runner labels to define the workflow execution instance.'
+        required: false
+        type: string
+        default: '[ "linux", "raas-bpc", "internal" ]'
+      environment:
+        description: 'Optional environment for the workflow.'
+        required: false
+        type: string
+        default: ''
+      build_context_path:
+        description: 'Relative path to the optional Docker build context folder.'
+        required: false
+        type: string
+        default: '.'
+      build_config_file_name:
+        description: 'Name of the configuration file with image build properties.'
+        required: false
+        type: string
+        default: build.properties.json
+      build_arguments:
+        description: 'JSON array of strings with customizable image build arguments.'
+        required: false
+        type: string
+        default: '[]'
+      build_artifact_name:
+        description: 'Name of the optional image build artifact.'
+        required: false
+        type: string
+        default: ''
+      push_image_to_registries:
+        description: 'Optional Boolean for publishing the image w.r.t. the given tags.'
+        required: false
+        type: boolean
+        default: false
+      push_tags:
+        description: 'List of comma-separated image build tags for publishing.'
+        required: false
+        type: string
+        default: ''
+      include_sbom_attestation:
+        description: 'Optional Boolean for creating and including an SBOM attestation.'
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      docker_hub_user:
+        description: 'Name of a user with a Docker Hub subscription.'
+        required: false
+      docker_hub_token:
+        description: 'Docker Hub user related personal access token.'
+        required: false
+      bdc_artifactory_user:
+        description: 'Name of a user with a BDC Artifactory access role.'
+        required: false
+      bdc_artifactory_token:
+        description: 'BDC Artifactory user related identity token.'
+        required: false
+      bcr_epz_user:
+        description: 'Name of a user with a BCR in EPZ access role.'
+        required: false
+      bcr_epz_token:
+        description: 'BCR in EPZ user related access token.'
+        required: false
+      bcr_ipz_user:
+        description: 'Name of a user with a BCR in IPZ access role.'
+        required: false
+      bcr_ipz_token:
+        description: 'BCR in IPZ user related access token.'
+        required: false
+      image_build_secrets:
+        description: 'List of secrets which are exposed to the image build.'
+        required: false
+    outputs:
+      image_id:
+        description: 'Resulting image identifier from the build step.'
+        value: ${{ jobs.shared-docker-image-build-push.outputs.image_id }}
+      image_digest:
+        description: 'Resulting image digest from the build step.'
+        value: ${{ jobs.shared-docker-image-build-push.outputs.image_digest }}
+      image_metadata:
+        description: 'Resulting image metadata from the build step.'
+        value: ${{ jobs.shared-docker-image-build-push.outputs.image_metadata }}
+  # Allows to run this workflow manually from the Actions tab for testing
+  workflow_dispatch:
+    inputs:
+      runner_labels:
+        description: 'JSON array of runner labels to define the workflow execution instance.'
+        required: false
+        type: string
+        default: '[ "linux", "raas-bpc", "internal" ]'
+      environment:
+        description: 'Defined environment for the workflow.'
+        required: true
+        type: choice
+        options:
+          - workflow-development
+        default: workflow-development
+      build_context_path:
+        description: 'Relative path to the optional Docker build context folder.'
+        required: true
+        type: string
+        default: '.'
+      build_config_file_name:
+        description: 'Name of the configuration file with image build properties.'
+        required: true
+        type: string
+        default: build.properties.json
+      build_arguments:
+        description: 'JSON array of strings with customizable image build arguments.'
+        required: false
+        type: string
+        default: '[]'
+      build_artifact_name:
+        description: 'Name of the optional image build artifact.'
+        required: false
+        type: string
+        default: ''
+      push_image_to_registries:
+        description: 'Optional Boolean for publishing the image w.r.t. the given tags.'
+        required: false
+        type: boolean
+        default: false
+      push_tags:
+        description: 'List of comma-separated image build tags for publishing.'
+        required: false
+        type: string
+        default: ''
+      include_sbom_attestation:
+        description: 'Optional Boolean for creating and including an SBOM attestation.'
+        required: false
+        type: boolean
+        default: false
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  # Shared workflow containing the single job for building und pushing a Docker image
+  shared-docker-image-build-push:
+    # Expressive name of the job
+    name: 'Shared Docker image build and push'
+    # Set GitHub token permissions needed for the build and push steps
+    permissions:
+      contents: read
+    # Use the given runner labels to define the workflow execution instance
+    runs-on: ${{ fromJson(inputs.runner_labels) }}
+    # Set the environment w.r.t. development or image generation tasks
+    environment: ${{ inputs.environment }}
+    # Define the container image with credentials and run options
+    container:
+      # Use our up-to-date OSD DinD container for image building
+      image: artifactory.boschdevcloud.com/imagen-local/osd-dind:v1.0.0
+      credentials:
+        username: ${{ secrets.bdc_artifactory_user }}
+        password: ${{ secrets.bdc_artifactory_token }}
+      # Start the container in privileged mode and define the right user
+      options: >-
+        --privileged
+        --user runner
+        --env USER=runner
+        --env DOCKER_CONFIG=/home/runner/.docker
+    # Define job environmental variables
+    env:
+      BUILD_CONFIG_FILE_PATH:
+        ${{ inputs.build_context_path }}/${{ inputs.build_config_file_name }}
+    # Define job outputs
+    outputs:
+      image_id: ${{ steps.build-push-image.outputs.imageid }}
+      image_digest: ${{ steps.build-push-image.outputs.digest }}
+      image_metadata: ${{ steps.build-push-image.outputs.metadata }}
+    # Iterative execution of the build and push steps
+    steps:
+      # Full or sparse checkout of your repository under $GITHUB_WORKSPACE
+      # depending on the Docker build context path input
+      - name: 'Full repository checkout'
+        if: ${{ inputs.build_context_path == '.' }}
+        uses: actions/checkout@v4.2.2
+      - name: 'Sparse repository checkout'
+        if: ${{ inputs.build_context_path != '.' }}
+        uses: actions/checkout@v4.2.2
+        with:
+          sparse-checkout: ${{ inputs.build_context_path }}
+          sparse-checkout-cone-mode: true
+      # Validate the image build configuration from JSON file
+      - name: 'Validate configuration file'
+        uses: GrantBirki/json-yaml-validate@v3.2.1
+        with:
+          mode: fail
+          files: ${{ env.BUILD_CONFIG_FILE_PATH }}
+          json_schema: /usr/share/schemas/build.properties.schema.json
+          json_schema_version: draft-07
+          use_gitignore: false
+          exclude_file_required: false
+          yaml_exclude_regex: '^.*$'
+          ajv_strict_mode: true
+      # Retrieve the image build configuration from JSON file
+      - name: 'Retrieve image build configuration'
+        run: |
+          printf 'LOGIN_TO_DOCKER_HUB=%s\n' \
+            "$(jq -r '.login_to_docker_hub // false' "$BUILD_CONFIG_FILE_PATH")" \
+            >> "$GITHUB_ENV"
+          printf 'LOGIN_TO_BDC_ARTIFACTORY=%s\n' \
+            "$(jq -r '.login_to_bdc_artifactory // false' "$BUILD_CONFIG_FILE_PATH")" \
+            >> "$GITHUB_ENV"
+          printf 'LOGIN_TO_BCR_IN_EPZ=%s\n' \
+            "$(jq -r '.login_to_bcr_in_epz // false' "$BUILD_CONFIG_FILE_PATH")" \
+            >> "$GITHUB_ENV"
+          printf 'LOGIN_TO_BCR_IN_IPZ=%s\n' \
+            "$(jq -r '.login_to_bcr_in_ipz // false' "$BUILD_CONFIG_FILE_PATH")" \
+            >> "$GITHUB_ENV"
+          printf 'DOCKERFILE_NAME=%s\n' \
+            "$(jq -r '.dockerfile_name // "Dockerfile"' "$BUILD_CONFIG_FILE_PATH")" \
+            >> "$GITHUB_ENV"
+          printf 'TEST_OF_GENERATED_IMAGE=%s\n' \
+            "$(jq -r '.test_of_generated_image // false' "$BUILD_CONFIG_FILE_PATH")" \
+            >> "$GITHUB_ENV"
+          printf 'TEST_COMMAND=%s\n' \
+            "$(jq -r '.test_command // ""' "$BUILD_CONFIG_FILE_PATH")" \
+            >> "$GITHUB_ENV"
+          {
+            printf 'GENERIC_BUILD_ARGS<<EOF\n'
+            jq -r '.build_arguments[]' "$BUILD_CONFIG_FILE_PATH"
+            printf 'EOF\n'
+          } >> "$GITHUB_ENV"
+          {
+            printf 'CUSTOM_BUILD_ARGS<<EOF\n'
+            printf '%s' '${{ inputs.build_arguments }}' | jq -r '.[]'
+            printf 'EOF\n'
+          } >> "$GITHUB_ENV"
+          {
+            printf 'DEFAULT_BUILD_ARGS<<EOF\n%s\n%s\n%s\n%s\n%s\n%s\nEOF\n' \
+              "http_proxy=$http_proxy" "HTTP_PROXY=$HTTP_PROXY" \
+              "https_proxy=$https_proxy" "HTTPS_PROXY=$HTTPS_PROXY" \
+              "no_proxy=$no_proxy" "NO_PROXY=$NO_PROXY"
+          } >> "$GITHUB_ENV"
+          printf 'HTTP_PROXY=%s\n' "$HTTP_PROXY" >> "$GITHUB_ENV"
+          printf 'HTTPS_PROXY=%s\n' "$HTTPS_PROXY" >> "$GITHUB_ENV"
+          printf 'NO_PROXY=%s\n' "$NO_PROXY" >> "$GITHUB_ENV"
+      # Configurable login to internal Bosch container registry
+      - name: 'Login to BCR in IPZ'
+        if: ${{ env.LOGIN_TO_BCR_IN_IPZ == 'true' }}
+        uses: docker/login-action@v3.3.0
+        with:
+          registry: bcr-de01.inside.bosch.cloud
+          username: ${{ secrets.bcr_ipz_user }}
+          password: ${{ secrets.bcr_ipz_token }}
+      # Configurable download of image build artifact
+      - name: 'Download image build artifact'
+        if: ${{ inputs.build_artifact_name != '' }}
+        uses: actions/download-artifact@v3.0.2
+        with:
+          name: ${{ inputs.build_artifact_name }}
+          path: ${{ inputs.build_context_path }}
+      # Initiate and configure the Docker container builder with BuildKit
+      - name: 'Initiate Docker container builder'
+        id: initiate-builder
+        uses: docker/setup-buildx-action@v3.8.0
+        with:
+          driver: docker-container
+          driver-opts: |
+            image=moby/buildkit:v0.16.0
+            env.http_proxy=${{ env.HTTP_PROXY }}
+            env.https_proxy=${{ env.HTTPS_PROXY }}
+            "env.no_proxy=${{ env.NO_PROXY }}"
+          buildkitd-config: /etc/docker/buildkit/buildkitd.toml
+          platforms: linux/amd64
+          use: true
+      # Build image to the given context and push to the tagged registries
+      - name: 'Build and push image'
+        id: build-push-image
+        uses: docker/build-push-action@v6.12.0
+        with:
+          builder: ${{ steps.initiate-builder.outputs.name }}
+          platforms: linux/amd64
+          context: ${{ inputs.build_context_path }}
+          file: ${{ inputs.build_context_path }}/${{ env.DOCKERFILE_NAME }}
+          build-args: |
+            ${{ env.GENERIC_BUILD_ARGS }}
+            ${{ env.CUSTOM_BUILD_ARGS }}
+            ${{ env.DEFAULT_BUILD_ARGS }}
+          secrets: |
+            ${{ secrets.image_build_secrets }}
+          push: ${{ inputs.push_image_to_registries && inputs.push_tags != '' }}
+          sbom: ${{ inputs.include_sbom_attestation }}
+          load: ${{ env.TEST_OF_GENERATED_IMAGE == 'true' && !inputs.include_sbom_attestation }}
+          tags: ${{ inputs.push_tags }}
+      # Configurable test run of the generated image
+      - name: 'Test generated image'
+        if: ${{ env.TEST_OF_GENERATED_IMAGE == 'true' && !inputs.include_sbom_attestation }}
+        run: |
+          docker run --rm \
+            ${{ steps.build-push-image.outputs.imageid }} \
+            ${{ env.TEST_COMMAND }}
