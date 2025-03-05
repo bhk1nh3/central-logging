@@ -337,7 +337,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - image: {{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
+          - image: ${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
     with:
       build_context_path:
         ${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}/${{ matrix.image }}
