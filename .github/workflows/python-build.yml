@@ -336,7 +336,8 @@ jobs:
       contents: read
     strategy:
       matrix:
-        image: ${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
+        include:
+          - image: {{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
     with:
       build_context_path:
         ${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}/${{ matrix.image }}
@@ -346,6 +347,6 @@ jobs:
         ${{ needs.prepare-docker-image-build-push.outputs.build_artifact_name }}
       push_image_to_registries:
         ${{ needs.prepare-docker-image-build-push.outputs.push_image_to_registries == 'true' }}
-      push_tags: ${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix)[matrix.image] }}"
+      push_tags: "${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix)[matrix.image] }}"
       build_arguments: ${{ needs.prepare-docker-image-build-push.outputs.build_arguments }}
     secrets: inherit
