@@ -133,7 +133,6 @@ class TableauViewMonitor:
             token, site_id = self._get_new_token_session()
             self._tableau_auth[self._cluster]['token'] = token
             self._tableau_auth[self._cluster]['site_id'] = site_id
-            # self._tableau_auth[self._cluster].update({'token': token or None, 'site_id': site_id or None})
             with open(get_cur_path() + "config/cred_store.json", "w") as f:
                 json.dump(self._tableau_auth, f)
             return token, site_id
