@@ -166,6 +166,7 @@ jobs:
           name: ${{ env.BUILD_ARTIFACT_NAME }}
           path: |
             ./dist/*.whl
+            ./build-utils/build.properties.json
           retention-days: 1
           if-no-files-found: error
 
@@ -331,7 +332,7 @@ jobs:
   call-prt-docker-build:
     name: 'Call Docker image build'
     uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v2.0.0
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
