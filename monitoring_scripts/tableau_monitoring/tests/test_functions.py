@@ -11,7 +11,8 @@ import unittest
 from unittest.mock import patch, MagicMock
 
 import requests
-from modules.tableau_monitor import TableauViewMonitor  # Adjust based on your project structure
+from modules.tableau_monitor import TableauViewMonitor # Adjust based on your project structure
+from utils.utils import *
 
 
 class TestTableauViewMonitor(unittest.TestCase):

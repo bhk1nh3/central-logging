@@ -5,9 +5,11 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
+import json
 
-from config.logging_setup import setup_logging
+import requests
 from utils.utils import *
+logger = setup_logging()
 
 warnings.filterwarnings('ignore')
 header = {"Content-Type": "application/json", "Accept": "application/json"}
@@ -33,13 +35,14 @@ class TableauViewMonitor:
         Initializes cluster information, retrieves login credentials, sets up Tableau authentication,
         builds the login URL, and triggers the main workflow.
         """
-        self.logger = setup_logging()
-        self._initialize_cluster_info(cluster_info)
+        self._workbook_list = None
+        self.__initialize_cluster_info(cluster_info)
         self._login_data = self._get_login_cred()
         self._tableau_auth = self._get_tableau_auth()
         self._build_login_url()
+        self.__main_function()
 
-    def _initialize_cluster_info(self, cluster_info: dict) -> None:
+    def __initialize_cluster_info(self, cluster_info: dict) -> None:
         """
         Initializes cluster-specific information for the TableauViewMonitor.
         Parameters:
@@ -58,11 +61,11 @@ class TableauViewMonitor:
 
     def _get_login_cred(self) -> dict:
         """
-        Reads credentials from the `cred_store.json` file and formats them with the appropriate
+        Reads credentials from the `cred.json` file and formats them with the appropriate
         token name, token secret, and content URL.
         @returns: dict: A dictionary containing the formatted login credentials.
         """
-        with open(get_cur_path() + "config/cred_store.json") as f:
+        with open(get_cur_path() + "config/cred.json") as f:
             login_data = json.loads(f.read() % {
                 "tokenname": self._token_name,
                 "tokensecret": self._token_secret,
@@ -105,17 +108,17 @@ class TableauViewMonitor:
         @returns: tuple: A tuple containing the new authentication token and site ID.
         If the login fails, returns (0, 0).
         """
-        self.logger.info(f"Logging in to Tableau Server: {self._cluster}")
+        logger.info(f"Logging in to Tableau Server: {self._cluster}")
         try:
             response = requests.post(self._login_url, json=self._login_data, headers=header, verify=False)
             response.raise_for_status()  # Raise for HTTP errors
             data = response.json()
-            self.logger.info(f"Successfully logged in to Tableau Server: {self._cluster}")
+            logger.info(f"Successfully logged in to Tableau Server: {self._cluster}")
             return data['credentials']['token'], data['credentials']['site']['id']
 
         except (requests.exceptions.HTTPError, requests.exceptions.RequestException) as err:
-            self.logger.error(f"Error occurred during login: {err}")
-            return 0, 0
+            logger.error(f"Error occurred during login: {err}")
+            return "None", "None"
 
     def _check_new_tableau_auth(self) -> tuple:
         """
@@ -123,14 +126,14 @@ class TableauViewMonitor:
         If available, returns them; otherwise, generates a new token and updates the stored credentials.
         @returns: tuple: A tuple containing the authentication token and site ID.
         """
-        if self._tableau_auth[self._cluster]['token'] != "None" and self._tableau_auth[self._cluster][
-            'site_id'] != "None":
-            self.logger.info(f"Using existing auth token for cluster: {self._cluster}")
+        if self._tableau_auth[self._cluster]['token'] != "None" and self._tableau_auth[self._cluster]['site_id'] != "None":
+            logger.info(f"Using existing auth token for cluster: {self._cluster}")
             return self._tableau_auth[self._cluster]['token'], self._tableau_auth[self._cluster]['site_id']
         else:
             token, site_id = self._get_new_token_session()
             self._tableau_auth[self._cluster]['token'] = token
             self._tableau_auth[self._cluster]['site_id'] = site_id
+            # self._tableau_auth[self._cluster].update({'token': token or None, 'site_id': site_id or None})
             with open(get_cur_path() + "config/cred_store.json", "w") as f:
                 json.dump(self._tableau_auth, f)
             return token, site_id
@@ -142,7 +145,7 @@ class TableauViewMonitor:
         If an error occurs during the fetch, logs the error and returns an empty list.
         @returns: list: A list of workbooks in the SMT project, or an empty list if an error occurs.
         """
-        self.logger.info(f"Starting to fetch all workbook information for cluster: {self._cluster}")
+        logger.info(f"Starting to fetch all workbook information for cluster: {self._cluster}")
         self._query_all_workbooks_url = self._build_query_allworkbooks_url()
         self._api_cal_header = {
             "Content-Type": "application/json",
@@ -155,19 +158,23 @@ class TableauViewMonitor:
             response.raise_for_status()
             data = response.json()
 
-            if 'error' in data:
+            if 'Error' in data:
                 # Handle token expiration or invalid token
                 self._tableau_auth[self._cluster].update({'token': "None", 'site_id': "None"})
                 print(self._tableau_auth[self._cluster])
-                self.logger.warning(f"Token expired or invalid for cluster: {self._cluster}")
+                logger.warning(f"Token expired or invalid for cluster: {self._cluster}")
                 return []
             if 'workbooks' not in data:
-                self.logger.error(f"'workbooks' key not found in response: {data}")
+                logger.error(f"'workbooks' key not found in response: {data}")
                 return []
             return data['workbooks']['workbook']
         except (requests.exceptions.HTTPError, requests.exceptions.RequestException) as err:
-            self.logger.error(f"Error fetching workbooks: {err}")
+            logger.error(f"Error fetching workbooks: {err}")
+            self._tableau_auth[self._cluster].update({'token': "None", 'site_id': "None"})
+            print(self._tableau_auth[self._cluster])
+            logger.warning(f"Token expired or invalid for cluster: {self._cluster}")
             return []
+
 
     def _get_all_views_count(self) -> int:
         """
@@ -184,7 +191,7 @@ class TableauViewMonitor:
             views = response.json().get('views', {}).get('view', [])
             return sum(int(view['usage']['totalViewCount']) for view in views)
         except (requests.exceptions.HTTPError, requests.exceptions.RequestException) as err:
-            self.logger.error(f"Error fetching views count: {err}")
+            logger.error(f"Error fetching views count: {err}")
             return 0
 
     def _handle_empty_workbook_list(self) -> None:
@@ -194,28 +201,22 @@ class TableauViewMonitor:
         and attempts to fetch the workbook list again using the new token.
         @returns: None
         """
-        self.logger.warning("No workbooks found. Attempting to refresh token and fetch workbooks again.")
+        logger.warning("No workbooks found. Attempting to refresh token and fetch workbooks again.")
         self._temp_token, self._site_id = self._check_new_tableau_auth()
-        self.logger.info(
-            f"Got new token: {self._cluster} cluster token: {self._temp_token} and site ID: {self._site_id}")
+        logger.info(f"Got new token: {self._cluster} cluster token: {self._temp_token} and site ID: {self._site_id}")
 
         if self._site_id != "None":
             self._workbook_list = self._get_all_workbooks()
 
-    def _process_workbooks(self) -> list:
+    def _aggregate_workbooks(self) -> dict:
         """
-        Processes the workbook list and calculates view counts.
-        Iterates through the workbooks, extracting relevant information such as
-        workbook ID, name, project name, and creation date. It calculates
-        view counts for each workbook and structures the data into a final list.
-        @returns: list: A list of dictionaries containing processed workbook
-                         information and view counts.
+        Aggregates workbooks by base name, summing up view counts for different versions.
+        @returns: dict of workbook summary
         """
-        previous_data = load_previous_data(self._cluster)
-        final_list = []
+        logger.debug("Starting workbook aggregation for cluster: %s", self._cluster)
+        workbook_summary = {}
 
         for workbook in self._workbook_list:
-            final = {}
             self._workbook_id = workbook['id']
             self._workbook_name = workbook['name']
             self._project_name = workbook['project']['name']
@@ -224,71 +225,115 @@ class TableauViewMonitor:
             self._view_count = self._get_all_views_count()
 
             workbook_base, workbook_version = split_workbook_name(self._workbook_name)
-            self._calculate_view_counts(workbook_base, workbook_version, previous_data)
 
-            final = {
-                "workbook_name": self._workbook_name,
-                "workbook_base": workbook_base,
-                "workbook_version": workbook_version,
-                "workbook_id": self._workbook_id,
-                "cluster": self._cluster,
-                "project_name": self._project_name,
-                "webpageUrl": webpageurl,
-                "created_date": created_date,
-                "daily_count": self._daily_count,
-                "previous_viewcount": self._previous_view_count,
-                "view_count": self._view_count
-            }
+            if workbook_base not in workbook_summary:
+                workbook_summary[workbook_base] = {
+                    "workbook_name": workbook_base,
+                    "workbook_base": workbook_base,
+                    "workbooks": {self._workbook_name: self._view_count},
+                    "workbook_version": workbook_version,
+                    "workbook_id": self._workbook_id,
+                    "cluster": self._cluster,
+                    "project_name": self._project_name,
+                    "webpageUrl": webpageurl,
+                    "created_date": created_date,
+                    "view_count": self._view_count
+                }
+            else:
+                if self._workbook_name in workbook_summary[workbook_base]["workbooks"]:
+                    workbook_summary[workbook_base]["workbooks"][self._workbook_name] = max(
+                        workbook_summary[workbook_base]["workbooks"][self._workbook_name], self._view_count
+                    )
+                else:
+                    workbook_summary[workbook_base]["workbooks"][self._workbook_name] = self._view_count
+
+                workbook_summary[workbook_base]["view_count"] = sum(
+                    workbook_summary[workbook_base]["workbooks"].values()
+                )
+
+        logger.debug("Aggregation complete: %d workbooks processed.", len(workbook_summary))
+        return workbook_summary
+
+    def _merge_with_previous_data(self, workbook_summary: dict) -> list:
+        """
+        Merges aggregated workbook data with previous records and calculates daily counts.
+        @returns: list of workbooks with its details
+        """
+        logger.debug("Merging aggregated data with previous records.")
+        previous_data = load_previous_data(self._cluster)
+        final_list = []
+
+        for workbook_base, final in workbook_summary.items():
+            if workbook_base in previous_data:
+                self._previous_view_count = previous_data[workbook_base]['view_count']
+
+                if final["workbook_base"] in previous_data:
+                    final["view_count"] = max(final["view_count"], self._previous_view_count)
+                else:
+                    final["view_count"] += self._previous_view_count
+
+                self._daily_count = final["view_count"] - self._previous_view_count
+            else:
+                self._daily_count = final["view_count"]
+                self._previous_view_count = 0
+
+            final["daily_count"] = self._daily_count
+            final["previous_viewcount"] = self._previous_view_count
+
+            self._update_previous_data(final)
             final_list.append(final)
+
+        logger.debug(f"Final workbook summary (PDC format):\n{final_list}")
         return final_list
 
-    def _calculate_view_counts(self, workbook_base: str, workbook_version: str, previous_data: dict) -> None:
+    def _process_workbooks(self) -> list:
         """
-        Calculates view counts based on previous data.
-
-        Updates the view count and daily count for the specified workbook base
-        and version. If the workbook base exists in the previous data, it checks
-        for version matches to determine how to calculate the view counts.
-
-        @param workbook_base: str: The base name of the workbook.
-        @param workbook_version: str: The version of the workbook.
-        @param previous_data: dict: A dictionary containing previous view count data for comparison.
-        @returns: None
+        function that processes workbooks by first aggregating them and then merging them with previous data.
         """
+        logger.debug("Starting workbook processing.")
+        workbook_summary = self._aggregate_workbooks()
+        final_list = self._merge_with_previous_data(workbook_summary)
+        logger.debug("Workbook processing completed.")
+        return final_list
+
+    def _update_previous_data(self, new_data: dict) -> None:
+        """
+        Updates the stored previous data with the newly processed workbook data.
+
+        - If the workbook base exists in previous data, update its view count.
+        - If the workbook name already exists, store the maximum view count.
+        - Otherwise, add new workbooks under the correct base.
+
+        @param new_data: dict - Processed workbook data to be stored.
+        """
+        previous_data = load_previous_data(self._cluster)
+
+        workbook_base = new_data["workbook_base"]
+
         if workbook_base in previous_data:
-            self._previous_version = previous_data[workbook_base]['workbook_version']
-            self._previous_view_count = previous_data[workbook_base]['view_count']
+            # Ensure previous data follows the correct structure
+            if "workbooks" not in previous_data[workbook_base]:
+                previous_data[workbook_base]["workbooks"] = {}
 
-            if workbook_version == self._previous_version:
-                self._view_count = max(self._view_count, self._previous_view_count)
-            else:
-                self._view_count += self._previous_view_count
+            # Merge view count updates
+            for workbook_name, view_count in new_data["workbooks"].items():
+                if workbook_name in previous_data[workbook_base]["workbooks"]:
+                    previous_data[workbook_base]["workbooks"][workbook_name] = max(
+                        previous_data[workbook_base]["workbooks"][workbook_name], view_count
+                    )
+                else:
+                    previous_data[workbook_base]["workbooks"][workbook_name] = view_count
 
-            self._daily_count = self._view_count - self._previous_view_count
+            # Recalculate total view count for the workbook base
+            previous_data[workbook_base]["view_count"] = sum(
+                previous_data[workbook_base]["workbooks"].values()
+            )
         else:
-            self._daily_count = 0
-            self._previous_view_count = 0
+            previous_data[workbook_base] = new_data
 
-    def _update_previous_data(self, final_list: list) -> None:
-        """
-            Updates the previous data file.
+        write_to_previous_data(self._cluster, previous_data)
 
-            Writes the current workbook information to the previous data file for
-            future reference, including workbook base, version, name, view count,
-            and cluster information.
-            @param final_list: list: A list of dictionaries containing workbook
-                                    information to be written to the previous data file.
-            @returns: None
-            """
-        write_to_previous_data(self._cluster,
-                               {item['workbook_base']: {
-                                   'workbook_version': item['workbook_version'],
-                                   'workbook_name': item['workbook_name'],
-                                   'view_count': item['view_count'],
-                                   'cluster': item['cluster']
-                               } for item in final_list})
-
-    def _main_function(self) -> None:
+    def __main_function(self) -> None:
         """
         Executes the main workflow for monitoring Tableau workbooks.
         1. Obtains a new session token.
@@ -300,7 +345,7 @@ class TableauViewMonitor:
         7. Sends the processed data to Logstash.
         """
         self._temp_token, self._site_id = self._check_new_tableau_auth()
-        self.logger.info(f"{self._cluster} cluster token: {self._temp_token} and site ID: {self._site_id}")
+        logger.info(f"{self._cluster} cluster token: {self._temp_token} and site ID: {self._site_id}")
 
         if self._site_id != "None":
             self._workbook_list = self._get_all_workbooks()
@@ -310,6 +355,14 @@ class TableauViewMonitor:
 
         if self._workbook_list:
             final_list = self._process_workbooks()
-            self.logger.info(f"Processed workbooks: {final_list}")
-            self._update_previous_data(final_list)
-            send_to_logstash(final_list)
+            logger.info(f"Processed workbooks: {final_list}")
+            for final in final_list:
+                log_data = final.copy()  # Avoid modifying the original
+
+                workbooks = log_data.pop("workbooks", {})  # Remove workbooks dict
+                if isinstance(workbooks, dict):
+                    for i, (name, count) in enumerate(workbooks.items(), start=1):
+                        log_data[f"workbook_{i}"] = name
+                        log_data[f"view_count_{i}"] = count
+                send_to_logstash(log_data)
+
