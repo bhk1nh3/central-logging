@@ -16,7 +16,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Copying the files from local to container
-COPY dist/*.whl /group_validator_monitoring/
+COPY ./*.whl /group_validator_monitoring/
 
 # copying the files from local to containear
 COPY ./modules/ /group_validator_monitoring/modules
