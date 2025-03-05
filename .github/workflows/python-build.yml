@@ -249,6 +249,8 @@ jobs:
             key="${DOCKER_IMAGE_PATH##*/}"
           
             value="${DOCKER_IMAGE_PATH}:latest,${DOCKER_IMAGE_PATH}:1.0.0"
+          
+            DOCKER_IMAGE_PATH["$key"]="$value"
           done
           
           for key in "${!DOCKER_IMAGE_KEY_PAIRS[@]}"; do
