@@ -109,7 +109,6 @@ jobs:
           pip install build
           python -m build
           pip install dist/*.whl
-          cp dist/*.whl build-utils/
 
       - name: Get current version
         id: get_current_release_version
@@ -166,7 +165,7 @@ jobs:
         with:
           name: ${{ env.BUILD_ARTIFACT_NAME }}
           path: |
-            ./build-utils/*
+            ./dist/*.whl
           retention-days: 1
           if-no-files-found: error
 
