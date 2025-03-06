@@ -32,7 +32,7 @@ RUN pip install *.whl
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
-COPY monitoring_scripts/smt_hdfs_monitoring/config/hdfs_crontab /etc/cron.d/hdfs_crontab
-RUN chmod 0644 /etc/cron.d/hdfs_crontab
-RUN crontab /etc/cron.d/hdfs_crontab
+COPY monitoring_scripts/smt_hdfs_monitoring/config/hdfs_crontab /etc/cron.d/hdfs_crontab.crontab
+RUN chmod 0644 /etc/cron.d/hdfs_crontab.crontab
+RUN crontab /etc/cron.d/hdfs_crontab.crontab
 CMD ["cron", "-f"]
