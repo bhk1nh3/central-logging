@@ -224,6 +224,7 @@ jobs:
       push_image_to_registries: ${{ steps.set-variables.outputs.push_image_to_registries }}
       push_tags: ${{ steps.set-variables.outputs.push_tags }}
       build_arguments: ${{ steps.set-variables.outputs.build_arguments }}
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
     env:
       current_release_version: ${{ needs.python-build.outputs.current_release_version }}
 
@@ -240,6 +241,7 @@ jobs:
 
       # DYnamic Generation
       - name: Dynamic values
+        id: set-matrix
         run: |
           MATRIX_JSON="{"
 
@@ -337,7 +339,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - image: ${{ needs.prepare-docker-image-build-push.outputs.matrix }}
+          - image: ${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
     with:
       build_context_path:
         ${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}/${{ matrix.image }}
@@ -347,6 +349,6 @@ jobs:
         ${{ needs.prepare-docker-image-build-push.outputs.build_artifact_name }}
       push_image_to_registries:
         ${{ needs.prepare-docker-image-build-push.outputs.push_image_to_registries == 'true' }}
-      push_tags: "${{ fromJSON(needs.prepare-docker-image-build-push.outputs.matrix)[matrix.image] }}"
+      push_tags: "${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix)[matrix.image] }}"
       build_arguments: ${{ needs.prepare-docker-image-build-push.outputs.build_arguments }}
     secrets: inherit
