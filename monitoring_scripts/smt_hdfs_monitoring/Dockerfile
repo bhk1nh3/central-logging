@@ -17,7 +17,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Copying the files from local to container
-COPY dist/*.whl /smt_hdfs_monitoring/
+COPY *.whl /smt_hdfs_monitoring/
 
 COPY ./config/ /smt_hdfs_monitoring/config
 COPY ./utils/ /smt_hdfs_monitoring/utils
