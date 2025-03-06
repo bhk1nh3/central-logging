@@ -243,17 +243,19 @@ jobs:
       - name: Dynamic values
         id: set-matrix
         run: |
-          MATRIX_JSON="{"
-          IFS=',' read -ra REPOS <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
+          JSON="{\"include\":["
+
+          IFS=',' read -ra REPOSITORIES <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
           
-          for REPO in "${REPOS[@]}"; do
-            KEY=$(basename "$REPO")  # Extracts 'cluster_health_monitoring', 'group_validator_monitoring'
-            MATRIX_JSON+="\"$KEY\": [\"$REPO:latest-test\", \"$REPO:${{ env.current_release_version }}-12804-Trial\"],"
+          # Loop through repositories and format them into JSON
+          for REPO in "${REPOSITORIES[@]}"; do
+              KEY=$(basename "$REPO")  # Extract the last part as the key
+              JSON+="{\"key\":\"$KEY\",\"value\":\"$REPO:latest-test\", \"$REPO:${{ env.current_release_version }}-12804-Trial\"},"
           done
           
-          MATRIX_JSON="${MATRIX_JSON%,}}" # Remove trailing comma and close JSON
+          JSON="${JSON%,}]}"  
       
-          echo "$MATRIX_JSON" > matrix.json
+          echo "$JSON" > matrix.json
           echo "matrix=$(cat matrix.json)" >> $GITHUB_ENV
           echo "matrix=$(cat matrix.json)" >> $GITHUB_OUTPUT
           
@@ -331,7 +333,7 @@ jobs:
   call-prt-docker-build:
     name: 'Call Docker image build'
     uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v2.0.0
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
@@ -344,7 +346,4 @@ jobs:
       push_image_to_registries: ${{ needs.prepare-docker-image-build-push.outputs.push_image_to_registries == 'true' }}
       push_tags: "${{ join(matrix[matrix.key], ',') }}"
       build_arguments: ${{ needs.prepare-docker-image-build-push.outputs.build_arguments }}
-    env:
-      check_value: ${{ matrix.key }}
-      check_value2: ${{ matrix.value }}
     secrets: inherit
