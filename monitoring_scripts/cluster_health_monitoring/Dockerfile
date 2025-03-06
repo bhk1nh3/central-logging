@@ -17,7 +17,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Copying the files from local to container
-COPY dist/*.whl /cluster_health_monitoring/
+COPY *.whl /cluster_health_monitoring/
 
 COPY ./config/ /cluster_health_monitoring/config
 COPY ./modules/ /cluster_health_monitoring/modules
