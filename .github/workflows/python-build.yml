@@ -24,6 +24,7 @@ env:
   BUILD_ARTIFACT_NAME: central-logging-image-builda-artifact
   BUILD_ARGUMENTS: '--no-cache'
   IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/merger_tmp_monitoring'
+#  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/tableau_monitoring'
 #  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring'
 #  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/hdfs_monitoring_webhdfs'
 
