@@ -1,3 +1,4 @@
+
 """
 Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
 This program and the accompanying materials are made available under
@@ -7,7 +8,6 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 from config.logging_setup import setup_logging
-
 logger = setup_logging()
 
 
@@ -24,7 +24,7 @@ def exclude_index(index: str) -> bool:
         ".items-default-000001", ".management-beats", "triggered_watches",
         ".async-search", ".watches", "kibana", "watchers", "siem", "apm",
         "security", "lists-default", "fleet-enrollment", ".tasks",
-        "fleet-policies", "observability", "transform-internal", ".monitoring-logstash"
+        "fleet-policies", "observability", "transform-internal", "monitoring-logstash"
     ]
     for item in exclude:
         if item in index:
@@ -48,3 +48,4 @@ def delete_columns(item: dict) -> dict:
         item.pop(column)
     logger.debug(f"Columns deleted from item: {item}")
     return item
+

@@ -1,3 +1,4 @@
+
 """"
 Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
 This program and the accompanying materials are made available under
@@ -22,3 +23,4 @@ if __name__ == "__main__":
         elk_monitor._fetch_indices_info()
     except Exception as e:
         logger.exception("An error occurred during the execution of the ELK monitoring process.")
+

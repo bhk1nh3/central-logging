@@ -1,3 +1,4 @@
+
 """
 Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
 This program and the accompanying materials are made available under
@@ -42,6 +43,7 @@ class ELKMonitor:
         try:
             self.user = str(base64.b64decode(user), "utf-8")
             self.passwd = str(base64.b64decode(password), "utf-8")
+            logger.info("Successfully decoded the credentials.")
         except Exception as e:
             logger.error(f"Error decoding credentials: {e}")
 
@@ -106,14 +108,7 @@ class ELKMonitor:
             self.final_list += self.calculate_app_log_size()
         self._send_to_logstash()
 
-    def _get_app_doc_count(self, index: str, field: str) -> list:
-        """
-        Fetches the document count for each application in a given index.
-
-        @param index: The name of the Elasticsearch index to query.
-        @param field: The field to aggregate the document count by.
-        @return: A list of buckets containing the application names and their respective document counts.
-        """
+    def _get_app_doc_count(self, index, field):
         query = {
             "size": 0,
             "aggs": {
@@ -127,26 +122,14 @@ class ELKMonitor:
         }
         url = URL + index + "/_search"
         try:
-            response = requests.get(url, json=query, headers=header, auth=HTTPBasicAuth(self.user, self.passwd),
-                                    verify=cert)
+            response = requests.get(url,json=query,headers=header,auth=HTTPBasicAuth(self.user, self.passwd),verify=cert)
             response.raise_for_status()
             return response.json().get('aggregations', {}).get('app-name', {}).get('buckets', [])
         except requests.exceptions.RequestException as e:
             logger.error(f"Error fetching data from Elasticsearch: {e}")
             return []
 
-    def _process_buckets(self, buckets: list, record: dict, size_per_document: float, index: str,
-                         diff_doc_count: int) -> list:
-        """
-        Processes the application buckets to calculate the log size and other related metrics.
-
-        @param buckets: The list of buckets containing application data.
-        @param record: The record containing the actual storage size and document count for the index.
-        @param size_per_document: The size of each document in bytes.
-        @param index: The name of the index being processed.
-        @param diff_doc_count: The difference in document count between the total and the aggregated count.
-        @return: A list of results containing calculated application sizes and percentages.
-        """
+    def _process_buckets(self, buckets, record, size_per_document, index, diff_doc_count):
         results = []
 
         for bucket in buckets:
@@ -160,8 +143,7 @@ class ELKMonitor:
                 "app_size_bytes": bucket_size_bytes,
                 "percent": percent_share,
                 "index_name": index,
-                "diff_doc_count": diff_doc_count,
-                "total_index_size": record['actual_storage_size_bytes']
+                "diff_doc_count": diff_doc_count
             })
 
         logger.info(f"Total percent: {sum(item['percent'] for item in results)}")
@@ -169,24 +151,12 @@ class ELKMonitor:
                     f"cat indices count: {record['docs_count']}, difference count: {diff_doc_count}")
         return results
 
-    def _find_record_by_index(self, index: str) -> dict:
-        """
-        Finds a record by index name from the raw data.
-
-        @param index: The name of the index to find.
-        @return: The record matching the index name or None if not found.
-        """
+    def _find_record_by_index(self, index):
         record = next((d for d in self.raw_data if d['index'] == index), None)
         if not record:
             logger.warning(f"No record found for index: {index}")
         return record
-
-    def calculate_app_log_size(self) -> list:
-        """
-        Calculates the application log size for each index and aggregates the results.
-
-        @return: A list of calculated results for each index including application sizes, percentages, and other metrics.
-        """
+    def calculate_app_log_size(self):
         results = []
 
         for index, field in index_conf.items():
@@ -210,12 +180,11 @@ class ELKMonitor:
         @param output:The data to be sent to Logstash.
         @return: None
         """
-        url = 'https://{0}:{1}'.format(logstash_host, logstash_port)
+        url = 'http://{0}:{1}'.format(logstash_host, logstash_port)
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         try:
             logger.info(f"Sending data to Logstash at {url}")
-            response = requests.put(url, data=json.dumps(self.final_list), headers=headers, cert=(cert_path, key_path),
-                                    verify=ca_path)
+            response = requests.put(url, data=json.dumps(self.final_list), headers=headers)
             response.raise_for_status()
         except requests.exceptions.HTTPError as err:
             logger.error(f"HTTP error occurred while sending data to Logstash: {err}")
@@ -225,3 +194,4 @@ class ELKMonitor:
             raise SystemExit(err2)
         else:
             logger.info("Successfully sent data to Logstash")
+

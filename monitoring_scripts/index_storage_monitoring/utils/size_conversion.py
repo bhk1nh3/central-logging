@@ -1,3 +1,4 @@
+
 """
 Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
 This program and the accompanying materials are made available under
@@ -7,7 +8,6 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 from config.logging_setup import setup_logging
-
 logger = setup_logging()
 
 
@@ -47,3 +47,4 @@ def convert_size_mb(index_size: str) -> int:
             return size_in_mb
     logger.debug(f"Returning {index_size} as MB")
     return int(index_size)
+

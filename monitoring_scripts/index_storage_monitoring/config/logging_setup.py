@@ -1,3 +1,4 @@
+
 """
 Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
 This program and the accompanying materials are made available under
@@ -35,7 +36,7 @@ def setup_logging() -> logging.Logger:
     """
     logger = logging.getLogger()
     logger.setLevel(logging.DEBUG)
-
+    
     if logger.hasHandlers():
         logger.handlers.clear()
 
