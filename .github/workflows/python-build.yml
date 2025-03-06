@@ -342,7 +342,7 @@ jobs:
           - image: ${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
     with:
       build_context_path:
-        ${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}/${{ matrix.image }}
+        "${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}/${{ matrix.image }}"
       build_config_file_name:
         ${{ needs.prepare-docker-image-build-push.outputs.build_config_file_name }}
       build_artifact_name:
