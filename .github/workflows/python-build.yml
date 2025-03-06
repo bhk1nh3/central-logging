@@ -331,11 +331,12 @@ jobs:
   call-prt-docker-build:
     name: 'Call Docker image build'
     uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v2.0.0
+#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
     strategy:
-      matrix: ${{ fromJson(env.matrix) }}
+      matrix: ${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
     with:
       build_context_path: ${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}/${{ matrix.key }}
       build_config_file_name: ${{ needs.prepare-docker-image-build-push.outputs.build_config_file_name }}
