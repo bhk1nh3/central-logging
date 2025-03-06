@@ -331,20 +331,16 @@ jobs:
   call-prt-docker-build:
     name: 'Call Docker image build'
     uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v2.0.0
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
     strategy:
-      matrix: ${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix) }}
+      matrix: ${{ fromJson(env.matrix) }}
     with:
-      build_context_path: ${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}/${{ matrix.image }}
-      build_config_file_name:
-        ${{ needs.prepare-docker-image-build-push.outputs.build_config_file_name }}
-      build_artifact_name:
-        ${{ needs.prepare-docker-image-build-push.outputs.build_artifact_name }}
-      push_image_to_registries:
-        ${{ needs.prepare-docker-image-build-push.outputs.push_image_to_registries == 'true' }}
-      push_tags: "${{ fromJson(needs.prepare-docker-image-build-push.outputs.matrix)[matrix.image] }}"
+      build_context_path: ${{ needs.prepare-docker-image-build-push.outputs.build_context_path }}/${{ matrix.key }}
+      build_config_file_name: ${{ needs.prepare-docker-image-build-push.outputs.build_config_file_name }}
+      build_artifact_name: ${{ needs.prepare-docker-image-build-push.outputs.build_artifact_name }}
+      push_image_to_registries: ${{ needs.prepare-docker-image-build-push.outputs.push_image_to_registries == 'true' }}
+      push_tags: "${{ join(matrix[matrix.key], ',') }}"
       build_arguments: ${{ needs.prepare-docker-image-build-push.outputs.build_arguments }}
     secrets: inherit
