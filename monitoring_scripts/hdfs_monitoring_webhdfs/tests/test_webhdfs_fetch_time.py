@@ -5,6 +5,7 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
+
 import logging
 import unittest
 from datetime import datetime, timezone
@@ -53,7 +54,7 @@ class TestWebHDFSFileTime(unittest.TestCase):
         mock_from_timestamp.assert_called_once_with(mock_milliseconds / 1000.0, tz='UTC')
         self.assertEqual(result, '2021-01-01 05:30:00')
 
-    @patch('modules.utils.get_yaml_config')  # Mock the get_yaml_config function
+    @patch('modules.utils.get_yaml_config')
     def test_get_latency(self, mock_get_yaml_config):
         """
         Test the `get_latency` method of WebHDFSFileTime to ensure it returns
@@ -62,7 +63,7 @@ class TestWebHDFSFileTime(unittest.TestCase):
         @param mock_get_yaml_config: Mocked get_yaml_config function.
         @return: None
         """
-        # Mock the YAML config with latency paths
+
         mock_latency_paths = {
             "mes|HtvP|proc/htvolap2/mes/parsing-backup/mes-components": 250
         }
@@ -71,10 +72,8 @@ class TestWebHDFSFileTime(unittest.TestCase):
         mock_path = 'proc/htvolap2/mes/parsing-backup/mes-components'
         result = self.webhdfs.get_latency(mock_pipeline, mock_path)
 
-        # Check the expected result (250 from the mock YAML config)
         self.assertEqual(result, 250)
 
-        # Test with a non-existing path (should return the default value 60)
         mock_non_exist_path = 'non-exist-path'
         result = self.webhdfs.get_latency(mock_pipeline, mock_non_exist_path)
         self.assertEqual(result, 60)
@@ -104,7 +103,7 @@ class TestWebHDFSFileTime(unittest.TestCase):
 
         @return: None
         """
-        # Call the method under test
+
         response = {
             'pathSuffix': 'proc/htvolap2/mes/parsing/mes-locations/state=staged/process_date=2024-09-18/file.parquet',
             'type': 'FILE', 'length': 6846, 'owner': 't_htvolap2_proc', 'group': 'wheel', 'permission': '660',
@@ -114,7 +113,6 @@ class TestWebHDFSFileTime(unittest.TestCase):
         result = self.webhdfs.parse_time_json_data(response, 'mes', 'htvolap2',
                                                    'proc/htvolap2/mes/parsing/mes-locations/state=staged')
 
-        # Check that all expected keys are present and values are not null
         expected_keys = [
             "pathsuffix", "modified_time_milliseconds", "recent_updated",
             "cluster_time_millisecond", "current_plant_time", "type",
@@ -126,73 +124,38 @@ class TestWebHDFSFileTime(unittest.TestCase):
             self.assertIn(key, result, f"Key '{key}' is missing from the result.")
             self.assertIsNotNone(result[key], f"Value for key '{key}' is None.")
 
-    @patch('modules.webhdfs_fetch_time.WebHDFSFileTime.webhdfs_fetch_time')  # Mock the webhdfs_fetch_time method
-    @patch('modules.webhdfs_fetch_time.WebHDFSFileTime.parse_time_json_data')  # Mock the parse_time_json_data method
     @patch('modules.krb_functions.get_latest_filename')  # Mock the WebHDFS API call
     @patch('modules.cluster_functions.Cluster.get_webhdfs_urls')  # Mock the cluster name nodes method
-    def test_webhdfs_fetch_time(self, mock_get_webhdfs_urls, mock_get_latest_filename, mock_parse_time_json_data,
-                                mock_webhdfs_fetch_time):
+    def test_webhdfs_fetch_time(self, mock_get_webhdfs_urls, mock_get_latest_filename):
         """
         Test the `webhdfs_fetch_time` method of WebHDFSFileTime to ensure it correctly fetches
         and processes the latest file information from WebHDFS.
 
         @param mock_get_webhdfs_urls: Mocked get_webhdfs_urls method.
         @param mock_get_latest_filename: Mocked get_latest_filename function.
-        @param mock_parse_time_json_data: Mocked parse_time_json_data function.
-        @param mock_webhdfs_fetch_time: Mocked webhdfs_fetch_time function.
         @return: None
         """
-        # Arrange: Mock the response from the cluster's name nodes
-        mock_get_webhdfs_urls.return_value = [
-            'https://htv043l.emea.bosch.com:14000',
-            'https://htv044l.emea.bosch.com:14000'
-        ]
 
-        # Arrange: Mock the response of the get_latest_filename call to simulate a successful case
+        mock_get_webhdfs_urls.return_value = ['https://htv043l.emea.bosch.com:14000',
+                                              'https://htv044l.emea.bosch.com:14000']
+
         mock_get_latest_filename.return_value = {
             'pathSuffix': 'proc/htvolap2/mes/parsing/mes-locations/state=staged/process_date=2024-09-18/file.parquet',
-            'modificationTime': 1726645385749,
-            'type': 'FILE'
-        }
+            'type': 'FILE', 'length': 6846, 'owner': 't_htvolap2_proc', 'group': 'wheel', 'permission': '660',
+            'accessTime': 1726645385736, 'modificationTime': 1726645385749, 'blockSize': 134217728,
+            'replication': 3, 'childrenNum': 0, 'fileId': 7696211657, 'storagePolicy': 0, 'aclBit': True}
 
-        # Arrange: Mock the `parse_time_json_data` to return structured data
-        mock_parse_time_json_data.return_value = {
-            "pathsuffix": "file.parquet",
-            "modified_time_milliseconds": 1726645385749,
-            "recent_updated": "2024-09-18T12:23:05Z",
-            "cluster_time_millisecond": 1726645385749,
-            "current_plant_time": "2024-09-18T12:23:05Z",
-            "type": "FILE",
-            "filename": "file.parquet",
-            "full_path": "proc/htvolap2/mes/parsing/mes-locations/state=staged/process_date=2024-09-18/file.parquet",
-            "time_diff_min": 5,
-            "pipeline": "mes_dp",
-            "location": "htvolap2",
-            "database": "htvolap2",
-            "latency": 1,
-            "cluster": "test_cluster"
-        }
+        mock_result_list = []
 
-        # Arrange: Mock the `webhdfs_fetch_time` method itself to return the expected list directly
-        mock_webhdfs_fetch_time.return_value = [
-            {
-                "pathsuffix": "file.parquet",
-                "pipeline": "mes_dp",
-                "database": "htvolap2",
-                "cluster": "test_cluster"
-            }
-        ]
-
-        # Act: Call the webhdfs_fetch_time method with the mocked data
-        result_list = mock_webhdfs_fetch_time(
+        result_list = self.webhdfs.webhdfs_fetch_time(
             directory_path="proc/htvolap2/mes/parsing-backup/mes-components",
-            result_list=[],
+            result_list=mock_result_list,
             pipeline="mes_dp",
             db="htvolap2"
         )
 
         self.assertEqual(len(result_list), 1)
-        self.assertEqual(result_list[0]["pathsuffix"], "file.parquet")
-        self.assertEqual(result_list[0]["pipeline"], "mes_dp")
-        self.assertEqual(result_list[0]["database"], "htvolap2")
-        self.assertEqual(result_list[0]["cluster"], "test_cluster")
+        self.assertIsInstance(result_list[0]['modified_time_milliseconds'], int)
+        self.assertIsInstance(result_list[0]['pipeline'], str)
+        self.assertEqual(result_list[0]['pipeline'], 'mes_dp')
+        self.assertEqual(result_list[0]['database'], 'htvolap2')

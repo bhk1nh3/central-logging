@@ -1,3 +1,4 @@
+
 logstash:
     host: si0vmc3048.de.bosch.com
     port: 5068
@@ -79,7 +80,7 @@ mes_dp:
     - proc/mes_qdata_cap/quality_data/vasapi/errors
     - proc/mes_qdata_cap/quality_data/vasapi/group_assignment
     - proc/mes_qdata_cap/quality_data/vasapi/parameter_results
-    - proc/mes_qdata_cap/quality_data/vasapi/part_results
+    - proc/mes_qdata_cap/quality_data/vasapi/part_results 
 
 rexroth:
   clusters:
@@ -335,7 +336,7 @@ clusters:
       - quality_data
 
   CaP:
-    host: sz0vm143.de.bosch.com
+    host: sz0vm143.de.bosch.com 
     ip: 10.27.35.33
     name_nodes:
       - sz-034l.de.bosch.com

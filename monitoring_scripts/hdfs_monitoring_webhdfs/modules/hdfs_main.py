@@ -6,10 +6,13 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 import json
+import logging
 import multiprocessing
 import time
 from typing import Tuple, List
+
 import requests
+
 from .utils import *
 from .webhdfs_fetch_filecount import WebHDFSFileCount
 from .webhdfs_fetch_time import WebHDFSFileTime
@@ -51,6 +54,7 @@ def get_paths_and_dbs(hdfs_config: dict, pipeline: str, cluster: str) -> Tuple[L
         else:
             paths = pipeline_config.get('path', [])
         return cluster_config, paths
+
     elif pipeline == 'matdb' and cluster == 'SzhP1':
         return cluster_config, pipeline_config.get('szhp_paths', [])
     elif pipeline in ('vcu', 'webscada'):
@@ -93,12 +97,16 @@ def send_data_to_logstash(data: dict, logstash_info: dict) -> int:
       @param logstash_info: Logstash server information including host and port.
       @return: HTTP status code of the Logstash response.
     """
+    cert_path = get_cur_path() + "docker_mount_folder/certs/client.crt"
+    key_path = get_cur_path() + "docker_mount_folder/certs/client.key"
+    ca_path = get_cur_path() + "docker_mount_folder/certs/ca.crt"
     url = f"http://{logstash_info['host']}:{logstash_info['port']}"
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
 
     logger.info(f"Sending data to Logstash host - {url},{data}")
     try:
         response = requests.put(url, data=json.dumps(data), headers=headers)
+        #response = requests.put(url, data=json.dumps(data), headers=headers, cert=(cert_path, key_path), verify=ca_path)
         response.raise_for_status()
         logger.info("Data successfully sent to Logstash")
     except requests.exceptions.RequestException as err:
@@ -109,14 +117,6 @@ def send_data_to_logstash(data: dict, logstash_info: dict) -> int:
 
 
 def fetch_hdfs_data(location, cluster: str, pipeline: str, db: str, hdfs_config):
-    """
-        Fetch HDFS data for a specific location, cluster, and pipeline, and send it to Logstash if applicable.
-        @param location: The HDFS location to fetch data from.
-        @param cluster: The name of the cluster.
-        @param pipeline: The name of the data pipeline.
-        @param db: The database associated with the location.
-        @param hdfs_config: Configuration dictionary containing HDFS and Logstash details.
-    """
     logger.info(f"Start fetch data - {location}")
     exclude_paths = get_yaml_config("config/exclude_paths.yaml")
     val = f"{pipeline}|{cluster}|{location}"

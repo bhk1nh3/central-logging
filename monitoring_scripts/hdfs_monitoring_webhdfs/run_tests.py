@@ -6,10 +6,12 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 import logging
+import os
 from pathlib import Path
 from unittest import TestLoader, TestResult
 
 from config.logging_setup import setup_logging
+from modules.krb_functions import PROXIES
 
 logging = setup_logging()
 
@@ -25,6 +27,9 @@ def main():
     """
     Discover and run test cases from a specified directory and pattern.
     """
+    if not PROXIES and os.name == 'nt':
+        logging.info("Enable proxy in krb functions to perform all the test cases")
+        raise SystemExit
 
     loader = TestLoader()
     suite = loader.discover(start_dir=str(_TESTCASES_PATH), pattern=_TESTCASES_PATTERN)

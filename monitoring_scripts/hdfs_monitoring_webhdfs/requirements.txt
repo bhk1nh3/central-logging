@@ -1,0 +1,5 @@
+
+requests==2.31.0
+requests-kerberos==0.14.0
+pendulum==3.0.0
+pyyaml==6.0.1

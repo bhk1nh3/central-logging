@@ -1,3 +1,4 @@
+
 """
 Copyright (c) 2022-2023 Robert Bosch GmbH and its subsidiaries.
 This program and the accompanying materials are made available under
@@ -8,6 +9,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import logging
 import os
 import re
+import time
 from datetime import datetime
 from typing import Union, Dict, Tuple, List
 
@@ -20,9 +22,10 @@ kerbos_auth = HTTPKerberosAuth(mutual_authentication=REQUIRED, sanitize_mutual_e
 
 # TODO: IF running in windows use proxy, configure in this format -
 #  {"http":"http://username:password@proxyhost:proxyport","https":"http://username:password@proxyhost:proxyport"}
-PROXIES = None
+PROXIES  = None
 
 CERT_PATH = "/hdfs_monitoring_webhdfs/docker_mount_folder/certs/ca-bundle.crt"
+#CERT_PATH = str(os.path.abspath(os.getcwd())) + "/certs/Bosch-CA-bundle.cert.pem"
 
 suffix_map = {
     "SzhP1": "369W",
@@ -69,7 +72,6 @@ def extract_date(folder_name: str) -> Union[datetime, None]:
     @param folder_name: The folder name from which to extract the date.
     @return: The extracted date as a datetime object, or None if no date pattern matches.
     """
-
     # First, try to find a full date in the format '=YYYY-MM-DD'
     match = re.search(r"=(\d{4}-\d{2}-\d{2})", folder_name)
     if match:
@@ -81,6 +83,7 @@ def extract_date(folder_name: str) -> Union[datetime, None]:
         year = int(year_match.group(1))
         return datetime(year, 1, 1)  # Set date to January 1st of the found year
 
+    # Return None if no date pattern matches
     return None
 
 
@@ -129,8 +132,7 @@ def sort_directories_by_date(dated_directories: List[Tuple[Dict, datetime]]) -> 
     @param directories: List of directory entries.
     @return: A tuple of (dated_directories, undated_directories).
     """
-    logger.info(
-        f"sprted {[dir_entry for dir_entry, _ in sorted(dated_directories, key=lambda x: x[1], reverse=True)][:2]}")
+    logger.info(f"sprted {[dir_entry for dir_entry, _ in sorted(dated_directories, key=lambda x: x[1], reverse=True)][:2]}")
     today = datetime.now().date()
     today_dirs = [dir_entry for dir_entry, date in dated_directories if date.date() == today]
     logger.info(f"today dire {today_dirs}")
@@ -224,13 +226,14 @@ def find_latest_file(protocol_node_port: str, path: str, pipeline: str, cluster:
     if not all_directories:
         return latest_filepath, latest_entry
 
+
     dated_directories, undated_directories = split_directories_by_date(all_directories)
     combined_directories = undated_directories
     if dated_directories:
         sorted_dated_directories = sort_directories_by_date(dated_directories)
         logger.info(f"Sorted date directories are {sorted_dated_directories}")
         if len(sorted_dated_directories) > 0:
-            combined_directories += [sorted_dated_directories]
+            combined_directories += [sorted_dated_directories[0]]
         else:
             combined_directories = undated_directories
 
@@ -265,3 +268,4 @@ def get_latest_filename(protocol_node_port: str, path: str, pipeline: str, clust
         return file_metadata
     logger.info("No latest file found under the specified path.")
     return {}
+

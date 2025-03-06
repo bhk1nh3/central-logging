@@ -42,10 +42,8 @@ class TestUtils(unittest.TestCase):
 
     def test_get_cli_arguments(self):
         """ Test the `get_cli_arguments` function to ensure it correctly parses and returns the pipeline argument.  """
-        # Create a mock argparse Namespace
         mock_args = argparse.Namespace(pipeline='my_pipeline')
 
-        # Mock the argparse.parse_args() method
         with patch('argparse.ArgumentParser.parse_args', return_value=mock_args):
             result = get_cli_arguments()
             self.assertEqual(result, 'my_pipeline')
