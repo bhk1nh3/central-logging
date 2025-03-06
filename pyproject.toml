@@ -47,13 +47,13 @@ dependencies = [
     "psutil==5.9.5",
     "xmltodict==0.13.0",
     "pytz==2023.3.post1",
+    "requests-kerberos==0.14.0",
     "pytest",
     "hatch"
 ]
 
 [project.optional-dependencies]
 dev = ["hatch"]  # Optional development dependencies
-kerberos = ["requests-kerberos==0.14.0"]
 
 # Versioning configuration
 [tool.hatch.version]
