@@ -21,7 +21,7 @@ COPY *.whl /cluster_health_monitoring/
 
 COPY ./config/ /cluster_health_monitoring/config
 COPY ./modules/ /cluster_health_monitoring/modules
-COPY ./utils/ /cluster_healath_monitoring/utils
+COPY ./utils/ /cluster_health_monitoring/utils
 COPY ./main.py /cluster_health_monitoring/main.py
 
 # upgarding the pip to version 20.0.2

@@ -16,12 +16,11 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # copying the files from local to container
-COPY pyproject.toml /index_storage_monitoring/pyproject.toml
-COPY version.py /index_storage_monitoring/version.py
-COPY index_storage_monitoring/modules/ /index_storage_monitoring/modules
-COPY index_storage_monitoring/config/ /index_storage_monitoring/config
-COPY index_storage_monitoring/utils/ /index_storage_monitoring/utils
-COPY index_storage_monitoring/main.py /index_storage_monitoring/main.py
+
+COPY ./modules/ /index_storage_monitoring/modules
+COPY ./config/ /index_storage_monitoring/config
+COPY ./utils/ /index_storage_monitoring/utils
+COPY ./main.py /index_storage_monitoring/main.py
 
 # upgarding the pip to version 20.0.2 and installing hatch
 RUN pip install --upgrade pip==20.0.2
