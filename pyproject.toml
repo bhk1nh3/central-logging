@@ -53,6 +53,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["hatch"]  # Optional development dependencies
+kerberos = ["requests-kerberos==0.14.0"]
 
 # Versioning configuration
 [tool.hatch.version]
