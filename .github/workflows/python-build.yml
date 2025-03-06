@@ -109,6 +109,7 @@ jobs:
           pip install build
           python -m build
           pip install dist/*.whl
+          cp dist/*.whl /build-utils
 
       - name: Get current version
         id: get_current_release_version
@@ -165,8 +166,7 @@ jobs:
         with:
           name: ${{ env.BUILD_ARTIFACT_NAME }}
           path: |
-            ./dist/*.whl
-            ./build-utils/build.properties.json
+            ./build-utils/*
           retention-days: 1
           if-no-files-found: error
 
@@ -204,7 +204,7 @@ jobs:
   prepare-docker-image-build-push:
     name: 'Prepare Docker image build and push'
     needs: python-build
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     # Set GitHub token permissions needed for the preparation steps
     permissions:
       contents: read
@@ -333,7 +333,7 @@ jobs:
   call-prt-docker-build:
     name: 'Call Docker image build'
     uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v2.0.0
-#    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
