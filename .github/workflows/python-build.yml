@@ -250,7 +250,7 @@ jobs:
           # Loop through repositories and format them into JSON
           for REPO in "${REPOSITORIES[@]}"; do
               KEY=$(basename "$REPO")  # Extract the last part as the key
-              JSON+="{\"key\":\"$KEY\",\"value\":\"$REPO:latest-test\", \"$REPO:${{ env.current_release_version }}-12804-Trial\"},"
+              JSON+="{\"key\":\"$KEY\",\"value\":\"$REPO:latest-test,$REPO:${{ env.current_release_version }}-12804-Trial\"},"
           done
           
           JSON="${JSON%,}]}"  
