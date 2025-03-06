@@ -6,15 +6,16 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import json
 import os
 import platform
-import warnings
-from datetime import datetime
+import json
+import re
 
 import pytz
-import requests
 import yaml
+import requests
+import warnings
+from datetime import datetime
 from config.logging_setup import setup_logging
 
 logger = setup_logging()
@@ -28,7 +29,7 @@ def send_to_logstash(output: list):
     @param output:The data to be sent to Logstash.
     @return: None
     """
-    host, port = get_logstash_info()
+    host, port =  get_logstash_info()
     url = 'http://{0}:{1}'.format(host, port)
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
     try:
@@ -68,10 +69,12 @@ def split_workbook_name(workbook_name: str) -> tuple:
     @returns: tuple: A tuple containing the base name of the workbook
                      and its version (or None if no version exists).
     """
-    if '_' in workbook_name:
-        workbook_parts = workbook_name.rsplit('_', 1)
-        logger.debug(f"Split workbook name '{workbook_name}' into '{workbook_parts[0]}' and '{workbook_parts[1]}'")
-        return workbook_parts[0], workbook_parts[1]
+    match = re.search(r'(_v\d+)|(_V\d+)|(v\d+)|(V\d+)', workbook_name)
+    if match:
+        logger.debug(f"Workbook name '{workbook_name}' contains '_v' or '_V' followed by a number.")
+        # If it matches, split the workbook name at the match
+        split_point = match.start()
+        return workbook_name[:split_point], workbook_name[split_point:]
     else:
         logger.debug(f"No split needed for workbook name '{workbook_name}'")
         return workbook_name, None
@@ -142,6 +145,13 @@ def write_to_previous_data(cluster: str, data: dict) -> None:
     @param data: dict: A dictionary containing the workbook data to be written.
     """
     logger.info(f"Writing data to previous data file for cluster: {cluster}")
+    filtered_data = {
+        workbook_base: {
+            "workbooks": details["workbooks"],
+            "view_count": details["view_count"]
+        }
+        for workbook_base, details in data.items()
+    }
     with open(get_cur_path() + f"plantworkbook_records/{cluster}_workbook_data.json", "w") as f:
-        json.dump(data, f)
+        json.dump(filtered_data, f)
     logger.info("Previous data file updated successfully.")
