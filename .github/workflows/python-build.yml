@@ -244,20 +244,19 @@ jobs:
         id: set-matrix
         run: |
           MATRIX_JSON="{"
-
-          IFS=',' read -r -a DOCKER_IMAGE_PATHS <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
-
-          for image_path in "${DOCKER_IMAGE_PATHS[@]}"; do
-            key="${image_path##*/}"  # Extract last part of the path
-            value="${image_path}:latest-test,${image_path}:${{ env.current_release_version }}-12804-Trial"
-            MATRIX_JSON+="\"$key\": \"$value\","
+          IFS=',' read -ra REPOS <<< "${{ env.IMAGE_REPOSITORY_PATH }}"
+          
+          for REPO in "${REPOS[@]}"; do
+            KEY=$(basename "$REPO")  # Extracts 'cluster_health_monitoring', 'group_validator_monitoring'
+            MATRIX_JSON+="\"$KEY\": [\"$REPO:latest-test\", \"$REPO:${{ env.current_release_version }}-12804-Trial\"],"
           done
-
-          MATRIX_JSON="${MATRIX_JSON%,}}" # Remove trailing comma
-
-          echo "Generated MATRIX: $MATRIX_JSON"
-          echo "matrix=$MATRIX_JSON" >> $GITHUB_ENV
-          echo "matrix=$MATRIX_JSON" >> $GITHUB_OUTPUT
+          
+          MATRIX_JSON="${MATRIX_JSON%,}}" # Remove trailing comma and close JSON
+      
+          echo "$MATRIX_JSON" > matrix.json
+          echo "matrix=$(cat matrix.json)" >> $GITHUB_ENV
+          echo "matrix=$(cat matrix.json)" >> $GITHUB_OUTPUT
+          
           printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
 
 
