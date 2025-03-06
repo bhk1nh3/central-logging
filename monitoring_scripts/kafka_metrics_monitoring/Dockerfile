@@ -18,7 +18,7 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Copying the files from local to container
-COPY *.whl /kafka_metrics_monitoring/package.whl
+COPY *.whl /kafka_metrics_monitoring/
 
 
 COPY ./modules/ /kafka_metrics_monitoring/modules
@@ -30,7 +30,7 @@ COPY ./main.py /kafka_metrics_monitoring/main.py
 RUN pip install --upgrade pip==20.0.2
 # Installing Python packages using pyproject.toml from Artifactory
 WORKDIR /kafka_metrics_monitoring
-RUN pip install package.whl
+RUN pip install *.whl
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
