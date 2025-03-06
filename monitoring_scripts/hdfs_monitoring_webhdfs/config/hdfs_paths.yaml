@@ -1,7 +1,8 @@
-
 logstash:
     host: si0vmc3048.de.bosch.com
     port: 5068
+#   host: si0vmc3822.de.bosch.com
+#   port: 5043
 
 webhdfs:
   name_node_port: "14000"
@@ -219,11 +220,13 @@ webscada:
     - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc_archive
     - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc
 
+
 matdb:
   clusters:
     - AnP
     - BrgP
     - CljP
+    - CaP
     - HtvP
     - JuP1
     - MdP
@@ -340,6 +343,9 @@ clusters:
     timezone: Europe/Paris
     mes_dp:
       - quality_data
+    matdb:
+      - matdb
+
 
   CljP:
     host: cljvm089.emea.bosch.com
@@ -548,6 +554,7 @@ clusters:
       - szh117l.apac.bosch.com
       - szh117l.apac.bosch.com
     timezone: Asia/Shanghai
+
     mws:
       - mws_xml
       - mws_xml_archive
