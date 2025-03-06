@@ -21,7 +21,7 @@ RUN DEBIAN_FRONTEND=noninteractive \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Copying the files from local to container
-COPY *.whl /merger_tmp_monitoring/package.whl
+COPY *.whl /merger_tmp_monitoring/
 
 COPY ./config/ /merger_tmp_monitoring/config
 COPY ./modules/ /merger_tmp_monitoring/modules
@@ -32,8 +32,8 @@ COPY ./main.py /merger_tmp_monitoring/main.py
 RUN pip install --upgrade pip==20.0.2
 #installing the python packages which is defined in the requirements from artifactory
 WORKDIR /merger_tmp_monitoring
-RUN pip install package.whl
-RUN pip install package.whl[kerberos]
+RUN pip install *.whl
+RUN pip install *.whl[kerberos]
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron

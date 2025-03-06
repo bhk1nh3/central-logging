@@ -23,7 +23,8 @@ env:
   BUILD_CONFIG_FILE_NAME: build.properties.json
   BUILD_ARTIFACT_NAME: central-logging-image-build-artifact
   BUILD_ARGUMENTS: '--no-cache'
-  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring'
+  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/merger_tmp_monitoring'
+#  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring'
 #  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/hdfs_monitoring_webhdfs'
 
 #IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/groupvalidator_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/hdfs_monitoring_webhdfs,bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/merger_tmp_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/smt_hdfs_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/smt_merger_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/tableau_monitoring''
