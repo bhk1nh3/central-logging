@@ -19,10 +19,10 @@ RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 # Copying the files from local to container
 COPY dist/*.whl /smt_hdfs_monitoring/
 
-COPY monitoring_scripts/smt_hdfs_monitoring/config/ /smt_hdfs_monitoring/config
-COPY monitoring_scripts/smt_hdfs_monitoring/utils/ /smt_hdfs_monitoring/utils
-COPY monitoring_scripts/smt_hdfs_monitoring/modules/ /smt_hdfs_monitoring/modules
-COPY monitoring_scripts/smt_hdfs_monitoring/main.py /smt_hdfs_monitoring/main.py
+COPY ./config/ /smt_hdfs_monitoring/config
+COPY ./utils/ /smt_hdfs_monitoring/utils
+COPY ./modules/ /smt_hdfs_monitoring/modules
+COPY ./main.py /smt_hdfs_monitoring/main.py
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
@@ -32,7 +32,7 @@ RUN pip install *.whl
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
-COPY monitoring_scripts/smt_hdfs_monitoring/config/hdfs_crontab /etc/cron.d/hdfs_crontab.crontab
+COPY ./config/hdfs_crontab /etc/cron.d/hdfs_crontab.crontab
 RUN chmod 0644 /etc/cron.d/hdfs_crontab.crontab
 RUN crontab /etc/cron.d/hdfs_crontab.crontab
 CMD ["cron", "-f"]

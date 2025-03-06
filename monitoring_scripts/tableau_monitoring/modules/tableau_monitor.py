@@ -58,11 +58,11 @@ class TableauViewMonitor:
 
     def _get_login_cred(self) -> dict:
         """
-        Reads credentials from the `cred_store.json` file and formats them with the appropriate
+        Reads credentials from the `cred.json` file and formats them with the appropriate
         token name, token secret, and content URL.
         @returns: dict: A dictionary containing the formatted login credentials.
         """
-        with open(get_cur_path() + "config/cred_store.json") as f:
+        with open(get_cur_path() + "config/cred.json") as f:
             login_data = json.loads(f.read() % {
                 "tokenname": self._token_name,
                 "tokensecret": self._token_secret,
@@ -72,10 +72,10 @@ class TableauViewMonitor:
 
     def _get_tableau_auth(self) -> dict:
         """
-        Reads the Tableau authentication data from the `cred_store.json` file.
+        Reads the Tableau authentication data from the `cred.json` file.
         @returns: dict: A dictionary containing the Tableau authentication token and site information.
         """
-        with open(get_cur_path() + "config/cred_store.json") as f:
+        with open(get_cur_path() + "config/cred.json") as f:
             return json.loads(f.read())
 
     def _build_login_url(self) -> None:
@@ -131,7 +131,7 @@ class TableauViewMonitor:
             token, site_id = self._get_new_token_session()
             self._tableau_auth[self._cluster]['token'] = token
             self._tableau_auth[self._cluster]['site_id'] = site_id
-            with open(get_cur_path() + "config/cred_store.json", "w") as f:
+            with open(get_cur_path() + "config/cred.json", "w") as f:
                 json.dump(self._tableau_auth, f)
             return token, site_id
 
