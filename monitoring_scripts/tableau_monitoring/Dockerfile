@@ -20,7 +20,7 @@ COPY *.whl /tableau_monitoring/
 COPY ./config/ /tableau_monitoring/config
 COPY ./modules/ /tableau_monitoring/modules
 COPY ./utils/ /tableau_monitoring/utils
-COPY ./main.py /tableau_monitoring/main.py
+#COPY ./main.py /tableau_monitoring/main.py
 
 # upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
