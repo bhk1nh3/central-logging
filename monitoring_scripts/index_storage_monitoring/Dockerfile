@@ -1,38 +1,39 @@
+# Creating Docker Image for contents of index_storage_monitoring
+
+
+# Pulling the image from the BCR Registry
 FROM bcr-de01.inside.bosch.cloud/osd/osd6 AS index_storage_monitoring
 SHELL ["/bin/bash", "-c"]
-
-ARG CONDA_USER
-ARG CONDA_PASS
 
 # creating python3 env inside the container with installation of pip
 USER root
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends curl git git-lfs python3 python3-pip python3-venv \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
-COPY index_storage_monitoring/config/pip.conf .pip/
+
 RUN ln -fs /usr/share/zoneinfo/Europe/Berlin /etc/localtime
 RUN DEBIAN_FRONTEND=noninteractive apt-get -y update && apt-get -y upgrade \
 && apt-get install -y --no-install-recommends wget vim rsync tzdata libdigest-sha-perl \
 && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Copying the files from local to container
+COPY *.whl /index_storage_monitoring/
+
 # copying the files from local to container
-COPY pyproject.toml /index_storage_monitoring/pyproject.toml
-COPY version.py /index_storage_monitoring/version.py
-COPY index_storage_monitoring/modules/ /index_storage_monitoring/modules
-COPY index_storage_monitoring/config/ /index_storage_monitoring/config
-COPY index_storage_monitoring/utils/ /index_storage_monitoring/utils
-COPY index_storage_monitoring/main.py /index_storage_monitoring/main.py
+COPY ./modules/ /index_storage_monitoring/modules
+COPY ./config/ /index_storage_monitoring/config
+COPY ./utils/ /index_storage_monitoring/utils
+COPY ./main.py /index_storage_monitoring/main.py
 
-# upgarding the pip to version 20.0.2 and installing hatch
+# upgarding the pip to version 20.0.2
 RUN pip install --upgrade pip==20.0.2
-RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple hatch
-
-# Installing Python packages using pyproject.toml from Artifactory
+#installing the python packages which is defined in the requirements from artifactory
 WORKDIR /index_storage_monitoring
-RUN RUN pip install -i https://${CONDA_USER}:${CONDA_PASS}@rb-artifactory.bosch.com/artifactory/api/pypi/python-virtual/simple .
+RUN pip install *.whl
 
+#creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron
-COPY index_storage_monitoring/config/index_crontab /etc/cron.d/index_crontab
-RUN chmod 0644 /etc/cron.d/index_crontab
-RUN crontab /etc/cron.d/index_crontab
+COPY ./config/index_crontab /etc/cron.d/index_crontab.crontab
+RUN chmod 0644 /etc/cron.d/index_crontab.crontab
+RUN crontab /etc/cron.d/index_crontab.crontab
 CMD ["cron", "-f"]
