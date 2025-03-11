@@ -9,11 +9,12 @@ import argparse
 import logging
 import os
 import platform
+import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 from modules.utils import load_cluster_vars, get_cli_arguments, get_cur_path, get_yaml_config
-
+sys.modules["requests_kerberos"] = MagicMock()
 
 class TestUtils(unittest.TestCase):
     def setUp(self):
