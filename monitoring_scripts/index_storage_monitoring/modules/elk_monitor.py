@@ -14,6 +14,7 @@ from config.config import *
 from requests.auth import HTTPBasicAuth
 from utils.data_processing import *
 from utils.size_conversion import *
+from docker_mount_folder.elasticserach_cred import *
 
 logger = setup_logging()
 
@@ -31,19 +32,8 @@ class ELKMonitor:
         Initializes an instance of the class by setting up necessary credentials
         and fetching information about indices.
         """
-        self._initialize_credentials()
-
-    def _initialize_credentials(self) -> None:
-        """
-        Decodes the username and password from base64.
-        @return:None
-        @raises:requests.exceptions.RequestException: For any issues during the decoding.
-        """
-        try:
-            self.user = str(base64.b64decode(user), "utf-8")
-            self.passwd = str(base64.b64decode(password), "utf-8")
-        except Exception as e:
-            logger.error(f"Error decoding credentials: {e}")
+        self.user = elk_username
+        self.passwd = elk_password
 
     def _fetch_indices_info(self) -> None:
         """
@@ -210,12 +200,11 @@ class ELKMonitor:
         @param output:The data to be sent to Logstash.
         @return: None
         """
-        url = 'https://{0}:{1}'.format(logstash_host, logstash_port)
+        url = 'http://{0}:{1}'.format(logstash_host, logstash_port)
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
         try:
             logger.info(f"Sending data to Logstash at {url}")
-            response = requests.put(url, data=json.dumps(self.final_list), headers=headers, cert=(cert_path, key_path),
-                                    verify=ca_path)
+            response = requests.put(url, data=json.dumps(self.final_list), headers=headers)
             response.raise_for_status()
         except requests.exceptions.HTTPError as err:
             logger.error(f"HTTP error occurred while sending data to Logstash: {err}")

@@ -1,5 +1,8 @@
-workflow_link: <<TEAMS WORKFLOW LINK>>
-PROXIES: <<PROXY>>
+
+workflow_link: "https://prod-92.westeurope.logic.azure.com:443/workflows/d5a99e3e90ab4822b60b01b2b73999d0/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=lQmP40rC2XB0DXFspLn5y-f4GbHd8SUPQYhCxLYcMcY"
+
+PROXIES: {"http":"http://dte1nh3:elkcenlog456@10.139.95.173:3128","https":"http://dte1nh3:elkcenlog456@10.139.95.173:3128"}
+
 
 webhdfs:
   name_node_port: "14000"
@@ -11,7 +14,6 @@ mes:
     - HtvP
     - JuP1
     - NhP1
-    - MoP
 
   path:
     - /mes/parsing-backup/source-data-json
@@ -35,6 +37,7 @@ mes_dp:
     - AnP
     - BrgP
     - CeaP_AnP
+    - CaP
     - CljP
     - HtvP
     - JuP1
@@ -71,6 +74,12 @@ mes_dp:
     - proc/mes_qdata_ceap/quality_data/vasapi/group_assignment
     - proc/mes_qdata_ceap/quality_data/vasapi/parameter_results
     - proc/mes_qdata_ceap/quality_data/vasapi/part_results
+  cap_path:
+    - proc/mes_qdata_cap/quality_data/vasapi/components_ab
+    - proc/mes_qdata_cap/quality_data/vasapi/errors
+    - proc/mes_qdata_cap/quality_data/vasapi/group_assignment
+    - proc/mes_qdata_cap/quality_data/vasapi/parameter_results
+    - proc/mes_qdata_cap/quality_data/vasapi/part_results
 
 rexroth:
   clusters:
@@ -94,7 +103,6 @@ mmpd:
     - HtvP
     - JuP1
     - MdP
-    - MoP
     - NhP1
     - PgP1
     - RtP2
@@ -124,36 +132,6 @@ mes_pdamda:
     - proc/mes_pdamda/pda-mda/vasapi/process_result/transformed
     - proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed
 
-smt:
-  clusters:
-    - PgP1
-    - MdP
-    - RtP2
-    - SzP
-    - BrgP
-    - HtvP
-    - SzhP1
-    - AnP
-    - CljP
-    - JuP1
-    - NhP1
-
-  smt_tmp_path:
-    - /main/tmp/.transmission/asmProgramDataSourceReplay
-    - /main/tmp/.transmission/asmTraceDataSourceReplay
-    - /main/tmp/.transmission/ictTestsSourceReplay
-    - /main/tmp/.transmission/inspectionsSourceReplay
-    - /main/tmp/.transmission/lmpMarkingsSourceReplay
-    - /main/tmp/.transmission/maeTelegramsSourceReplay
-    - /main/tmp/.transmission/panacim1001SourceReplay
-    - /main/tmp/.transmission/panacim520SourceReplay
-    - /main/tmp/.transmission/plcErrorsSourceReplay
-    - /main/tmp/.transmission/rflSolderingsSourceReplay
-    - /main/tmp/.transmission/smdProgramDataSourceReplay
-    - /main/tmp/.transmission/smdTraceDataSourceReplay
-    - /main/tmp/.transmission/spiTestsSourceReplay
-    - /main/tmp/.transmission/sppProcessSourceReplay
-
 radar:
   clusters:
     - WujP
@@ -170,7 +148,6 @@ mws:
     - HtvP
     - JuP1
     - MdP
-    - MoP
     - NhP1
     - PgP1
     - RtP2
@@ -183,7 +160,6 @@ webscada:
   clusters:
     - PgP1
     - RtP2
-    - WujP
     - CljP
     - SzP
 
@@ -195,17 +171,9 @@ webscada:
     - proc/ecur_plc/vcu/tightening/vcuArchiveOutputPlc
     - proc/ecur_plc/vcu/tightening/vcuTighteningOutputPlc
 
-  WujP_path:
-    - proc/vcu_plc_wujp/vcu/dispensing/vcuDispensingOutput
-    - proc/vcu_plc_wujp/vcu/dispensing/vcuArchiveOutput
-    - proc/vcu_plc_wujp/vcu/tightening/vcuArchiveOutputPlc
-    - proc/vcu_plc_wujp/vcu/tightening/vcuTighteningOutputPlc
-    - proc/vcu_plc_wujp/vcu/station_error_matrix
-    - proc/vcu_plc_wujp/vcu/source_station_error_matrix
-
   RtP2_path:
-    - proc/pe/webscada/pbdpickplacewafflepack
-    - proc/pe/webscada/pbdpickplacewafflepackarchive
+    - proc/pe/webscada/pbd_pick_place_wafflepack_archive
+    - proc/pe/webscada/pbd_pick_place_wafflepack
     - proc/pe/webscada/bww_kns_bonder
     - proc/pe/webscada/bww_kns_bonder_archive
     - proc/pe/webscada/bww_prosi_bonder
@@ -214,13 +182,25 @@ webscada:
     - proc/pe/webscada/pbd_pick_place_chip
     - proc/pe/main/archive/spi_sinterpasteinspection_base
     - proc/pe/main/core/spi_sinterpasteinspection_base
-    - proc/pe/db_managed/pm5_qdas_loop_lsb
-    - proc/pe/db_managed/pmx_qdas_pull_bww
-    - proc/pe/db_managed/pm5_qdas_pull_lsb
-    - proc/pe/db_managed/pm5_qdas_shear_lsb
-    - proc/pe/db_managed/pmx_qdas_shear_bww
     - proc/pe/webscada/oi_viscom_vpc
     - proc/pe/webscada/oi_viscom_vpc_archive
+    - proc/pe/db_managed/pmx_qdas_pull_bww
+    - proc/pe/db_managed/pmx_qdas_pull_lsb
+    - proc/pe/db_managed/pmx_qdas_shear_bww
+    - proc/pe/db_managed/pmx_qdas_shear_lsb
+    - proc/pe/db_managed/pmx_qdas_wli_bww
+    - proc/pe/db_managed/pmx_qdas_wli_lsb
+    - proc/pe/db_managed/pmx_qdas_wli_ssa
+    - proc/processdetails/webscada/tfm_asmpt_aoi
+    - proc/processdetails/webscada/tfm_asmpt_archive
+    - proc/processdetails/webscada/tfm_asmpt_cleaning
+    - proc/processdetails/webscada/tfm_asmpt_degating
+    - proc/processdetails/webscada/tfm_asmpt_error
+    - proc/processdetails/webscada/tfm_asmpt_media
+    - proc/processdetails/webscada/tfm_asmpt_molding
+    - proc/processdetails/webscada/tfm_asmpt_parameterchange
+    - proc/processdetails/webscada/tfm_asmpt_performance
+    - proc/processdetails/webscada/tfm_asmpt_preheating
 
 
   SzP_path:
@@ -240,18 +220,12 @@ webscada:
     - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc_archive
     - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc
 
-activealignment:
-  clusters:
-    - HtvP
-
-  HtvP_path:
-    - proc/video_vs/active_alignment/main/core/data
-
 matdb:
   clusters:
     - AnP
     - BrgP
     - CljP
+    - CaP
     - HtvP
     - JuP1
     - MdP
@@ -312,8 +286,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
@@ -328,8 +300,6 @@ clusters:
       - brg025l.emea.bosch.com
       - brg026l.emea.bosch.com
     timezone: Europe/Paris
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mws:
@@ -363,6 +333,19 @@ clusters:
     mes_dp:
       - quality_data
 
+  CaP:
+    host: sz0vm143.de.bosch.com
+    ip: 10.27.35.33
+    name_nodes:
+      - sz-034l.de.bosch.com
+      - sz-033l.de.bosch.com
+    timezone: Europe/Paris
+    mes_dp:
+      - quality_data
+    matdb:
+      - matdb
+
+
   CljP:
     host: cljvm089.emea.bosch.com
     ip: 10.74.71.26
@@ -370,8 +353,6 @@ clusters:
       - clj020l.emea.bosch.com
       - clj019l.emea.bosch.com
     timezone: Europe/Bucharest
-    smt:
-      - smt_tmp_path
     webscada:
       - webscada
 
@@ -405,8 +386,6 @@ clusters:
       path:
         - /mrr_xml_raw_vasapi_source
         - /mrr_xml_raw_vasapi
-    smt:
-      - smt_tmp_path
     rexroth:
       - rexroth
     mws:
@@ -417,8 +396,6 @@ clusters:
       - matdb
     mmpd:
       - mmpd
-    activealignment:
-      - activealignment
     mes_dp:
       - quality_data
     mes_pdamda:
@@ -444,8 +421,6 @@ clusters:
       - jumes36
       - jumes41
       - jumes32
-    smt:
-      - smt_tmp_path
     mes_pdamda:
       - mes_pdamda
     mws:
@@ -479,31 +454,12 @@ clusters:
       - mws_impala
     mes_pdamda:
       - mes_pdamda
-    smt:
-      - smt_tmp_path
     mmpd:
       - mmpd
     matdb:
       - matdb
     mes_dp:
       - quality_data
-
-  MoP:
-    host: mo0vm004.emea.bosch.com
-    ip: 10.81.9.26
-    cluster: MoP
-    name_nodes:
-      - mo-015l.emea.bosch.com
-      - mo-014l.emea.bosch.com
-    timezone: Europe/Paris
-    mes:
-      - momes2
-    mws:
-      - mws_xml
-      - mws_xml_archive
-      - mws_impala
-    mmpd:
-      - mmpd
 
   NhP1:
     host: nh3vm078.apac.bosch.com
@@ -518,8 +474,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
@@ -536,8 +490,6 @@ clusters:
     timezone: Asia/Kuala_Lumpur
     mes:
       - pg1mes1
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mmpd:
@@ -565,8 +517,6 @@ clusters:
       - rtp2ap1
     webscada:
       - webscada
-    smt:
-      - smt_tmp_path
     mws:
       - mws_xml_archive
       - mws_xml
@@ -604,17 +554,12 @@ clusters:
       - szh117l.apac.bosch.com
     timezone: Asia/Shanghai
 
-    webscada:
-      - webscada
-
     mws:
       - mws_xml
       - mws_xml_archive
       - mws_xml_wuj
       - mws_xml_archive_wuj
       - mws_impala
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
@@ -633,8 +578,6 @@ clusters:
       - mws_xml_archive
       - mws_xml
       - mws_impala
-    smt:
-      - smt_tmp_path
     matdb:
       - matdb
     mes_dp:
@@ -654,8 +597,6 @@ clusters:
       - szh117l.apac.bosch.com
       - szh117l.apac.bosch.com
     timezone: Asia/Shanghai
-    webscada:
-      - webscada
     radar:
       db:
         - radar

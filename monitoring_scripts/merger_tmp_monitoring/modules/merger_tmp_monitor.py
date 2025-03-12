@@ -13,6 +13,7 @@ from modules.cluster_functions import *
 from modules.path_handlers import *
 from modules.teams_message_builder import *
 from utils.utils import get_yaml_config
+from docker_mount_folder.elasticserach_cred import *
 
 logger = setup_logging()
 
@@ -166,8 +167,6 @@ class MergerTmpMonitor:
 
         @param records: The list of monitoring records to be sent to Teams.
         """
-        config = get_yaml_config("config/hdfs_paths.yaml")
-        workflow_link, proxy = config.get('workflow_link'), config.get('PROXIES')
         MAX_SIZE_BYTES = 25000  # 25 KB
 
         grouped_records = group_records_by_pipeline_and_cluster(records)

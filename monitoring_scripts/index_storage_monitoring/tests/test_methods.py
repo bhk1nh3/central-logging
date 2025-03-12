@@ -40,19 +40,6 @@ class TestELKMonitor(unittest.TestCase):
         """Re-enable logging after each test"""
         logging.disable(logging.NOTSET)
 
-    @patch('modules.elk_monitor.base64.b64decode')
-    @patch('modules.elk_monitor.logger')
-    @patch('modules.elk_monitor.user', 'bW9ja2VkX3VzZXI')
-    @patch('modules.elk_monitor.password', 'bW9ja2VkX3Bhc3N3b3Jk')
-    def test_initialize_credentials(self, mock_logger, mock_b64decode):
-        """
-        Test the _initialize_credentials method for successful credential decoding using mocked user and passwd.
-        """
-        mock_b64decode.side_effect = [b'mocked_user', b'mocked_password']
-
-        self.assertEqual(self.mock_monitor.user, 'mocked_user')
-        self.assertEqual(self.mock_monitor.password, 'mocked_password')
-
     @patch('modules.elk_monitor.requests.get')
     def test_fetch_indices_info_success(self, mock_get):
         """ Test the _fetch_indices_info method for a successful API response. """
