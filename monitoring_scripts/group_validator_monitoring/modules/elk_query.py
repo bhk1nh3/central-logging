@@ -31,7 +31,7 @@ class ElkQuery:
         self.logger.info(f"Starting ElkQuery class initialized - {application_id} applicationID")
         self.application_id = application_id
         self.client = Elasticsearch(
-            elk_host,
+            elastic_search,
             ca_certs=elk_cert,
             basic_auth=(elk_username, elk_password),
             request_timeout=100
