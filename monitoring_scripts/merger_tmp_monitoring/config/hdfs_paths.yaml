@@ -1,9 +1,4 @@
 
-workflow_link: "https://prod-92.westeurope.logic.azure.com:443/workflows/d5a99e3e90ab4822b60b01b2b73999d0/triggers/manual/paths/invoke?api-version=2016-06-01&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=lQmP40rC2XB0DXFspLn5y-f4GbHd8SUPQYhCxLYcMcY"
-
-PROXIES: {"http":"http://dte1nh3:elkcenlog456@10.139.95.173:3128","https":"http://dte1nh3:elkcenlog456@10.139.95.173:3128"}
-
-
 webhdfs:
   name_node_port: "14000"
 
