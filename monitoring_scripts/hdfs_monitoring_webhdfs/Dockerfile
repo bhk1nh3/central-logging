@@ -35,6 +35,7 @@ RUN pip install --upgrade pip==20.0.2
 #installing the python packages which is defined in the requirements from artifactory
 WORKDIR /hdfs_monitoring_webhdfs
 RUN pip install *.whl
+RUN pip install requests-kerberos==0.14.0
 
 #creating the crontab to schedule the scripts
 RUN apt-get update && apt-get -y install cron

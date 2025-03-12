@@ -7,10 +7,10 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 import logging
 import unittest
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 
 from modules.webhdfs_fetch_filecount import WebHDFSFileCount
-
+sys.modules["requests_kerberos"] = MagicMock()
 
 class TestWebHDFSFileCount(unittest.TestCase):
 

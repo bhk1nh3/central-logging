@@ -6,12 +6,13 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 import logging
+import sys
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch, MagicMock
 
 from modules.webhdfs_fetch_time import WebHDFSFileTime
-
+sys.modules["requests_kerberos"] = MagicMock()
 
 class TestWebHDFSFileTime(unittest.TestCase):
 

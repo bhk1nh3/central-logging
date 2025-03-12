@@ -7,15 +7,17 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import logging
+import sys
 import unittest
 from unittest.mock import patch, MagicMock
 
 from modules.hdfs_main import get_paths_and_dbs, build_locations, send_data_to_logstash, hdfs_monitoring_main, \
     fetch_hdfs_data
 
+sys.modules["requests_kerberos"] = MagicMock()
+
 
 # Mock test data
-
 
 class TestHDFSFunctions(unittest.TestCase):
     def setUp(self):

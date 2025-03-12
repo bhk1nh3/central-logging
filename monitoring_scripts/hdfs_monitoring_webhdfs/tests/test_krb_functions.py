@@ -7,10 +7,11 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 import logging
 import os
+import sys
 import unittest
 import warnings
 from datetime import datetime
-from unittest.mock import patch, Mock
+from unittest.mock import patch, Mock, MagicMock
 
 warnings.filterwarnings('ignore')
 import requests
@@ -18,6 +19,8 @@ from modules.krb_functions import webhdfs_api_call, process_file_status, get_lat
     sort_files_by_modification_time, split_directories_by_date, sort_directories_by_date, handle_directory_path, \
     process_latest_file
 from requests_kerberos import HTTPKerberosAuth, REQUIRED
+
+sys.modules["requests_kerberos"] = MagicMock()
 
 kerbos_auth = HTTPKerberosAuth(mutual_authentication=REQUIRED, sanitize_mutual_error_response=False)
 
