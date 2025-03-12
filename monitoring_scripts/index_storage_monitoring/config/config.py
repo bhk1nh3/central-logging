@@ -7,14 +7,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import os
-
-# Elasticsearch Host details
-ELASTICSEARCH_HOST = "<<ELASTICSEARCH_HOST>>"
-ELASTICSEARCH_PORT = "<<ELASTICSEARCH_PORT>>"
-
-# Elasticsearch Credentials
-user = "<<ELASTICSEARCH_USER>>"
-password = "<<ELASTICSEARCH_PAASWORD>>"
+from docker_mount_folder.elasticserach_cred import *
 
 # SSL/TLS Certificate Path
 cert = os.path.join(os.path.dirname(os.path.dirname(__file__)), "docker_mount_folder/certs", "ca-bundle.crt")
@@ -23,12 +16,13 @@ cert = os.path.join(os.path.dirname(os.path.dirname(__file__)), "docker_mount_fo
 header = {"Content-Type": "application/json", "Accept": "application/json"}
 param = (('v', ''),)
 
-# Logstash Host details
-logstash_host = "<<LOGSTASH HOST>>"
-logstash_port = "<<LOGSTASH PORT>>"
+# Logstash information
+logstash_host = "si0vmc3048.de.bosch.com"
+logstash_port = 5049
+
 
 # Elasticsearch URL
-URL = 'https://{0}:{1}/_cat/indices'.format(ELASTICSEARCH_HOST, ELASTICSEARCH_PORT)
+URL = f'{elastic_search}/_cat/indices'
 
 
 # Application Log Monitoring in a Single Index
