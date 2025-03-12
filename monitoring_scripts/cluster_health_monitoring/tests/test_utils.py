@@ -9,8 +9,9 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import base64
 import platform
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch, MagicMock, mock_open
 
+import yaml
 from utils.data_processing import get_failure_reasons, form_json_cluster_health, form_json_cluster_services, \
     assign_cluster_health
 from utils.utils import get_filepath, get_technical_cred, parse_response
@@ -139,8 +140,13 @@ class TestUtils(unittest.TestCase):
         self.assertEqual(last_three_folders, mock_dirname.return_value)
 
     @patch('utils.utils.get_filepath')
-    @patch('utils.utils.yaml.safe_load')
-    def test_get_technical_cred(self, mock_safe_load, mock_get_filepath):
+    @patch('builtins.open', new_callable=mock_open, read_data=yaml.dump({
+        'credentials': {
+            'user': base64.b64encode(b'mock_user').decode('utf-8'),
+            'password': base64.b64encode(b'mock_password').decode('utf-8'),
+        }
+    }))
+    def test_get_technical_cred(self, mock_open_func, mock_get_filepath):
         """
         Test the 'get_technical_cred' function.
 
@@ -148,22 +154,18 @@ class TestUtils(unittest.TestCase):
         user credentials (username and password).
         """
 
-        mock_safe_load.return_value = {
-            'credentials': {
-                'user': base64.b64encode(b'mock_user').decode('utf-8'),
-                'password': base64.b64encode(b'mock_password').decode('utf-8'),
-            }
-        }
+        # Mock get_filepath return value
+        mock_get_filepath.return_value = "mock_credentials.yml"  # Fake path
 
+        # Call the function
         user, password = get_technical_cred()
 
-        self.assertIsNotNone(user, "User should not be None")
-        self.assertIsNotNone(password, "Password should not be None")
-        self.assertGreater(len(user), 0, "User should not be empty")
-        self.assertGreater(len(password), 0, "Password should not be empty")
+        # Assertions
+        assert user == "mock_user"
+        assert password == "mock_password"
 
-        mock_safe_load.assert_called_once()
-        mock_get_filepath.assert_called_once()
+        # Ensure open was called with the correct path
+        mock_open_func.assert_called_once_with("mock_credentials.yml", "r")
 
     def test_parse_response(self):
         """

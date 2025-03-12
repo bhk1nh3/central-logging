@@ -13,10 +13,6 @@ basic_url = "/api/v33/clusters"
 cloudera_port = 7183
 headers = {"Content-Type": "application/json", "Accept": "application/json"}
 
-# ES Info
-elk_host = "https://90e9dbd7867e4177b926393a8347f9e5.rb-ece.rbesz01.com:9243"
-
-
 elk_cert = os.path.join(os.path.dirname(os.path.dirname(__file__)), "docker_mount_folder/certs", "ca-bundle.crt")
 
 # Logstash Info

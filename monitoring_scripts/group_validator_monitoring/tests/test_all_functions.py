@@ -9,11 +9,16 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import base64
 import json
 import logging
+import sys
 import unittest
 from unittest.mock import patch, MagicMock
 
 from config.config import *
 from modules.group_validator_monitor import GroupValidatorMonitor
+
+mock_docker_mount = MagicMock()
+sys.modules["docker_mount_folder"] = mock_docker_mount
+sys.modules["docker_mount_folder.elasticserach_cred"] = mock_docker_mount
 
 
 class TestGroupValidatorMonitor(unittest.TestCase):
