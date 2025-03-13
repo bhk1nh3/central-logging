@@ -100,7 +100,7 @@ def get_logstash_info():
     the host and port information.
     @returns: tuple: A tuple containing the Logstash host and port.
     """
-    filepath = get_cur_path() + "config/configuration.yml"
+    filepath = get_cur_path() + "script_mount_folder/configuration.yml"
     logger.info("Loading Logstash configuration")
     with open(filepath, 'r') as file:
         clusters_data = yaml.safe_load(file)
@@ -113,7 +113,7 @@ def get_yaml_config() -> list:
     Reads the configuration details for Tableau clusters from the YAML file.
     @returns: list: A list of cluster configurations from the YAML file.
     """
-    filepath = get_cur_path() + "config/configuration.yml"
+    filepath = get_cur_path() + "script_mount_folder/configuration.yml"
     logger.info("Loading YAML configuration for clusters")
     with open(filepath, 'r') as file:
         clusters_data = yaml.safe_load(file)
