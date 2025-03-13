@@ -22,7 +22,7 @@ logstash_port = 5049
 
 
 # Elasticsearch URL
-URL = f'{elastic_search}/_cat/indices'
+URL = f'{elastic_search}/'
 
 
 # Application Log Monitoring in a Single Index
