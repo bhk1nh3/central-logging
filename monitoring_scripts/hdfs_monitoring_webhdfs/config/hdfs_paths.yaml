@@ -82,6 +82,7 @@ mes_dp:
 rexroth:
   clusters:
     - HtvP
+    - SzP
   path:
     - proc/processdetails/db/scr_tightening_rexroth_controller_archive/data
     - proc/processdetails/scr_tightening_rexroth_controller
@@ -584,6 +585,8 @@ clusters:
       - mes_pdamda
     webscada:
       - webscada
+    rexroth:
+      - rexroth
     mmpd:
       - mmpd
 
