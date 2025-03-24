@@ -34,7 +34,7 @@ mes_dp:
     - AdP
     - AnP
     - BrgP
-    - CeaP_AnP
+    - CeaP
     - CaP
     - CljP
     - HtvP
@@ -321,16 +321,8 @@ clusters:
       - ju2010l.us.bosch.com
       - ju2009l.us.bosch.com
     timezone: America/Chihuahua
-
-  CeaP_AnP:
-    host: an0vm004.de.bosch.com
-    ip: 10.17.115.23
-    name_nodes:
-      - an-024l.de.bosch.com
-      - an-025l.de.bosch.com
-    timezone: Europe/Paris
     mes_dp:
-      - quality_data
+      -quality_data
 
   CaP:
     host: sz0vm143.de.bosch.com
