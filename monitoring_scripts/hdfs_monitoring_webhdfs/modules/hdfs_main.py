@@ -44,7 +44,7 @@ def get_paths_and_dbs(hdfs_config: dict, pipeline: str, cluster: str) -> Tuple[L
             paths = pipeline_config.get('wujp_path', [])
         elif cluster == "AdP":
             paths = pipeline_config.get('adp_path', [])
-        elif cluster == "CeaP_AnP":
+        elif cluster == "CeaP":
             paths = pipeline_config.get('ceap_path', [])
         elif cluster == "CaP":
             paths = pipeline_config.get('cap_path', [])
