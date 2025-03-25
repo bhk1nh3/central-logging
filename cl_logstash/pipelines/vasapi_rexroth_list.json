@@ -1,0 +1,18 @@
+[
+  {
+    "applicationname":"aeszpprod-proc-rexroth-tightening-stream-ingest",
+    "message":"logstash generated message",
+    "level":"INFO",
+    "logger_name":"logstash",
+    "tags":"monitor",
+    "applicationid":"None"
+  },
+  {
+    "applicationname":"aehtvpprod-proc-rexroth-tightening-stream-ingest",
+    "message":"logstash generated message",
+    "level":"INFO",
+    "logger_name":"logstash",
+    "tags":"monitor",
+    "applicationid":"None"
+  }
+]
