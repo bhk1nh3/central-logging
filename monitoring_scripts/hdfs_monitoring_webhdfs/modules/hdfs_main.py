@@ -51,6 +51,12 @@ def get_paths_and_dbs(hdfs_config: dict, pipeline: str, cluster: str) -> Tuple[L
         else:
             paths = pipeline_config.get('path', [])
         return cluster_config, paths
+    elif pipeline == "mes_pdamda":
+        if cluster == "CeaP":
+            paths = pipeline_config.get('ceap_path', [])
+        else:
+            paths = pipeline_config.get('path', [])
+        return cluster_config, paths
     elif pipeline == 'matdb' and cluster == 'SzhP1':
         return cluster_config, pipeline_config.get('szhp_paths', [])
     elif pipeline in ('vcu', 'webscada'):

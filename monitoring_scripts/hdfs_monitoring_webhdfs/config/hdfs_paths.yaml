@@ -121,6 +121,7 @@ mes_pdamda:
     - SzhP1
     - HtvP
     - JuP1
+    - CeaP
   path:
     - proc/mes_pdamda/pda-mda/vasapi/changeover/transformed
     - proc/mes_pdamda/pda-mda/vasapi/error/transformed
@@ -130,6 +131,17 @@ mes_pdamda:
     - proc/mes_pdamda/pda-mda/vasapi/jam/transformed
     - proc/mes_pdamda/pda-mda/vasapi/process_result/transformed
     - proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed
+  ceap_path:
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/changeover
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/error
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/jam
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/mode_changed
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/part_missing
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/performance_data
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/process_result
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/quantities
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/sink_checkpoint
+    - proc/mes_pdamda_ceap/pda-mda/vasapi/source
 
 radar:
   clusters:
@@ -323,6 +335,8 @@ clusters:
     timezone: America/Chihuahua
     mes_dp:
       -quality_data
+    mes_pdamda:
+      -mes_pdamda
 
   CaP:
     host: sz0vm143.de.bosch.com
