@@ -121,6 +121,7 @@ mes_pdamda:
     - SzhP1
     - HtvP
     - JuP1
+    - AnP
     - CeaP
   path:
     - proc/mes_pdamda/pda-mda/vasapi/changeover/transformed
@@ -303,6 +304,8 @@ clusters:
       - quality_data
     mmpd:
       - mmpd
+    mes_pdamda:
+      - mes_pdamda
 
   BrgP:
     host: brgvm00185.emea.bosch.com
