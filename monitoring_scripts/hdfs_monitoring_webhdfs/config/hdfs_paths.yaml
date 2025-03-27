@@ -140,7 +140,6 @@ mes_pdamda:
     - proc/mes_pdamda_ceap/pda-mda/vasapi/performance_data
     - proc/mes_pdamda_ceap/pda-mda/vasapi/process_result
     - proc/mes_pdamda_ceap/pda-mda/vasapi/quantities
-    - proc/mes_pdamda_ceap/pda-mda/vasapi/sink_checkpoint
     - proc/mes_pdamda_ceap/pda-mda/vasapi/source
 
 radar:
@@ -334,9 +333,9 @@ clusters:
       - ju2009l.us.bosch.com
     timezone: America/Chihuahua
     mes_dp:
-      -quality_data
+      - quality_data
     mes_pdamda:
-      -mes_pdamda
+      - mes_pdamda
 
   CaP:
     host: sz0vm143.de.bosch.com
