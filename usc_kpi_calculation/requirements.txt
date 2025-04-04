@@ -1,0 +1,10 @@
+pandas
+python-logstash
+python-logstash-async
+pyodbc
+azure-devops
+msrest
+numpy
+PyYAML
+cryptography
+sqlalchemy
