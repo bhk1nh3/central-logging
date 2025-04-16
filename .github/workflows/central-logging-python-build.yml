@@ -41,7 +41,7 @@ defaults:
 # Multiple jobs are executed in parallel per default
 jobs:
   # Build jar with sbt
-  python-build:
+  central-logging-python-build:
     runs-on: [linux , raas-azure , external, performance]
     outputs:
       current_release_version: ${{ steps.get_current_release_version.outputs.current_release_version }}
@@ -199,7 +199,7 @@ jobs:
 # Prepare the content for athe image build and push job
   prepare-docker-image-build-push:
     name: 'Prepare Docker image build and push'
-    needs: python-build
+    needs: central-logging-python-build
     if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
     # Set GitHub token permissions needed for the preparation steps
     permissions:
@@ -222,7 +222,7 @@ jobs:
       build_arguments: ${{ steps.set-variables.outputs.build_arguments }}
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     env:
-      current_release_version: ${{ needs.python-build.outputs.current_release_version }}
+      current_release_version: ${{ needs.central-logging-python-build.outputs.current_release_version }}
 
     # Iterative execution of the preparation steps
     steps:

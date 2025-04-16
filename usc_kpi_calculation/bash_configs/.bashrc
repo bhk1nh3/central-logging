@@ -27,3 +27,4 @@ unset __conda_setup
 export CONDA_USER="anu9rng"
 export CONDA_PASS="AP6eY5xuhS1MqAdy5jedftw3ndQq7MHjXL8Rpb"
 
+alias python=python3

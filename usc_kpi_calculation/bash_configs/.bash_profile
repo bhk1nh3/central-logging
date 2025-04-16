@@ -20,3 +20,5 @@ export HTTPS_PROXY=http://localhost:3128
 export all_proxy=http://localhost:3128
 export ftp_proxy=http://localhost:3128
 
+alias python=python3
+

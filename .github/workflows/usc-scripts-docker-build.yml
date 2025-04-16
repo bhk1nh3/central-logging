@@ -1,0 +1,120 @@
+# TODO: split into jobs (build, test, docs, release, deploy)
+name: Python Continuous Integration - Basic Flow
+
+# When to trigger action
+on:
+  # Triggers for every push and pull requests on main and develop branches
+  # Triggers for every push to a tag, including hierarchical tags like v1.0/beta
+  push:
+    branches:
+      - develop
+      - master
+
+    tags:
+      - "**"
+
+  pull_request:
+    branches:
+      - "**"
+
+  # Enable manual runs from actions atab
+  workflow_dispatch:
+
+env:
+  BUILD_CONTEXT_PATH: usc_kpi_calculation
+  BUILD_CONFIG_FILE_NAME: build.properties.json
+  BUILD_ARGUMENTS: '--no-cache'
+  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/ae-data-science-eng/usc_kpi_calculation'
+
+
+
+# Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
+# However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+# Use bash as execution shell
+defaults:
+  run:
+    shell: bash
+
+# Multiple jobs are executed in parallel per default
+jobs:
+# Prepare the content for athe image build and push job
+  prepare-usc-scripts-docker-image-build-push:
+    name: 'Prepare Docker image build and push'
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    # Set GitHub token permissions needed for the preparation steps
+    permissions:
+      contents: read
+    # Use a defined Linux runner
+    runs-on: [ linux, raas-bpc, internal ]
+    # Set the default shell to "Bash" for all runs
+    defaults:
+      run:
+        shell: bash
+    # Set the default environment for image generation tasks
+    environment: image-generation
+    # Define job outputs
+    outputs:
+      build_context_path: ${{ steps.set-variables.outputs.build_context_path }}
+      build_config_file_name: ${{ steps.set-variables.outputs.build_config_file_name }}
+      push_image_to_registries: ${{ steps.set-variables.outputs.push_image_to_registries }}
+      push_tags: ${{ steps.set-variables.outputs.push_tags }}
+      build_arguments: ${{ steps.set-variables.outputs.build_arguments }}
+
+    # Iterative execution of the preparation steps
+    steps:
+      # Checks-out your repository under $GITHUB_WORKSPACE
+      - name: 'Checkout repository'
+        uses: actions/checkout@v4.1.1
+        with:
+          fetch-tags: true
+          set-safe-directory: true
+          token: ${{ secrets.DE_BDC_GITHUB_TOKEN }}
+          lfs: true
+
+      # Set environmental variables for image build
+      - name: 'Prepare Image Variables'
+        if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+        run: |
+          if [[ "${GITHUB_REF}" == "refs/heads/master" ]]; then
+            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"latest"",""${IMAGE_REPOSITORY_PATH}":"${image_tag/-SNAPSHOT/}"  >> "$GITHUB_ENV"
+          elif [[ "${GITHUB_REF}" == "refs/heads/develop" ]]; then
+            printf 'PUSH_TAGS=%s%s\n' "${{ env.IMAGE_REPOSITORY_PATH }}":"dev"  >> "$GITHUB_ENV"
+          fi
+          printf 'PUSH_IMAGE_TO_REGISTRIES=true\n' >> "$GITHUB_ENV"
+
+      # Set image build variables
+      - name: 'Set image build variables'
+        id: set-variables
+        run: |
+          printf 'build_context_path=%s\n' "${{ env.BUILD_CONTEXT_PATH }}" \
+            >> "$GITHUB_OUTPUT"
+          printf 'build_config_file_name=%s\n' "${{ env.BUILD_CONFIG_FILE_NAME }}" \
+            >> "$GITHUB_OUTPUT"
+          printf 'push_image_to_registries=%s\n' "${{ env.PUSH_IMAGE_TO_REGISTRIES }}" \
+            >> "$GITHUB_OUTPUT"
+          printf 'push_tags=%s\n' "${{ env.PUSH_TAGS }}" \
+            >> "$GITHUB_OUTPUT"
+          {
+            printf 'CUSTOM_BUILD_ARGS<<EOF\n'
+            printf '%s' '${{ inputs.build_arguments }}' | jq -r '.[]'
+            printf 'EOF\n'
+          } >> "$GITHUB_ENV"
+
+ # Call the generic job for building und pushing a Docker image
+  call-usc-scripts-docker-build:
+    name: 'Call Docker image build'
+    uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v2.0.0
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    needs: prepare-usc-scripts-docker-image-build-push
+    permissions:
+      contents: read
+    with:
+      build_context_path: ${{ needs.prepare-usc-scripts-docker-image-build-push.outputs.build_context_path }}
+      build_config_file_name: ${{ needs.prepare-usc-scripts-docker-image-build-push.outputs.build_config_file_name }}
+      push_image_to_registries: ${{ needs.prepare-usc-scripts-docker-image-build-push.outputs.push_image_to_registries == 'true' }}
+      push_tags: ${{ needs.prepare-usc-scripts-docker-image-build-push.outputs.push_tags }}
+      build_arguments: ${{ needs.prepare-usc-scripts-docker-image-build-push.outputs.build_arguments }}
+    secrets: inherit
