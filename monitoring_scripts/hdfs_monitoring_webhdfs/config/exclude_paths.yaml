@@ -29,4 +29,7 @@
 "matdb|SzP|proc/matdb/msl_definition": false
 "matdb|JuP1|proc/matdb/msl_definition": false
 "matdb|SzhP1|proc/matdb/msl_definition": false
-
+"mmpd|NhP1|proc/masterdata/db/mmpd_location_groups": false
+"mmpd|NhP1|proc/masterdata/db/mmpd_location_group_contents": false
+"mmpd|PgP1|proc/masterdata/db/mmpd_location_groups": false
+"mmpd|PgP1|proc/masterdata/db/mmpd_location_group_contents": false
