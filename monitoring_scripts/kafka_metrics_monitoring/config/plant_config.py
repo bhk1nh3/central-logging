@@ -23,6 +23,6 @@ HOSTNAMES = [
     {"plant": "rtp", "host": "rt0vm01391.de.bosch.com", "name": "prodrtpae"},
     {"plant": "pgp", "host": "pg0vm00105.apac.bosch.com", "name": "prodpgpae"},
     {"plant": "clj", "host": "cljvm00507.emea.bosch.com", "name": "prodcljpae"},
-    {"plant": "ps", "host": "si0vm09780.de.bosch.com", "name": "kfkhwshared00"}
+    {"plant": "ps", "host": "si0vm09780.de.bosch.com", "name": "kfkhwshared00"},
     {"plant": "anp", "host": "an0vm00055.de.bosch.com", "name": "prodanpae"}
 ]
