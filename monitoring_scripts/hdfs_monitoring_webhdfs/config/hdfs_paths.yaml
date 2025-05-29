@@ -183,14 +183,10 @@ webscada:
     - proc/ecur_plc/vcu/tightening/vcuTighteningOutputPlc
 
   RtP2_path:
-    - proc/pe/webscada/pbd_pick_place_wafflepack_archive
-    - proc/pe/webscada/pbd_pick_place_wafflepack
     - proc/pe/webscada/bww_kns_bonder
     - proc/pe/webscada/bww_kns_bonder_archive
     - proc/pe/webscada/bww_prosi_bonder
     - proc/pe/webscada/bww_prosi_bonder_archive
-    - proc/pe/webscada/pbd_pick_place_chip_source
-    - proc/pe/webscada/pbd_pick_place_chip
     - proc/pe/main/archive/spi_sinterpasteinspection_base
     - proc/pe/main/core/spi_sinterpasteinspection_base
     - proc/pe/webscada/oi_viscom_vpc
@@ -212,7 +208,6 @@ webscada:
     - proc/processdetails/webscada/tfm_asmpt_parameterchange
     - proc/processdetails/webscada/tfm_asmpt_performance
     - proc/processdetails/webscada/tfm_asmpt_preheating
-
 
   SzP_path:
     - proc/pressfit/gefasoft/pin_archive
