@@ -189,8 +189,8 @@ webscada:
     - proc/pe/webscada/bww_prosi_bonder_archive
     - proc/pe/main/archive/spi_sinterpasteinspection_base
     - proc/pe/main/core/spi_sinterpasteinspection_base
-    - proc/pe/webscada/oi_viscom_vpc
-    - proc/pe/webscada/oi_viscom_vpc_archive
+    - proc/processdetails/webscada/oi_viscom_vpc
+    - proc/processdetails/webscada/oi_viscom_vpc_archive
     - proc/pe/db_managed/pmx_qdas_pull_bww
     - proc/pe/db_managed/pmx_qdas_pull_lsb
     - proc/pe/db_managed/pmx_qdas_shear_bww
@@ -208,6 +208,13 @@ webscada:
     - proc/processdetails/webscada/tfm_asmpt_parameterchange
     - proc/processdetails/webscada/tfm_asmpt_performance
     - proc/processdetails/webscada/tfm_asmpt_preheating
+    - proc/processdetails/webscada/uwp_infotech_line0970_proc2500
+    - proc/processdetails/webscada/uwp_infotech_line0970_proc2500_archive
+    - proc/processdetails/webscada/aoi_xml_events
+    - proc/processdetails/webscada/aoi_xml_events_archive
+    - proc/processdetails/webscada/haran_events
+    - proc/processdetails/webscada/haran_events_archive
+    - proc/processdetails/webscada/oi_viscom_xml_events
 
   SzP_path:
     - proc/pressfit/gefasoft/pin_archive
