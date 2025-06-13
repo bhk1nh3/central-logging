@@ -33,3 +33,5 @@
 "mmpd|NhP1|proc/masterdata/db/mmpd_location_group_contents": false
 "mmpd|PgP1|proc/masterdata/db/mmpd_location_groups": false
 "mmpd|PgP1|proc/masterdata/db/mmpd_location_group_contents": false
+"mes_pdamda|AnP|proc/mes_pdamda/pda-mda/vasapi/part_missing/transformed": false
+"mes_pdamda|AnP|proc/mes_pdamda/pda-mda/vasapi/quantities/transformed": false
