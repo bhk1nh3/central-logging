@@ -183,8 +183,8 @@ webscada:
     - proc/ecur_plc/vcu/tightening/vcuTighteningOutputPlc
 
   RtP2_path:
-    - proc/pe/webscada/bww_kns_bonder
-    - proc/pe/webscada/bww_kns_bonder_archive
+    - proc/processdetails/webscada/bww_kns_bonder
+    - proc/processdetails/webscada/bww_kns_bonder_archive
     - proc/pe/webscada/bww_prosi_bonder
     - proc/pe/webscada/bww_prosi_bonder_archive
     - proc/pe/main/archive/spi_sinterpasteinspection_base
