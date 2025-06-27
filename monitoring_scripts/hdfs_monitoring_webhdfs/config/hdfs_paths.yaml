@@ -187,8 +187,8 @@ webscada:
     - proc/processdetails/webscada/bww_kns_bonder_archive
     - proc/pe/webscada/bww_prosi_bonder
     - proc/pe/webscada/bww_prosi_bonder_archive
-    - proc/processdetails/main/archive/spi_sinterpasteinspection_base
-    - proc/processdetails/main/core/spi_sinterpasteinspection_base
+    - proc/processdetails/webscada/spi/spi_sinterpasteinspection_base/data
+    - proc/processdetails/webscada/spi/spi_sinterpasteinspection_base_archive/data
     - proc/processdetails/webscada/oi_viscom_vpc
     - proc/processdetails/webscada/oi_viscom_vpc_archive
     - proc/pe/db_managed/pmx_qdas_pull_bww
