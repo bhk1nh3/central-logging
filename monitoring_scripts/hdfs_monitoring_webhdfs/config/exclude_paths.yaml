@@ -35,3 +35,4 @@
 "mmpd|PgP1|proc/masterdata/db/mmpd_location_group_contents": false
 "mes_pdamda|AnP|proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed": false
 "mes_pdamda|AnP|proc/mes_pdamda/pda-mda/vasapi/quantities/transformed": false
+"matdb|AnP|proc/matdb/job_control": false
