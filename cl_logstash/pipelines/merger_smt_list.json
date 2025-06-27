@@ -24,7 +24,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-NH3P.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-NH3P.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -32,7 +32,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-NH3P.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-NH3P.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -40,7 +40,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-NH3P.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-NH3P.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -72,6 +72,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-NH3P.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-SZP.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -96,7 +104,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-SZP.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-SZP.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -104,7 +112,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-SZP.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-SZP.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -112,7 +120,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-SZP.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-SZP.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -144,6 +152,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-SZP.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-SZHP1.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -168,7 +184,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-SZHP1.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-SZHP1.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -176,7 +192,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-SZHP1.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-SZHP1.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -184,7 +200,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-SZHP1.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-SZHP1.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -216,6 +232,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-SZHP1.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-RTP2.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -240,7 +264,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-RTP2.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-RTP2.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -248,7 +272,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-RTP2.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-RTP2.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -256,7 +280,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-RTP2.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-RTP2.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -288,6 +312,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-RTP2.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-HTVP.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -312,7 +344,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-HTVP.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-HTVP.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -320,7 +352,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-HTVP.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-HTVP.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -328,7 +360,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-HTVP.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-HTVP.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -360,6 +392,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-HTVP.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-MDP.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -384,7 +424,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-MDP.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-MDP.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -392,7 +432,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-MDP.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-MDP.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -400,7 +440,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-MDP.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-MDP.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -432,6 +472,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-MDP.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-CLJP.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -456,7 +504,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-CLJP.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-CLJP.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -464,7 +512,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-CLJP.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-CLJP.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -472,7 +520,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-CLJP.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-CLJP.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -504,6 +552,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-CLJP.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-ANP.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -528,7 +584,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-ANP.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-ANP.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -536,7 +592,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-ANP.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-ANP.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -544,7 +600,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-ANP.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-ANP.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -576,6 +632,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-ANP.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-JUP1.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -600,7 +664,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-JUP1.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-JUP1.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -608,7 +672,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-JUP1.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-JUP1.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -616,7 +680,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-JUP1.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-JUP1.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -648,6 +712,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-JUP1.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-PGP1.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -672,7 +744,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-PGP1.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-PGP1.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -680,7 +752,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-PGP1.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-PGP1.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -688,7 +760,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-PGP1.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-PGP1.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -720,6 +792,14 @@
       "applicationid":"None"
    },
    {
+      "applicationname":"t_smt_proc-PGP1.main.smt.yearly_partition.iceberg.parquet.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
       "applicationname":"t_smt_proc-BRGP.main.spi.nd.daily_partition.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
@@ -744,7 +824,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-BRGP.main.smt.yearly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-BRGP.main.smt.yearly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -752,7 +832,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-BRGP.main.smd.monthly_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-BRGP.main.smt.monthly_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -760,7 +840,7 @@
       "applicationid":"None"
    },
    {
-      "applicationname":"t_smt_proc-BRGP.main.spi.daily_partition.parquet.merger.conf",
+      "applicationname":"t_smt_proc-BRGP.main.smt.daily_partition.hive.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
@@ -785,6 +865,14 @@
    },
    {
       "applicationname":"t_smt_proc-BRGP.main.spi.daily_partition.text.merger.conf",
+      "message":"logstash generated message",
+      "level":"INFO",
+      "logger_name":"logstash",
+      "tags":"monitor",
+      "applicationid":"None"
+   },
+   {
+      "applicationname":"t_smt_proc-BRGP.main.smt.yearly_partition.iceberg.parquet.merger.conf",
       "message":"logstash generated message",
       "level":"INFO",
       "logger_name":"logstash",
