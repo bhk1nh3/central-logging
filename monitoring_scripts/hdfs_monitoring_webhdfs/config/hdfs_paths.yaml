@@ -220,7 +220,6 @@ webscada:
     - proc/pressfit/gefasoft/pin_archive
     - proc/pressfit/gefasoft/pin_locationResults
     - proc/pressfit/gefasoft/pin_materials
-    - proc/pressfit/gefasoft/pin_schema_invalid
     - proc/pressfit/gefasoft/pin_singleResults
 
   PgP1_path:
