@@ -670,7 +670,7 @@
               "options": {
                 "pattern": "INFO",
                 "result": {
-                  "color": "green",
+                  "color": "red",
                   "index": 0,
                   "text": "INFO"
                 }
