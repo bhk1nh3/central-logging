@@ -140,7 +140,7 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "dark-red",
+                  "fixedColor": "green",
                   "mode": "fixed"
                 }
               }
@@ -670,7 +670,7 @@
               "options": {
                 "pattern": "INFO",
                 "result": {
-                  "color": "red",
+                  "color": "green",
                   "index": 0,
                   "text": "INFO"
                 }
