@@ -47,7 +47,7 @@
 "pressfitpipeline|sz0vm00334.de.bosch.com": actual_consumer
 
 #Rtp2 Webscada
-"proc_pe_main_SpiPM5Pipeline|rt0vm00352.de.bosch.com": actual_consumer
+"proc_processdetails_main_SpiPM5Pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "pdbpickplacepipeline|rt0vm00352.de.bosch.com": actual_consumer
 
 
