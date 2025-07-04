@@ -1,5 +1,0 @@
-
-0 7 * * * cd /merger_monitoring && python3 main.py --pipeline smt
-0 7 * * * cd /merger_monitoring && python3 main.py --pipeline mes
-
-

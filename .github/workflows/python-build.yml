@@ -142,10 +142,6 @@ jobs:
         working-directory: ./monitoring_scripts/smt_hdfs_monitoring/
         run: python run_tests.py
 
-      - name: Execute SMT Merger monitoring test cases
-        working-directory: ./monitoring_scripts/smt_merger_monitoring/
-        run: python run_tests.py
-
       - name: Execute Tableau monitoring test cases
         working-directory: ./monitoring_scripts/tableau_monitoring/
         run: python run_tests.py

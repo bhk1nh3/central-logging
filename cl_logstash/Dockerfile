@@ -25,9 +25,6 @@ ENV LOGSTASH_DEBUG=false \
     HDFS_ALERT_INDEX="hdfs_alerts_index"\
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
-    # CLOUDERA MANAGER CONFIGURATION
-    CLOUDERA_MANAGER_INDEX="cloudera_manager" \
-    CLOUDERA_MANAGER_SCHEDULE_INTERVAL=10 \
     # SOLACE CONFIGURATION
     SOLACE_MONITOR_SCHEDULE_INTERVAL=180\
     SOLACE_MONITOR_SCHEDULE_INTERVAL_FMIN=240\
@@ -36,7 +33,6 @@ ENV LOGSTASH_DEBUG=false \
     SOLACE_HEALTH_INDEX="solace_health" \
     #DATA PUBLISHER CONFIGURATION
     DATAPUBLISHER_INDEX="data_publisher_index" \
-    MERGER_INDEX="merger_logs_index"\
     IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
     IMAGE_PIPELINEV2_INDEX="image_pipelinev2_logs"\
     GROUP_VALIDATOR_INDEX="group_validator_logs"\
@@ -49,7 +45,6 @@ ENV LOGSTASH_DEBUG=false \
     CLUSTER_HEALTH_INDEX="cluster_health_index"\
     INDEX_STORAGE_REPORT_INDEX="index_storage_report"\
     KPILOGS_INDEX="kpi_logs_index"\
-    SPARK_ADAPTER_INDEX="elastic_hadoop_logs_index"\
     TABLEAU_VIEW_INDEX="tableau_view_index"\
     PYTHON_APP_INDEX="python_apps_logs"\
     PYTHON_PROD_APP_INDEX="python_prod_app_logs"\
