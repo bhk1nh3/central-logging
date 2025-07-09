@@ -1,11 +1,11 @@
-- pipeline.id: kafka_metrics
-  path.config: "${LOGSTASH_BASE}/pipeline/kafka_metrics.conf"
-  queue.type: persisted
 - pipeline.id: vm_stats
   path.config: "${LOGSTASH_BASE}/pipeline/vm_stats.conf"
   queue.type: persisted
 - pipeline.id: prtv2_logs
   path.config: "${LOGSTASH_BASE}/pipeline/prtv2.conf"
+  queue.type: persisted
+- pipeline.id: radium_catenax_app
+  path.config: "${LOGSTASH_BASE}/pipeline/catenax_app.conf"
   queue.type: persisted
 - pipeline.id: hdfs_alert
   path.config: "${LOGSTASH_BASE}/pipeline/hdfs_alert.conf"
@@ -96,9 +96,6 @@
   queue.type: persisted
 - pipeline.id: solace_pg
   path.config: "${LOGSTASH_BASE}/pipeline/solace_pg.conf"
-  queue.type: persisted
-- pipeline.id: solace_si
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_si.conf"
   queue.type: persisted
 - pipeline.id: solace_wuj
   path.config: "${LOGSTASH_BASE}/pipeline/solace_wuj.conf"
