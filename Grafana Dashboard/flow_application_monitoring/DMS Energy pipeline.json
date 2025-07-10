@@ -18,7 +18,7 @@
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 26,
+  "id": 28,
   "links": [],
   "panels": [
     {
@@ -39,7 +39,7 @@
           "showLineNumbers": false,
           "showMiniMap": false
         },
-        "content": "<h1 align=\"center\"> RTP2 | DMS Connector Job</h1>\n\n",
+        "content": "<h1 align=\"center\">DMS Connector Job</h1>\n\n",
         "mode": "html"
       },
       "pluginVersion": "11.1.4",
@@ -172,7 +172,7 @@
               "type": "max"
             }
           ],
-          "query": "topic_name: \"prodrtpae.pull.dms-api-meter-data.json.processed\"",
+          "query": "topic_name: \"prod${cluster}ae.pull.dms-api-meter-data.json.processed\"",
           "refId": "A",
           "timeField": "@timestamp"
         },
@@ -200,12 +200,12 @@
               "type": "max"
             }
           ],
-          "query": "topic_name: \"prodrtpae.pull.dms-api-meter-data.json.processed\"",
+          "query": "topic_name: \"prod${cluster}ae.pull.dms-api-meter-data.json.processed\"",
           "refId": "B",
           "timeField": "@timestamp"
         }
       ],
-      "title": "RTP2 | DMS Connector Meter Massage sent vs Total Message",
+      "title": "DMS Connector Meter Massage sent vs Total Message",
       "transparent": true,
       "type": "timeseries"
     },
@@ -307,7 +307,7 @@
               "type": "max"
             }
           ],
-          "query": "topic_name: \"prodrtpae.pull.dms-api-object-data.json.processed\"",
+          "query": "topic_name: \"prod${cluster}ae.pull.dms-api-object-data.json.processed\"",
           "refId": "A",
           "timeField": "@timestamp"
         },
@@ -335,12 +335,12 @@
               "type": "max"
             }
           ],
-          "query": "topic_name: \"prodrtpae.pull.dms-api-object-data.json.processed\"",
+          "query": "topic_name: \"prod${cluster}ae.pull.dms-api-object-data.json.processed\"",
           "refId": "B",
           "timeField": "@timestamp"
         }
       ],
-      "title": "RTP2 | DMS Connector Object Massage sent vs Total Message",
+      "title": "DMS Connector Object Massage sent vs Total Message",
       "transparent": true,
       "type": "timeseries"
     },
@@ -458,12 +458,12 @@
               "type": "logs"
             }
           ],
-          "query": "logger_name: \"com.bosch.asc.apps.dms.DMSConnector\"  AND -level:\"INFO\"",
+          "query": "logger_name: \"com.bosch.asc.apps.dms.DMSConnector\" AND -level:\"INFO\"\n",
           "refId": "A",
           "timeField": "@timestamp"
         }
       ],
-      "title": "RtP2 | DMS Connector job WARN/ERROR Logs ",
+      "title": "DMS Connector job WARN/ERROR Logs ",
       "transformations": [
         {
           "id": "organize",
@@ -508,7 +508,7 @@
           "showLineNumbers": false,
           "showMiniMap": false
         },
-        "content": "<h1 align=\"center\">RTP2 | DMS Persister Job</h1>\n\n",
+        "content": "<h1 align=\"center\">DMS Persister Job</h1>\n\n",
         "mode": "html"
       },
       "pluginVersion": "11.1.4",
@@ -586,7 +586,18 @@
               "mode": "off"
             }
           },
-          "mappings": [],
+          "mappings": [
+            {
+              "options": {
+                "pattern": "rtp",
+                "result": {
+                  "index": 0,
+                  "text": "rtp2"
+                }
+              },
+              "type": "regex"
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -644,12 +655,12 @@
               "type": "count"
             }
           ],
-          "query": "applicationname: \"aertp2prod-test-dms-persister\" AND message:\"Streaming query made progress*\"",
+          "query": "applicationname: \"ae${cluster}prod-test-dms-persister\" AND message:\"Streaming query made progress*\"",
           "refId": "A",
           "timeField": "@timestamp"
         }
       ],
-      "title": "RTP2 | DMS persister job Heartbeat",
+      "title": "DMS persister job Heartbeat",
       "transparent": true,
       "type": "timeseries"
     },
@@ -696,7 +707,18 @@
               "mode": "off"
             }
           },
-          "mappings": [],
+          "mappings": [
+            {
+              "options": {
+                "pattern": "rtp",
+                "result": {
+                  "index": 0,
+                  "text": "rtp2"
+                }
+              },
+              "type": "regex"
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -771,12 +793,12 @@
               "type": "max"
             }
           ],
-          "query": "applicationname: \"aertp2prod-test-dms-persister\" AND message:\"Streaming query made progress*\"",
+          "query": "applicationname: \"ae${cluster}prod-test-dms-persister\" AND message:\"Streaming query made progress*\"",
           "refId": "A",
           "timeField": "@timestamp"
         }
       ],
-      "title": "RTP2 | DMS persister job NumInputRows",
+      "title": "DMS persister job NumInputRows",
       "transparent": true,
       "type": "timeseries"
     },
@@ -814,6 +836,16 @@
                   "color": "red",
                   "index": 1,
                   "text": "ERROR"
+                }
+              },
+              "type": "regex"
+            },
+            {
+              "options": {
+                "pattern": "rtp",
+                "result": {
+                  "index": 2,
+                  "text": "rtp2"
                 }
               },
               "type": "regex"
@@ -905,12 +937,12 @@
               "type": "logs"
             }
           ],
-          "query": "applicationname: \"aertp2prod-test-dms-persister\" AND -level:\"INFO\"",
+          "query": "applicationname: \"ae${cluster}prod-test-dms-persister\" AND -level:\"INFO\"",
           "refId": "A",
           "timeField": "@timestamp"
         }
       ],
-      "title": "RTP2 | DMS Persister WARN/ERROR Log",
+      "title": "DMS Persister WARN/ERROR Log",
       "transformations": [
         {
           "id": "organize",
@@ -941,10 +973,40 @@
       "type": "table"
     }
   ],
+  "refresh": "",
   "schemaVersion": 39,
   "tags": [],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "current": {
+          "selected": false,
+          "text": "rtp",
+          "value": "rtp"
+        },
+        "hide": 0,
+        "includeAll": false,
+        "label": "cluster",
+        "multi": false,
+        "name": "cluster",
+        "options": [
+          {
+            "selected": true,
+            "text": "rtp",
+            "value": "rtp"
+          },
+          {
+            "selected": false,
+            "text": "szp",
+            "value": "szp"
+          }
+        ],
+        "query": "rtp, szp",
+        "queryValue": "",
+        "skipUrlSync": false,
+        "type": "custom"
+      }
+    ]
   },
   "time": {
     "from": "now-24h",
@@ -952,8 +1014,8 @@
   },
   "timepicker": {},
   "timezone": "browser",
-  "title": "DMS Energy Application Monitoring",
-  "uid": "deraxefxihvk0f",
-  "version": 16,
+  "title": "DMS Energy Application Monitoring Dashboard",
+  "uid": "deraxefxihvk0ft",
+  "version": 10,
   "weekStart": ""
 }
