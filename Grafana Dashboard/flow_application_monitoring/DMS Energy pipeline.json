@@ -356,7 +356,9 @@
             "cellOptions": {
               "type": "color-background"
             },
-            "inspect": false
+            "filterable": true,
+            "inspect": true,
+            "width": 30
           },
           "mappings": [
             {
@@ -401,7 +403,7 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 241
+                "value": 163
               }
             ]
           },
@@ -413,7 +415,19 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 919
+                "value": 1185
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Level"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
               }
             ]
           }
@@ -430,6 +444,7 @@
         "cellHeight": "sm",
         "footer": {
           "countRows": false,
+          "enablePagination": false,
           "fields": "",
           "reducer": [
             "sum"
@@ -973,7 +988,7 @@
       "type": "table"
     }
   ],
-  "refresh": "",
+  "refresh": "5s",
   "schemaVersion": 39,
   "tags": [],
   "templating": {
@@ -1016,6 +1031,6 @@
   "timezone": "browser",
   "title": "DMS Energy Application Monitoring Dashboard",
   "uid": "deraxefxihvk0ft",
-  "version": 10,
+  "version": 15,
   "weekStart": ""
 }
