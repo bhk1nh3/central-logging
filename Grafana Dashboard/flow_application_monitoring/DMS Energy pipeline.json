@@ -204,7 +204,7 @@
           "timeField": "@timestamp"
         }
       ],
-      "title": "DMS Connector Meter Massage sent vs Total Message",
+      "title": "DMS Connector Meter Message sent vs Total Message",
       "transparent": true,
       "type": "timeseries"
     },
