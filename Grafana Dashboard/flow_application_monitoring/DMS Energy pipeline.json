@@ -339,7 +339,7 @@
           "timeField": "@timestamp"
         }
       ],
-      "title": "DMS Connector Object Massage sent vs Total Message",
+      "title": "DMS Connector Object Message sent vs Total Message",
       "transparent": true,
       "type": "timeseries"
     },
@@ -529,6 +529,21 @@
             "matcher": {
               "id": "byName",
               "options": "Completed duration "
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "purple",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Completed seconds"
             },
             "properties": [
               {
@@ -1269,6 +1284,6 @@
   "timezone": "browser",
   "title": "DMS Energy Application Monitoring",
   "uid": "deraxefxihvk0f",
-  "version": 5,
+  "version": 6,
   "weekStart": ""
 }
