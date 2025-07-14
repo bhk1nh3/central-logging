@@ -20,9 +20,17 @@ logstash_port = 5070
 
 HOSTNAMES = [
     {"plant": "sandbox", "host": "si0vm05628.de.bosch.com", "name": "kfkae041"},
-    {"plant": "rtp", "host": "rt0vm01391.de.bosch.com", "name": "prodrtpae"},
+    {"plant": "anp", "host": "an0vm00055.de.bosch.com", "name": "prodanpae"},
+    {"plant" : "brgp", "host": "brgvm00253.emea.bosch.com", "name": "prodbrgpae"},
+    {"plant": "cljp", "host": "cljvm00507.emea.bosch.com", "name": "prodcljpae"},
+    {"plant": "htvp", "host": "htvvm00864.emea.bosch.com", "name": "prodhtvpae"},
+    {"plant": "jup", "host": "ju2vm00367.us.bosch.com", "name": "prodjupae"},
+    {"plant": "mdp", "host": "md0vm00200.emea.bosch.com", "name": "prodrbemae"},
+    {"plant": "nh3p", "host": "nh3vm00028.apac.bosch.com", "name": "prodnhpae"},
     {"plant": "pgp", "host": "pg0vm00105.apac.bosch.com", "name": "prodpgpae"},
-    {"plant": "clj", "host": "cljvm00507.emea.bosch.com", "name": "prodcljpae"},
+    {"plant": "rtp", "host": "rt0vm01391.de.bosch.com", "name": "prodrtpae"},
+    {"plant": "szp", "host": "sz0vm00457.de.bosch.com", "name": "prodszpae"},
+    {"plant": "szhp", "host": "szhvm00625.apac.bosch.com", "name": "prodszhpae"},
+    {"plant": "wujp", "host": "wujvm00097.apac.bosch.com", "name": "prodwujpae"},
     {"plant": "ps", "host": "si0vm09780.de.bosch.com", "name": "kfkhwshared00"},
-    {"plant": "anp", "host": "an0vm00055.de.bosch.com", "name": "prodanpae"}
 ]
