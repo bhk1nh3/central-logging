@@ -1,0 +1,3 @@
+00 */3 * * * bash -l -c 'KRB5_CONFIG=/etc/krb5-puppet.conf kinit -k -t ${HOME}/${USER}.keytab ${USER} ; cd ${HOME}/mes-spi-project ; ./spi-spark-submit.sh "CLJP" >/dev/null 2>&1'
+
+00 */3 * * * bash -l -c 'KRB5_CONFIG=/etc/krb5-puppet.conf kinit -k -t ${HOME}/${USER}.keytab ${USER} ; cd ${HOME}/mes-spi-project ; ./spi-spark-submit.sh "JUP" >/dev/null 2>&1'
