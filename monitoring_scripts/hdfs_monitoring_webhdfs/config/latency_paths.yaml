@@ -28,10 +28,6 @@
 
 "mes|HtvP|proc/htvolap2/mes/parsing-backup/mes-components": 250
 
-"mes|JuP1|proc/jumes12/mes/parsing-backup/mes-batch": 70
-"mes|JuP1|proc/jumes12/mes/parsing-backup/mes-parts": 70
-"mes|JuP1|proc/jumes12/mes/parsing-backup/mes-setups": 70
-
 "mes|JuP1|proc/jumes16/mes/parsing-backup/mes-batch": 320
 "mes|JuP1|proc/jumes16/mes/parsing-backup/mes-parts": 320
 "mes|JuP1|proc/jumes16/mes/parsing-backup/mes-setups": 320
@@ -40,13 +36,6 @@
 "mes|JuP1|proc/jumes18/mes/parsing-backup/mes-parts": 100
 "mes|JuP1|proc/jumes18/mes/parsing-backup/mes-setups": 100
 
-"mes|JuP1|proc/jumes36/mes/parsing-backup/mes-batch": 120
-"mes|JuP1|proc/jumes36/mes/parsing-backup/mes-parts": 120
-"mes|JuP1|proc/jumes36/mes/parsing-backup/mes-setups": 120
-
-"mes|JuP1|proc/jumes9/mes/parsing-backup/mes-batch": 160
-"mes|JuP1|proc/jumes9/mes/parsing-backup/mes-parts": 160
-"mes|JuP1|proc/jumes9/mes/parsing-backup/mes-setups": 160
 
 "mes|SzhP1|proc/sudbl56/mes/parsing-backup/mes-components": 160
 "mes|SzhP1|proc/sudbl56/mes/parsing-backup/mes-parts": 260
