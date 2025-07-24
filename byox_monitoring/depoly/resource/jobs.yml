@@ -1,0 +1,45 @@
+# Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+resources:
+  jobs:
+    tables_monitoring_job:
+      name: Table Monitoring Job
+      description: check tables refreshment
+      schedule:
+        quartz_cron_expression: "0 0 * * * ?"   # Every hour
+        timezone_id: "UTC"
+      tasks:
+        - task_key: run_notebook
+          notebook_task:
+            notebook_path: ../../tables_monitoring/notebook.py
+          job_cluster_key: monitoring_cluster
+          timeout_seconds: 14400
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-15-4lts-l
+          new_cluster:
+            spark_version: 15.4.x-scala2.12
+            spark_env_vars:
+              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+              DATABRICKS_BUNDLE_NAME: ${bundle.name}
+              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+              DATABRICKS_GROUP_PREFIX: ${var.databricks_group_prefix}
+            azure_attributes:
+              first_on_demand: 3
+              availability: SPOT_WITH_FALLBACK_AZURE
+              spot_bid_max_price: -1.0
+            driver_node_type_id: Standard_E4d_v4
+            node_type_id: Standard_E4d_v4
+            runtime_engine: STANDARD
+            enable_elastic_disk: true
+            kind: CLASSIC_PREVIEW
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
+            single_user_name: ${workspace.current_user.userName}
+            num_workers: 5
+            autoscale:
+              min_workers: 0
+              max_workers: 10
+
