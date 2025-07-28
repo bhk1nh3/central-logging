@@ -1,0 +1,16 @@
+pipelines:
+  MWS:
+    table: x_mws_raw_unstructured.testing
+    plants:
+      AnP:
+        sap_plant_id: "100"
+      Nh3P:
+        sap_plant_id: "200"
+
+  SMT:
+    table: x_mws_raw_unstructured.testing_1
+    plants:
+      AnP:
+        sap_plant_id: "100"
+      Nh3P:
+        sap_plant_id: "200"
