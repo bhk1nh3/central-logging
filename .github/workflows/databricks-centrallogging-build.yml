@@ -26,7 +26,7 @@ jobs:
         shell: bash
 
     env:
-      DEPLOYMENT_BUNDLE_PATH: byox_monitoring/deploy
+      DEPLOYMENT_BUNDLE_PATH: /central-logging/byox_monitoring/deploy
       DEPLOYMENT_CONFIG_FILE: databricks-deployment-properties.json
 
     outputs:
