@@ -69,7 +69,7 @@ for pipeline_name, pipeline_info in config["pipelines"].items():
             ))
 
         except Exception as e:
-            print(f"Error processing plant {plant_name} in pipeline {pipeline_name}: {e}")
+            print(f" Error processing plant {plant_name} in pipeline {pipeline_name}: {e}")
 
 if results:
     result_df = spark.createDataFrame(
