@@ -35,6 +35,12 @@ jobs:
       run_deployment: ${{ steps.set-vars.outputs.deploy }}
 
     steps:
+      - name: Show base working directory
+        run: |
+          echo "Base path: $(pwd)"
+          echo "Contents:"
+          ls -al
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
