@@ -34,9 +34,9 @@ jobs:
       DEPLOYMENT_CONFIG_FILE: databricks-deployment-properties.json
 
     outputs:
-      deployment_bundle_path: ${{ steps.set-vars.outputs.bundle_path }}
-      deployment_matrix: ${{ steps.set-vars.outputs.matrix }}
-      run_deployment: ${{ steps.set-vars.outputs.deploy }}
+      deployment_bundle_path: ${{ steps.set-variables.outputs.deployment_bundle_path }}
+      deployment_matrix: ${{ steps.set-variables.outputs.deployment_matrix }}
+      run_deployment: ${{ steps.set-variables.outputs.deploy }}
 
     steps:
       - name: 'Print triggering branch'
@@ -60,20 +60,15 @@ jobs:
       - name: 'Derive environment variables'
         run: |
           if [ "$GITHUB_BASE_REF" == 'develop' ]; then
-            printf 'DEPLOYMENT_TARGET=development\n' \
-              >> "$GITHUB_ENV"
+            printf 'DEPLOYMENT_TARGET=development\n' >> "$GITHUB_ENV"
             if [ "${{ github.event.action }}" == 'closed' ]; then
-              printf 'CLEANUP_DEPLOYMENT=true\n' \
-                >> "$GITHUB_ENV"
+              printf 'CLEANUP_DEPLOYMENT=true\n' >> "$GITHUB_ENV"
             fi
-      # Set Databricks pipeline deployment variables
+          fi
+
       - name: 'Set deployment variables'
         id: set-variables
         working-directory: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
         run: |
-          printf 'deployment_bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" \
-            >> "$GITHUB_OUTPUT"
-          printf 'deployment_matrix=%s\n' \
-            "$(jq -c --arg target "$DEPLOYMENT_TARGET" \
-            '.bundle_targets[$target].deployment_matrix' "$DEPLOYMENT_CONFIG_FILE")" \
-            >> "$GITHUB_OUTPUT"
+          printf 'deployment_bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" >> "$GITHUB_OUTPUT"
+          printf 'deployment_matrix=%s\n' "$(jq -c --arg target "$DEPLOYMENT_TARGET" '.bundle_targets[$target].deployment_matrix' "$DEPLOYMENT_CONFIG_FILE")" >> "$GITHUB_OUTPUT"
