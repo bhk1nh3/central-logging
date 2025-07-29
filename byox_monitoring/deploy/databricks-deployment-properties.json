@@ -1,0 +1,56 @@
+{
+  "bundle_name": "tables-monitoring",
+  "bundle_targets": {
+    "development": {
+      "deployment_matrix": {
+        "include": [
+          {
+            "environment": "dbw-me-bmlp-emea-d4s-d"
+          }
+        ]
+      },
+      "jobs": {
+        "tables_monitoring_job": {
+          "run_flags": [
+            "--restart",
+            "--no-wait"
+          ]
+        }
+      }
+    },
+    "quality-assurance": {
+      "deployment_matrix": {
+        "include": [
+          {
+            "environment": "dbw-me-bmlp-emea-d4s-q"
+          }
+        ]
+      },
+      "jobs": {
+        "tables_monitoring_job": {
+          "run_flags": [
+            "--restart",
+            "--no-wait"
+          ]
+        }
+      }
+    },
+    "production": {
+      "deployment_matrix": {
+        "include": [
+          {
+            "environment": "dbw-me-bmlp-emea-d4s-p"
+          }
+        ]
+      },
+      "jobs": {
+        "tables_monitoring_job": {
+          "run_flags": [
+            "--restart",
+            "--no-wait"
+          ]
+        }
+      }
+    }
+  }
+}

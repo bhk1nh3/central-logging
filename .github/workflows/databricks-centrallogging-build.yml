@@ -84,3 +84,27 @@ jobs:
         run: |
           printf 'deployment_bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" >> "$GITHUB_OUTPUT"
           printf 'deployment_matrix=%s\n' "$(jq -c --arg target "$DEPLOYMENT_TARGET" '.bundle_targets[$target].deployment_matrix' "$DEPLOYMENT_CONFIG_FILE")" >> "$GITHUB_OUTPUT"
+
+  call-databricks-pipeline-deployment:
+    name: 'Call Databricks pipeline deployment'
+    uses: bios-asc/imagen/.github/workflows/shared-databricks-pipeline-deployment.yml@release/v2.1.0
+    needs: prepare-databricks-pipeline-deployment
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        ${{ fromJSON(needs.prepare-databricks-pipeline-deployment.outputs.deployment_matrix) }}
+      fail-fast: true
+      max-parallel: 3
+    concurrency:
+      group: ${{ format('{0}/{1}/{2}/{3}', github.repository, github.ref, github.workflow, matrix.environment) }}
+      cancel-in-progress: false
+    with:
+      environment: ${{ matrix.environment }}
+      bundle_path:
+        ${{ needs.prepare-databricks-pipeline-deployment.outputs.deployment_bundle_path }}
+      run_deployment:
+        ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment == 'true' }}
+      cleanup_deployment:
+        ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment != 'true' }}
+    secrets: inherit
