@@ -39,48 +39,50 @@ jobs:
       run_deployment: ${{ steps.set-vars.outputs.deploy }}
 
     steps:
-      - name: Print triggering branch
+      - name: 'Print triggering branch'
         run: |
           echo "GITHUB_REF_NAME: $GITHUB_REF_NAME"
           echo "GITHUB_BASE_REF: $GITHUB_BASE_REF"
           echo "GITHUB_REF: $GITHUB_REF"
 
-      - name: Checkout repository (with sparse checkout)
+      - name: 'Checkout repository (with sparse checkout)'
         uses: actions/checkout@v4
         with:
           sparse-checkout: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
           sparse-checkout-cone-mode: true
 
-      - name: Debug folder structure after checkout
+      - name: 'Debug folder structure after checkout'
         run: |
           echo "Current working directory: $(pwd)"
           echo "Directory tree:"
           ls -R
 
-      - name: Derive environment variables
-        id: derive-env
+      - name: 'Derive environment variables'
         run: |
           if [ "$GITHUB_BASE_REF" == 'develop' ]; then
-            echo "DEPLOYMENT_TARGET=development" >> "$GITHUB_ENV"
+            printf 'DEPLOYMENT_TARGET=development\n' \
+              >> "$GITHUB_ENV"
             if [ "${{ github.event.action }}" == 'closed' ]; then
-              echo "CLEANUP_DEPLOYMENT=true" >> "$GITHUB_ENV"
+              printf 'CLEANUP_DEPLOYMENT=true\n' \
+                >> "$GITHUB_ENV"
             fi
           elif [ "$GITHUB_BASE_REF" == 'main' ]; then
-            echo "DEPLOYMENT_TARGET=quality-assurance" >> "$GITHUB_ENV"
+            printf 'DEPLOYMENT_TARGET=quality-assurance\n' \
+              >> "$GITHUB_ENV"
             if [ "${{ github.event.action }}" == 'closed' ]; then
-              echo "CLEANUP_DEPLOYMENT=true" >> "$GITHUB_ENV"
+              printf 'CLEANUP_DEPLOYMENT=true\n' \
+                >> "$GITHUB_ENV"
             fi
           elif [ "$GITHUB_REF_NAME" == 'main' ]; then
-            echo "DEPLOYMENT_TARGET=production" >> "$GITHUB_ENV"
-          else
-            echo "DEPLOYMENT_TARGET=development" >> "$GITHUB_ENV"
+            printf 'DEPLOYMENT_TARGET=production\n' \
+              >> "$GITHUB_ENV"
           fi
-
-      - name: Set output variables
-        id: set-vars
+      # Set Databricks pipeline deployment variables
+      - name: 'Set deployment variables'
+        id: set-variables
         working-directory: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
         run: |
-           printf 'deployment_bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" \
+          printf 'deployment_bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" \
             >> "$GITHUB_OUTPUT"
           printf 'deployment_matrix=%s\n' \
             "$(jq -c --arg target "$DEPLOYMENT_TARGET" \
