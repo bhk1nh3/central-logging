@@ -173,6 +173,7 @@ webscada:
     - RtP2
     - CljP
     - SzP
+    - HtvP
 
   CljP_path:
     - proc/ecur_plc/vcu/source_station_error_matrix
@@ -231,6 +232,18 @@ webscada:
     - proc/vcu_plc_pgp1/vcu/station_error_matrix
     - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc_archive
     - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc
+
+  HtvP_path:
+    - proc/processdetails/webscada/tfm_asmpt_aoi
+    - proc/processdetails/webscada/tfm_asmpt_archive
+    - proc/processdetails/webscada/tfm_asmpt_cleaning
+    - proc/processdetails/webscada/tfm_asmpt_degating
+    - proc/processdetails/webscada/tfm_asmpt_error
+    - proc/processdetails/webscada/tfm_asmpt_media
+    - proc/processdetails/webscada/tfm_asmpt_molding
+    - proc/processdetails/webscada/tfm_asmpt_parameterchange
+    - proc/processdetails/webscada/tfm_asmpt_performance
+    - proc/processdetails/webscada/tfm_asmpt_preheating
 
 matdb:
   clusters:
@@ -408,6 +421,8 @@ clusters:
       - quality_data
     mes_pdamda:
       - mes_pdamda
+    webscada:
+      - webscada
 
   JuP1:
     host: ju2avm004.us.bosch.com
