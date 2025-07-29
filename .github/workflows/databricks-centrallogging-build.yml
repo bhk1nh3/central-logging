@@ -66,17 +66,6 @@ jobs:
               printf 'CLEANUP_DEPLOYMENT=true\n' \
                 >> "$GITHUB_ENV"
             fi
-          elif [ "$GITHUB_BASE_REF" == 'main' ]; then
-            printf 'DEPLOYMENT_TARGET=quality-assurance\n' \
-              >> "$GITHUB_ENV"
-            if [ "${{ github.event.action }}" == 'closed' ]; then
-              printf 'CLEANUP_DEPLOYMENT=true\n' \
-                >> "$GITHUB_ENV"
-            fi
-          elif [ "$GITHUB_REF_NAME" == 'main' ]; then
-            printf 'DEPLOYMENT_TARGET=production\n' \
-              >> "$GITHUB_ENV"
-          fi
       # Set Databricks pipeline deployment variables
       - name: 'Set deployment variables'
         id: set-variables
