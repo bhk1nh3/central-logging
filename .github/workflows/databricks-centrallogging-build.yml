@@ -3,13 +3,19 @@ name: Databricks Central Logging Build
 on:
   push:
     branches:
-      - master
+      - develop
+#      - master
     paths:
       - 'project/**'
-      - 'byox_monitoring/t**'
+      - 'byox_monitoring/**'
   pull_request:
-    types: [opened, reopened, synchronize, closed]
-    branches: [develop, master]
+    types:
+      - opened
+      - reopened
+      - synchronize
+      - closed
+    branches:
+      - develop
     paths:
       - 'project/**'
       - 'byox_monitoring/**'
@@ -17,8 +23,6 @@ on:
 jobs:
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks Pipeline Deployment'
-    permissions:
-      contents: read
     runs-on: [linux, raas-azure-shared, external]
 
     defaults:
@@ -35,17 +39,23 @@ jobs:
       run_deployment: ${{ steps.set-vars.outputs.deploy }}
 
     steps:
-      - name: Show base working directory
+      - name: Print triggering branch
         run: |
-          echo "Base path: $(pwd)"
-          echo "Contents:"
-          ls -al
+          echo "GITHUB_REF_NAME: $GITHUB_REF_NAME"
+          echo "GITHUB_BASE_REF: $GITHUB_BASE_REF"
+          echo "GITHUB_REF: $GITHUB_REF"
 
-      - name: Checkout repository
+      - name: Checkout repository (with sparse checkout)
         uses: actions/checkout@v4
         with:
           sparse-checkout: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
           sparse-checkout-cone-mode: true
+
+      - name: Debug folder structure after checkout
+        run: |
+          echo "Current working directory: $(pwd)"
+          echo "Directory tree:"
+          ls -R
 
       - name: Derive environment variables
         id: derive-env
@@ -62,48 +72,17 @@ jobs:
             fi
           elif [ "$GITHUB_REF_NAME" == 'main' ]; then
             echo "DEPLOYMENT_TARGET=production" >> "$GITHUB_ENV"
+          else
+            echo "DEPLOYMENT_TARGET=development" >> "$GITHUB_ENV"
           fi
 
       - name: Set output variables
         id: set-vars
         working-directory: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
         run: |
-          printf 'bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" \
+           printf 'deployment_bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" \
             >> "$GITHUB_OUTPUT"
-          printf 'matrix=%s\n' \
+          printf 'deployment_matrix=%s\n' \
             "$(jq -c --arg target "$DEPLOYMENT_TARGET" \
             '.bundle_targets[$target].deployment_matrix' "$DEPLOYMENT_CONFIG_FILE")" \
             >> "$GITHUB_OUTPUT"
-          printf 'deploy=%s\n' "${CLEANUP_DEPLOYMENT:-false}" \
-            >> "$GITHUB_OUTPUT"
-
-#  deploy-databricks-pipeline:
-#    name: "Deploy Databricks Bundle"
-#    needs: prepare-databricks-pipeline-deployment
-#    runs-on: [linux, raas-azure-shared, external]
-#
-#    strategy:
-#      matrix:
-#        env: ${{ fromJson(needs.prepare-databricks-pipeline-deployment.outputs.deployment_matrix) }}
-#
-#    steps:
-#      - name: Checkout full repo
-#        uses: actions/checkout@v4
-#
-#      - name: Install Databricks CLI
-#        run: |
-#          pip install databricks-cli
-#
-#      - name: Authenticate Databricks
-#        run: |
-#          databricks configure --token \
-#            ${{ secrets.DATABRICKS_HOST }} \
-#            ${{ secrets.DATABRICKS_TOKEN }}
-#
-#      - name: Deploy bundle using databricks.yml
-#        working-directory: ${{ needs.prepare-databricks-pipeline-deployment.outputs.deployment_bundle_path }}
-#        run: |
-#          databricks bundle deploy \
-#            --target ${{ matrix.env }} \
-#            --bundle-config databricks.yml \
-#            --properties-file ../${{ env.DEPLOYMENT_CONFIG_FILE }}
