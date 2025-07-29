@@ -9,14 +9,16 @@
           }
         ]
       },
-      "jobs": {
+      "process_jobs": {
         "tables_monitoring_job": {
           "run_flags": [
             "--restart",
             "--no-wait"
           ]
         }
-      }
+      },
+      "cleanup_jobs": {},
+      "cleanup_volume_paths": []
     },
     "quality-assurance": {
       "deployment_matrix": {
@@ -26,14 +28,16 @@
           }
         ]
       },
-      "jobs": {
+      "process_jobs": {
         "tables_monitoring_job": {
           "run_flags": [
             "--restart",
             "--no-wait"
           ]
         }
-      }
+      },
+      "cleanup_jobs": {},
+      "cleanup_volume_paths": []
     },
     "production": {
       "deployment_matrix": {
@@ -43,14 +47,16 @@
           }
         ]
       },
-      "jobs": {
+      "process_jobs": {
         "tables_monitoring_job": {
           "run_flags": [
             "--restart",
             "--no-wait"
           ]
         }
-      }
+      },
+      "cleanup_jobs": {},
+      "cleanup_volume_paths": []
     }
   }
 }
