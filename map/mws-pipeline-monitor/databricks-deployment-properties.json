@@ -1,0 +1,45 @@
+{
+  "bundle_name": "mws-pipeline-monitor",
+  "bundle_targets": {
+    "development": {
+      "deployment_matrix": {
+        "include": [
+          {
+            "environment": "dbw-map-emea-ops-d4s-d"
+          }
+        ]
+      },
+      "process_jobs": {},
+      "cleanup_jobs": {},
+      "cleanup_volume_paths": [
+        "dbfs:/Volumes/$BUNDLE_VAR_DATABRICKS_CATALOG_NAME/x_ppl/ops-config/$BUNDLE_VAR_DATABRICKS_BUNDLE_DESIGNATOR"
+      ]
+    },
+    "quality-assurance": {
+      "deployment_matrix": {
+        "include": [
+          {
+            "environment": "dbw-map-emea-ops-d4s-q"
+          }
+        ]
+      },
+      "process_jobs": {},
+      "cleanup_jobs": {},
+      "cleanup_volume_paths": [
+        "dbfs:/Volumes/$BUNDLE_VAR_DATABRICKS_CATALOG_NAME/x_ppl/ops-config/$BUNDLE_VAR_DATABRICKS_BUNDLE_DESIGNATOR"
+      ]
+    },
+    "production": {
+      "deployment_matrix": {
+        "include": [
+          {
+            "environment": "dbw-map-emea-ops-d4s-p"
+          }
+        ]
+      },
+      "process_jobs": {},
+      "cleanup_jobs": {},
+      "cleanup_volume_paths": []
+    }
+  }
+}
