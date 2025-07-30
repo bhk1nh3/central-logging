@@ -17,10 +17,9 @@ resources:
         timezone_id: UTC
       tasks:
         - task_key: run_notebook
-          notebook_task:
-            notebook_path: ../notebooks/notebook.py
-            base_parameters:
-              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+          spark_python_task:
+            python_file: ${workspace.file_path}/notebooks/notebook.py
+            source: WORKSPACE
           job_cluster_key: dbw-jc-dbr-16-4lts-sn
       job_clusters:
         - job_cluster_key: dbw-jc-dbr-16-4lts-sn
