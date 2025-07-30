@@ -41,7 +41,7 @@ include:
 # Specifies a list of path patterns to include common files outside of the bundle configuration.
 sync:
   include:
-    - notebooks/*.dbc
+    - notebooks/*.py
     - notebooks/*.yml
 
 targets:
