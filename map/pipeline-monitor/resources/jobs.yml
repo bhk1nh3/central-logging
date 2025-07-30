@@ -18,7 +18,7 @@ resources:
       tasks:
         - task_key: run_notebook
           notebook_task:
-            notebook_path: ../notebooks/notebook.py
+            notebook_path: ../../notebooks/notebook.py
             base_parameters:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
           job_cluster_key: dbw-jc-dbr-16-4lts-sn
