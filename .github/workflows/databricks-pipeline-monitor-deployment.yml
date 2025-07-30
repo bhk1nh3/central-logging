@@ -5,7 +5,7 @@
 # http://bios.intranet.bosch.com/bioslv4.txt
 
 #
-# GitHub workflow for the automatic MWS pipeline monitor deployment to our
+# GitHub workflow for the automatic pipeline monitor deployment to our
 # different Databricks workspaces hosted on Microsoft Azure.
 #
 
@@ -53,7 +53,6 @@ jobs:
     outputs:
       deployment_bundle_path: ${{ steps.set-variables.outputs.deployment_bundle_path }}
       deployment_matrix: ${{ steps.set-variables.outputs.deployment_matrix }}
-      pipeline_artifacts: ${{ steps.set-variables.outputs.pipeline_artifacts }}
       run_deployment: ${{ steps.set-variables.outputs.cleanup_deployment != 'true' }}
     # Iterative execution of the preparation steps
     steps:
@@ -96,39 +95,30 @@ jobs:
               "$(jq -c --arg target "$DEPLOYMENT_TARGET" \
               '.bundle_targets[$target].deployment_matrix' "$DEPLOYMENT_CONFIG_FILE")" \
               >> "$GITHUB_OUTPUT"
-            printf 'pipeline_artifacts=["%s"]\n' \
-              "${{ needs.call-sbt-common-build.outputs.artifact_url }}" \
-              >> "$GITHUB_OUTPUT"
             printf 'cleanup_deployment=%s\n' "${CLEANUP_DEPLOYMENT:-false}" \
               >> "$GITHUB_OUTPUT"
 
-#  deploy-databricks-pipeline:
-#    name: "Deploy Databricks Bundle"
-#    needs: prepare-databricks-pipeline-deployment
-#    runs-on: [linux, raas-azure-shared, external]
-#
-#    strategy:
-#      matrix:
-#        env: ${{ fromJson(needs.prepare-databricks-pipeline-deployment.outputs.deployment_matrix) }}
-#
-#    steps:
-#      - name: Checkout full repo
-#        uses: actions/checkout@v4
-#
-#      - name: Install Databricks CLI
-#        run: |
-#          pip install databricks-cli
-#
-#      - name: Authenticate Databricks
-#        run: |
-#          databricks configure --token \
-#            ${{ secrets.DATABRICKS_HOST }} \
-#            ${{ secrets.DATABRICKS_TOKEN }}
-#
-#      - name: Deploy bundle using databricks.yml
-#        working-directory: ${{ needs.prepare-databricks-pipeline-deployment.outputs.deployment_bundle_path }}
-#        run: |
-#          databricks bundle deploy \
-#            --target ${{ matrix.env }} \
-#            --bundle-config databricks.yml \
-#            --properties-file ../${{ env.DEPLOYMENT_CONFIG_FILE }}
+  # Call the workflow containing the Databricks pipeline deployment steps
+  call-databricks-pipeline-deployment:
+    name: 'Call Databricks pipeline deployment'
+    uses: bios-asc/imagen/.github/workflows/shared-databricks-pipeline-deployment.yml@release/v2.1.0
+    needs: prepare-databricks-pipeline-deployment
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        ${{ fromJSON(needs.prepare-databricks-pipeline-deployment.outputs.deployment_matrix) }}
+      fail-fast: true
+      max-parallel: 3
+    concurrency:
+      group: ${{ format('{0}/{1}/{2}/{3}', github.repository, github.ref, github.workflow, matrix.environment) }}
+      cancel-in-progress: false
+    with:
+      environment: ${{ matrix.environment }}
+      bundle_path:
+        ${{ needs.prepare-databricks-pipeline-deployment.outputs.deployment_bundle_path }}
+      run_deployment:
+        ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment == 'true' }}
+      cleanup_deployment:
+        ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment != 'true' }}
+    secrets: inherit

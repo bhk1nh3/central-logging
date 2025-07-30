@@ -6,40 +6,35 @@
 
 resources:
   jobs:
-    pipeline_monitoring_job:
-      name: pipline paths Monitoring Job
-      description: check tables refreshment
+    pipeline-monitor-setup:
+      name: Pipeline Monitor Setup
+      description: Initial setup of tables, views and others for the MWS pipeline monitor.
+      queue:
+        enabled: true
+      max_concurrent_runs: 1
       schedule:
         quartz_cron_expression: "0 0 * * * ?"   # Every hour
-        timezone_id: "UTC"
+        timezone_id: UTC
       tasks:
         - task_key: run_notebook
           notebook_task:
             notebook_path: ../notebooks/notebook.py
-          job_cluster_key: monitoring_cluster
-          timeout_seconds: 14400
-      job_clusters:
-        - job_cluster_key: dbw-jc-dbr-15-4lts-l
-          new_cluster:
-            spark_version: 15.4.x-scala2.12
-            spark_env_vars:
+            base_parameters:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-              DATABRICKS_BUNDLE_NAME: ${bundle.name}
-              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-              DATABRICKS_GROUP_PREFIX: ${var.databricks_group_prefix}
+          job_cluster_key: dbw-jc-dbr-16-4lts-sn
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-16-4lts-sn
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
             azure_attributes:
-              first_on_demand: 3
+              first_on_demand: 1
               availability: SPOT_WITH_FALLBACK_AZURE
               spot_bid_max_price: -1.0
-            driver_node_type_id: Standard_E4d_v4
-            node_type_id: Standard_E4d_v4
+            node_type_id: Standard_D4d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            num_workers: 5
-            autoscale:
-              min_workers: 0
-              max_workers: 10
-
+            is_single_node: true
+            num_workers: 1

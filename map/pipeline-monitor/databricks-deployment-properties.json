@@ -1,5 +1,5 @@
 {
-  "bundle_name": "mws-pipeline-monitor",
+  "bundle_name": "pipeline-monitor",
   "bundle_targets": {
     "development": {
       "deployment_matrix": {

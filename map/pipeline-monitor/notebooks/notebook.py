@@ -6,8 +6,8 @@ from datetime import datetime
 import math
 
 # PARAMETERS
-BASE_SCHEMA = "bmlpdp_x_me_emea_d"
-OUTPUT_TABLE = f"{BASE_SCHEMA}.x_ops_raw_unstructured.monitoring_test"
+DATABRICKS_CATALOG_NAME = "bmlpdp_x_me_emea_d"
+OUTPUT_TABLE = f"{DATABRICKS_CATALOG_NAME}.x_ops_raw_unstructured.monitoring_test"
 YAML_FILENAME = "plants_config.yaml"
 
 # Load YAML config from same folder as notebook
@@ -36,7 +36,7 @@ current_time = datetime.now()
 
 for pipeline_name, pipeline_info in config["pipelines"].items():
     table_suffix = pipeline_info["table"]
-    input_table = f"{BASE_SCHEMA}.{table_suffix}"
+    input_table = f"{DATABRICKS_CATALOG_NAME}.{table_suffix}"
     plants = pipeline_info["plants"]
 
     print(f"Processing pipeline: {pipeline_name} (table: {input_table})")
