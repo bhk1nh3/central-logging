@@ -53,6 +53,8 @@ targets:
     permissions:
       - level: CAN_MANAGE
         group_name: IdM2BCD_bmlpdp_me_emea_d_d4s_ops_devops
+      - level: CAN_VIEW
+        group_name: IdM2BCD_bmlpdp_me_emea_d_d4s_vasapi_devops
     presets:
       name_prefix: "[${var.DATABRICKS_BUNDLE_MODIFIER}] "
       jobs_max_concurrent_runs: 1
