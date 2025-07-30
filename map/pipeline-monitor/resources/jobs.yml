@@ -6,8 +6,8 @@
 
 resources:
   jobs:
-    tables_monitoring_job:
-      name: Table Monitoring Job
+    pipeline_monitoring_job:
+      name: pipline paths Monitoring Job
       description: check tables refreshment
       schedule:
         quartz_cron_expression: "0 0 * * * ?"   # Every hour
@@ -15,7 +15,7 @@ resources:
       tasks:
         - task_key: run_notebook
           notebook_task:
-            notebook_path: ../../tables_monitoring/notebook.py
+            notebook_path: ../notebooks/notebook.py
           job_cluster_key: monitoring_cluster
           timeout_seconds: 14400
       job_clusters:

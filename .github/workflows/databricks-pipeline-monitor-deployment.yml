@@ -10,7 +10,7 @@
 #
 
 # Name of the workflow which appears also as batch designator
-name: 'Databricks MWS pipeline monitor deployment'
+name: 'Databricks pipeline monitor deployment'
 
 # Controls when the workflow will run
 on:
@@ -19,7 +19,7 @@ on:
     branches:
       - master
     paths:
-      - 'map/mws-pipeline-monitor/**'
+      - 'map/pipeline-monitor/**'
   pull_request:
     types: 
       - opened
@@ -30,7 +30,7 @@ on:
       - develop
       - master
     paths:
-      - 'map/mws-pipeline-monitor/**'
+      - 'map/pipeline-monitor/**'
 
 # Multiple jobs are executed in parallel per default
 jobs:
@@ -47,7 +47,7 @@ jobs:
         shell: bash
     # Set job scoped environmental variables
     env:
-      DEPLOYMENT_BUNDLE_PATH: map/mws-pipeline-monitor
+      DEPLOYMENT_BUNDLE_PATH: map/pipeline-monitor
       DEPLOYMENT_CONFIG_FILE: databricks-deployment-properties.json
     # Define job outputs
     outputs:
