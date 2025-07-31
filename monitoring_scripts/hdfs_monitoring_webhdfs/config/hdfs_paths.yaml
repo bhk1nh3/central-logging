@@ -230,8 +230,10 @@ webscada:
     - proc/vcu_plc_pgp1/vcu/tightening/vcuTighteningOutputPlc
     - proc/vcu_plc_pgp1/vcu/source_station_error_matrix
     - proc/vcu_plc_pgp1/vcu/station_error_matrix
-    - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc_archive
-    - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc
+    - proc/vcu_plc_pgp1/vcu/hob_locationResults_archive/data
+    - proc/vcu_plc_pgp1/vcu/hob_locationResults_mitsplc/data
+    - proc/vcu_plc_pgp1/vcu/hob_locationresults_loader_mitsplc/data
+    - proc/vcu_plc_pgp1/vcu/hob_locationresults_unloader_mitsplc/data
 
   HtvP_path:
     - proc/processdetails/webscada/tfm_asmpt_aoi
