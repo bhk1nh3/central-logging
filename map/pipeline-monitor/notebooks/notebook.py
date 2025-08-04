@@ -5,7 +5,7 @@ from datetime import datetime
 import math
 
 OUTPUT_TABLE = f"bmlpdp_x_me_emea_d.x_ops_raw_unstructured.shared_pipeline_monitoring"
-YAML_FILENAME = "plants_config.yaml"
+YAML_FILENAME = "plant_config.yaml"
 
 # Load YAML config from same folder as notebook
 notebook_path = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
