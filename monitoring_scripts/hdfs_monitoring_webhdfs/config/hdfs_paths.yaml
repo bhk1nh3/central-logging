@@ -236,16 +236,16 @@ webscada:
     - proc/vcu_plc_pgp1/vcu/hob_locationresults_unloader_mitsplc/data
 
   HtvP_path:
-    - proc/processdetails/webscada/tfm_asmpt_aoi
-    - proc/processdetails/webscada/tfm_asmpt_archive
-    - proc/processdetails/webscada/tfm_asmpt_cleaning
-    - proc/processdetails/webscada/tfm_asmpt_degating
-    - proc/processdetails/webscada/tfm_asmpt_error
-    - proc/processdetails/webscada/tfm_asmpt_media
-    - proc/processdetails/webscada/tfm_asmpt_molding
-    - proc/processdetails/webscada/tfm_asmpt_parameterchange
-    - proc/processdetails/webscada/tfm_asmpt_performance
-    - proc/processdetails/webscada/tfm_asmpt_preheating
+    - proc/processdetails/webscada/tfm_asmpt_aoi/data
+    - proc/processdetails/webscada/tfm_asmpt_archive/data
+    - proc/processdetails/webscada/tfm_asmpt_cleaning/data
+    - proc/processdetails/webscada/tfm_asmpt_degating/data
+    - proc/processdetails/webscada/tfm_asmpt_error/data
+    - proc/processdetails/webscada/tfm_asmpt_media/data
+    - proc/processdetails/webscada/tfm_asmpt_molding/data
+    - proc/processdetails/webscada/tfm_asmpt_parameterchange/data
+    - proc/processdetails/webscada/tfm_asmpt_performance/data
+    - proc/processdetails/webscada/tfm_asmpt_preheating/data
 
 matdb:
   clusters:
