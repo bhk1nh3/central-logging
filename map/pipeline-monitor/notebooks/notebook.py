@@ -5,9 +5,7 @@ from pyspark.sql import functions as F
 from datetime import datetime
 import math
 
-# PARAMETERS
-DATABRICKS_CATALOG_NAME = "bmlpdp_x_me_emea_d"
-OUTPUT_TABLE = f"{DATABRICKS_CATALOG_NAME}.x_ops_raw_unstructured.monitoring_test"
+OUTPUT_TABLE = f"bmlpdp_x_me_emea_d.x_ops_raw_unstructured.shared_pipeline_monitoring"
 YAML_FILENAME = "plants_config.yaml"
 
 # Load YAML config from same folder as notebook
@@ -35,8 +33,7 @@ results = []
 current_time = datetime.now()
 
 for pipeline_name, pipeline_info in config["pipelines"].items():
-    table_suffix = pipeline_info["table"]
-    input_table = f"{DATABRICKS_CATALOG_NAME}.{table_suffix}"
+    input_table = pipeline_info["table"]
     plants = pipeline_info["plants"]
 
     print(f"Processing pipeline: {pipeline_name} (table: {input_table})")
