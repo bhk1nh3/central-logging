@@ -4,7 +4,7 @@ from datetime import datetime
 import math
 
 
-def get_yaml_config(filename: str = "plants_config.yaml") -> dict:
+def get_yaml_config(filename: str = "plant_config.yaml") -> dict:
     """
     Fetches and loads the YAML configuration file from the same directory as the current notebook.
 
