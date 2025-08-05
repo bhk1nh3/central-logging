@@ -1,3 +1,6 @@
+
+OUTPUT_TABLE: bmlpdp_x_me_emea_d.x_ops_raw_unstructured.shared_pipeline_monitoring
+
 pipelines:
   MWS:
     table: bmlpdp_x_me_emea_p.x_mws_harmonization.mws_test_steps
