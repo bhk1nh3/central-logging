@@ -1,6 +1,6 @@
 <!---
 
-	Copyright (c) 2009, 2018 Robert Bosch GmbH and its subsidiaries.
+	Copyright (c) 2018 Robert Bosch GmbH and its subsidiaries.
 	This program and the accompanying materials are made available under
 	the terms of the Bosch Internal Open Source License v4
 	which accompanies this distribution, and is available at
@@ -8,12 +8,11 @@
 
 -->
 
-# Project Name  <!-- omit in toc -->
+#  Central Logging
 
+![BIOSL v4](./docs/source/images/License-BIOSL_v4-blue.svg)
 
-
-## central logging  <!-- omit in toc -->
-
+## Table of Contents
 
 - [About](#about)
 - [Maintainers](#maintainers)
@@ -24,7 +23,6 @@
 - [3rd Party Licenses](#3rd-party-licenses)
 - [Used Encryption](#used-encryption)
 - [Feedback](#feedback)
-
 
 ## Getting Started <a name="getting-started"></a>
 
@@ -55,7 +53,7 @@ and sends it to elasticsearch. Its use is restricted to internal purposes within
 
 ### Contributors <a name="contributors"></a>
 
-Consider listing contributors in this section to give explicit credit. You could also ask contributors to add themselves in this file on their own.
+- [Jens Schreiter](mailto:Jens.Schreiter@de.bosch.com)
 
 ### 3rd Party Licenses <a name="3rd-party-licenses"></a>
 
@@ -72,10 +70,4 @@ Declaration of the usage of any encryption (see BIOS Repository Policy §4.a).
 
 ### License <a name="license"></a>
 
-[![License: BIOSL v4](http://bios.intranet.bosch.com/bioslv4-badge.svg)](#license)
-
-> Copyright (c) 2024 Robert Bosch GmbH and its subsidiaries. This program and the accompanying materials are made available under the terms of the Bosch Internal Open Source License v4 which accompanies this distribution, and is available at http://bios.intranet.bosch.com/bioslv4.txt
-
-<!---
-    Copyright (c) 2024 Robert Bosch GmbH and its subsidiaries. This program and the accompanying materials are made available under the terms of the Bosch Internal Open Source License v4 which accompanies this distribution, and is available at http://bios.intranet.bosch.com/bioslv4.txt
--->
+The code in this repository is licensed under the [Bosch Internal Open Source License Version 4](./LICENSE.md).

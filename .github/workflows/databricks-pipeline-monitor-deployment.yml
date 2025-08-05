@@ -1,0 +1,124 @@
+# Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+#
+# GitHub workflow for the automatic pipeline monitor deployment to our
+# different Databricks workspaces hosted on Microsoft Azure.
+#
+
+# Name of the workflow which appears also as batch designator
+name: 'Databricks pipeline monitor deployment'
+
+# Controls when the workflow will run
+on:
+  # Triggers the workflow on push or pull request events
+  push:
+    branches:
+      - master
+    paths:
+      - 'map/pipeline-monitor/**'
+  pull_request:
+    types: 
+      - opened
+      - reopened
+      - synchronize
+      - closed
+    branches: 
+      - develop
+      - master
+    paths:
+      - 'map/pipeline-monitor/**'
+
+# Multiple jobs are executed in parallel per default
+jobs:
+  prepare-databricks-pipeline-deployment:
+    name: 'Prepare Databricks pipeline deployment'
+    # Set GitHub token permissions needed for the preparation steps
+    permissions:
+      contents: read
+    # Use a defined Linux runner with external connections
+    runs-on: [ linux, raas-azure-shared, external ]
+    # Set the default shell to "Bash" for all runs
+    defaults:
+      run:
+        shell: bash
+    # Set job scoped environmental variables
+    env:
+      DEPLOYMENT_BUNDLE_PATH: map/pipeline-monitor
+      DEPLOYMENT_CONFIG_FILE: databricks-deployment-properties.json
+    # Define job outputs
+    outputs:
+      deployment_bundle_path: ${{ steps.set-variables.outputs.deployment_bundle_path }}
+      deployment_matrix: ${{ steps.set-variables.outputs.deployment_matrix }}
+      run_deployment: ${{ steps.set-variables.outputs.cleanup_deployment != 'true' }}
+    # Iterative execution of the preparation steps
+    steps:
+      # Checks-out your repository under $GITHUB_WORKSPACE
+      - name: 'Checkout repository'
+        # Current version is v4.2.2
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          sparse-checkout: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
+          sparse-checkout-cone-mode: true
+      # Derive Databricks pipeline environment variables
+      - name: 'Derive environment variables'
+        run: |
+          if [ "$GITHUB_BASE_REF" == 'develop' ]; then
+            printf 'DEPLOYMENT_TARGET=development\n' \
+              >> "$GITHUB_ENV"
+            if [ "${{ github.event.action }}" == 'closed' ]; then
+              printf 'CLEANUP_DEPLOYMENT=true\n' \
+                >> "$GITHUB_ENV"
+            fi
+          elif [ "$GITHUB_BASE_REF" == 'main' ]; then
+            printf 'DEPLOYMENT_TARGET=quality-assurance\n' \
+              >> "$GITHUB_ENV"
+            if [ "${{ github.event.action }}" == 'closed' ]; then
+              printf 'CLEANUP_DEPLOYMENT=true\n' \
+                >> "$GITHUB_ENV"
+            fi
+          elif [ "$GITHUB_REF_NAME" == 'main' ]; then
+            printf 'DEPLOYMENT_TARGET=production\n' \
+              >> "$GITHUB_ENV"
+          fi
+      # Set Databricks pipeline deployment variables
+      - name: 'Set deployment variables'
+        id: set-variables
+        working-directory: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
+        run: |
+            printf 'deployment_bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" \
+              >> "$GITHUB_OUTPUT"
+            printf 'deployment_matrix=%s\n' \
+              "$(jq -c --arg target "$DEPLOYMENT_TARGET" \
+              '.bundle_targets[$target].deployment_matrix' "$DEPLOYMENT_CONFIG_FILE")" \
+              >> "$GITHUB_OUTPUT"
+            printf 'cleanup_deployment=%s\n' "${CLEANUP_DEPLOYMENT:-false}" \
+              >> "$GITHUB_OUTPUT"
+
+  # Call the workflow containing the Databricks pipeline deployment steps
+  call-databricks-pipeline-deployment:
+    name: 'Call Databricks pipeline deployment'
+    uses: bios-asc/imagen/.github/workflows/shared-databricks-pipeline-deployment.yml@release/v2.1.0
+    needs: prepare-databricks-pipeline-deployment
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        ${{ fromJSON(needs.prepare-databricks-pipeline-deployment.outputs.deployment_matrix) }}
+      fail-fast: true
+      max-parallel: 3
+    concurrency:
+      group: ${{ format('{0}/{1}/{2}/{3}', github.repository, github.ref, github.workflow, matrix.environment) }}
+      cancel-in-progress: false
+    with:
+      environment: ${{ matrix.environment }}
+      bundle_path:
+        ${{ needs.prepare-databricks-pipeline-deployment.outputs.deployment_bundle_path }}
+      run_deployment:
+        ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment == 'true' }}
+      cleanup_deployment:
+        ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment != 'true' }}
+    secrets: inherit

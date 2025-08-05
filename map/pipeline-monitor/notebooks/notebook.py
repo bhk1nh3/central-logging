@@ -1,14 +1,10 @@
-import dbutils
 import yaml
-from pyspark.pandas import spark
 from pyspark.sql import functions as F
 from datetime import datetime
 import math
 
-# PARAMETERS
-BASE_SCHEMA = "bmlpdp_x_me_emea_d"
-OUTPUT_TABLE = f"{BASE_SCHEMA}.x_ops_raw_unstructured.monitoring_test"
-YAML_FILENAME = "plants_config.yaml"
+OUTPUT_TABLE = f"bmlpdp_x_me_emea_d.x_ops_raw_unstructured.shared_pipeline_monitoring"
+YAML_FILENAME = "plant_config.yaml"
 
 # Load YAML config from same folder as notebook
 notebook_path = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
@@ -35,8 +31,8 @@ results = []
 current_time = datetime.now()
 
 for pipeline_name, pipeline_info in config["pipelines"].items():
-    table_suffix = pipeline_info["table"]
-    input_table = f"{BASE_SCHEMA}.{table_suffix}"
+    input_table = pipeline_info["table"]
+    print(f"input_table", input_table)
     plants = pipeline_info["plants"]
 
     print(f"Processing pipeline: {pipeline_name} (table: {input_table})")
@@ -69,7 +65,7 @@ for pipeline_name, pipeline_info in config["pipelines"].items():
             ))
 
         except Exception as e:
-            print(f"Error processing plant {plant_name} in pipeline {pipeline_name}: {e}")
+            print(f" Error processing plant {plant_name} in pipeline {pipeline_name}: {e}")
 
 if results:
     result_df = spark.createDataFrame(

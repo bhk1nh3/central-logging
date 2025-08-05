@@ -1,4 +1,4 @@
-# Copyright (c) 2024 Robert Bosch GmbH and its subsidiaries.
+# Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
 # This program and the accompanying materials are made available under
 # the terms of the Bosch Internal Open Source License v4
 # which accompanies this distribution, and is available at
@@ -23,15 +23,6 @@ variables:
     description: The GitHub actor that triggered the bundle deployment
   GITHUB_REF:
     description: The fully-formatted GitHub reference of the bundle deployment
-  databricks_bundle_suffix:
-    description: The Databricks deployment target specific suffix for unique bundle and resource identification.
-    default: ""
-  databricks_task_timeout:
-    description: The Databricks job tasks timeout in seconds to automatically cancel long running processes.
-    default: 0
-  databricks_group_prefix:
-    description: The Databricks account group prefix of the environment specific data access roles.
-    default: IdM2BCD_bmlpdp_me_emea_p_
 
 # These are the default workspace settings
 workspace:
@@ -47,6 +38,12 @@ permissions:
 include:
   - resources/*-jobs.yml
 
+# Specifies a list of path patterns to include common files outside of the bundle configuration.
+sync:
+  include:
+    - notebooks/*.py
+    - notebooks/*.yml
+
 targets:
   # The target for development purposes. This target is the default.
   development:
@@ -56,6 +53,8 @@ targets:
     permissions:
       - level: CAN_MANAGE
         group_name: IdM2BCD_bmlpdp_me_emea_d_d4s_ops_devops
+      - level: CAN_VIEW
+        group_name: IdM2BCD_bmlpdp_me_emea_d_d4s_vasapi_devops
     presets:
       name_prefix: "[${var.DATABRICKS_BUNDLE_MODIFIER}] "
       jobs_max_concurrent_runs: 1
@@ -64,10 +63,6 @@ targets:
         bundle_target: ${bundle.target}
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
-    variables:
-      databricks_bundle_suffix: "_${var.DATABRICKS_BUNDLE_MODIFIER}"
-      databricks_task_timeout: 14400
-      databricks_group_prefix: IdM2BCD_bmlpdp_me_emea_d_
   # The target for quality assessment and testing purposes.
   quality-assurance:
     run_as:
@@ -82,9 +77,6 @@ targets:
         bundle_target: ${bundle.target}
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
-    variables:
-      databricks_task_timeout: 604800
-      databricks_group_prefix: IdM2BCD_bmlpdp_me_emea_q_
   # The target for production deployment.
   production:
     mode: production

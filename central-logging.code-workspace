@@ -1,0 +1,19 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "window.zoomLevel": 0,
+    "json.schemas": [
+      {
+        "fileMatch": [
+          "**/databricks-deployment-properties.json"
+        ],
+        "url": "../usr/share/schemas/databricks-deployment-properties.schema.json"
+      }
+    ],
+    "python.defaultInterpreterPath": "/usr/bin/python3.10"
+  }
+}
