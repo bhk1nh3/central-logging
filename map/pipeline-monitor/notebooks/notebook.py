@@ -32,6 +32,7 @@ current_time = datetime.now()
 
 for pipeline_name, pipeline_info in config["pipelines"].items():
     input_table = pipeline_info["table"]
+    print(f"input_table", input_table)
     plants = pipeline_info["plants"]
 
     print(f"Processing pipeline: {pipeline_name} (table: {input_table})")
