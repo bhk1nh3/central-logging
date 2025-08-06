@@ -134,10 +134,6 @@ jobs:
         working-directory: ./monitoring_scripts/kafka_metrics_monitoring/
         run: python run_tests.py
 
-      - name: Execute Merger tmp monitoring test cases
-        working-directory: ./monitoring_scripts/merger_tmp_monitoring/
-        run: python run_tests.py
-
       - name: Execute SMT HDFS monitoring test cases
         working-directory: ./monitoring_scripts/smt_hdfs_monitoring/
         run: python run_tests.py
