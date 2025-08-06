@@ -93,7 +93,6 @@ atlas_copco:
   path:
     - proc/processdetails/db/scr_atlas_copco_tightening_archive/data
     - proc/processdetails/atlas_copco/scr_atlas_copco_tightening
-    - proc/processdetails/atlas_copco/scr_atlas_copco_tightening_schema_invalid
 
 mmpd:
   clusters:
