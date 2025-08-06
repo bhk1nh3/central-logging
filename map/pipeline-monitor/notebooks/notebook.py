@@ -1,3 +1,4 @@
+import os
 import yaml
 from pyspark.sql import functions as F
 from datetime import datetime
@@ -14,8 +15,11 @@ def get_yaml_config(filename: str = "plant_config.yaml") -> dict:
     Returns:
         dict: Loaded configuration data from the YAML file.
     """
-    notebook_path = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
-    yaml_path = "/Workspace" + "/".join(notebook_path.split("/")[:-1]) + f"/{filename}"
+    # notebook_path = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
+    # yaml_path = "/Workspace" + "/".join(notebook_path.split("/")[:-1]) + f"/{filename}"
+
+    script_dir = os.path.dirname(os.path.abspath(__file__))  # Path where notebook.py resides
+    yaml_path = os.path.join(script_dir, filename)
 
     with open(yaml_path, "r") as f:
         config = yaml.safe_load(f)
