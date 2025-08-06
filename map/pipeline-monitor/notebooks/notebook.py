@@ -62,6 +62,7 @@ def process_pipelines_optimized(config: dict):
 
                 # Compute per-plant time
                 current_time = datetime.now()
+
                 age_minutes = int(round((current_time.timestamp() - last_modified.timestamp()) / 60))
 
                 results.append((
