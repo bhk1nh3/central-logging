@@ -3,11 +3,9 @@ import yaml
 from pyspark.sql import functions as F
 from datetime import datetime
 import math
-import logging
+from logging import setup_logging
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
-
+logger = setup_logging()
 
 def get_yaml_config(filename: str = "plant_config.yaml") -> dict:
     """
@@ -53,7 +51,7 @@ def create_output_table(config: dict):
     )
     USING DELTA
     """)
-    print(f"Output table verified: {config['OUTPUT_TABLE']}")
+    logger.info(f"Output table verified: {config['OUTPUT_TABLE']}")
 
 
 def process_pipelines(config: dict):
