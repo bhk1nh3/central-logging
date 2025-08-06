@@ -9,7 +9,7 @@ def setup_logging() -> logging.Logger:
         logging.Logger: Configured logger instance.
     """
     logger = logging.getLogger()
-    logger.setLevel(logging.DEBUG)
+    logger.setLevel(level)
     logger.propagate = False  # Prevent propagation to root logger
 
     # Avoid duplicate handlers on multiple runs
