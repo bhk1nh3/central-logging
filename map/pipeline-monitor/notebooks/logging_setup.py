@@ -1,4 +1,4 @@
-import logging_setup
+import logging
 
 def setup_logging(name: str = None, level: int = logging.INFO) -> logging.Logger:
     """
