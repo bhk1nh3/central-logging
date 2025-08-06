@@ -3,7 +3,7 @@ import yaml
 from pyspark.sql import functions as F
 from datetime import datetime
 import math
-from logging import setup_logging
+from logging_setup import setup_logging
 
 logger = setup_logging()
 
