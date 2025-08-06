@@ -1,18 +1,15 @@
 import logging
 
-def setup_logging(name: str = None, level: int = logging.INFO) -> logging.Logger:
+
+def setup_logging() -> logging.Logger:
     """
     Sets up a generic logger that prints only script logs to the console (no Spark or system logs).
-
-    Args:
-        name (str): Name of the logger (defaults to the caller module if None).
-        level (int): Logging level. Default is logging.INFO.
 
     Returns:
         logging.Logger: Configured logger instance.
     """
-    logger = logging.getLogger(name or __name__)
-    logger.setLevel(level)
+    logger = logging.getLogger()
+    logger.setLevel(logging.DEBUG)
     logger.propagate = False  # Prevent propagation to root logger
 
     # Avoid duplicate handlers on multiple runs

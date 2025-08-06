@@ -65,7 +65,6 @@ def process_pipelines(config: dict):
         list: List of tuples with monitoring results.
     """
     results = []
-    current_time = datetime.now()
 
     for pipeline_name, pipeline_info in config["pipelines"].items():
         input_table = pipeline_info["table"]
@@ -85,6 +84,8 @@ def process_pipelines(config: dict):
 
                 max_mod_df = df.agg(F.max("last_modified").alias("last_modified")).collect()[0]
                 last_modified = max_mod_df["last_modified"]
+
+                current_time = datetime.now()
 
                 if last_modified is None:
                     print(f"No data for plant '{plant_name}', skipping")
