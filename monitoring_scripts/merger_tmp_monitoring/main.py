@@ -12,7 +12,6 @@ from os import system
 
 import requests
 
-from modules.merger_tmp_monitor import MergerTmpMonitor
 from modules.path_handlers import *
 from utils.utils import get_yaml_config, get_cli_arguments
 

@@ -2,27 +2,6 @@
 webhdfs:
   name_node_port: "14000"
 
-mes:
-  clusters:
-    - PgP1
-    - RtP2
-    - HtvP
-    - JuP1
-    - NhP1
-
-  path:
-    - /mes/parsing-backup/source-data-json
-    - /mes/parsing/mes-locations/state=staged
-    - /mes/parsing/mes-results/state=staged
-    - /mes/parsing/mes-locations/state=consolidated
-    - /mes/parsing/mes-results/state=consolidated
-    - /mes/parsing-backup/mes-setups
-    - /mes/parsing-backup/mes-parts
-    - /mes/parsing-backup/mes-components
-    - /mes/parsing-backup/mes-errors
-    - /mes/parsing-backup/mes-setup-uniqueparts
-    - /mes/parsing-backup/mes-batch
-    - /mes/parsing-backup/mes-uniqueparts
   epm_path:
     - proc/mes_processes/db_managed/epm_mold_material_webui_output
 
