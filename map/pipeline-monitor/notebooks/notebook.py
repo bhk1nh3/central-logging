@@ -2,42 +2,20 @@ import os
 import yaml
 from pyspark.sql import functions as F
 from datetime import datetime
-import math
 from logging_setup import setup_logging
 
 logger = setup_logging()
 
 def get_yaml_config(filename: str = "plant_config.yaml") -> dict:
     """
-    Fetches and loads the YAML configuration file from the same directory as the current notebook.
-
-    Args:
-        filename (str): Name of the YAML configuration file.
-
-    Returns:
-        dict: Loaded configuration data from the YAML file.
+    Loads the YAML configuration file.
     """
-    # notebook_path = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
-    # yaml_path = "/Workspace" + "/".join(notebook_path.split("/")[:-1]) + f"/{filename}"
-
-    # script_dir = os.path.dirname(os.path.abspath(__file__))  # Path where notebook.py resides
-    # script_dir = os.getcwd()
-    # yaml_path = os.path.join(script_dir, filename)
-    #
-    # logger.info(f"yaml_path",yaml_path)
-
     with open(filename, "r") as f:
-        config = yaml.safe_load(f)
-
-    return config
-
+        return yaml.safe_load(f)
 
 def create_output_table(config: dict):
     """
     Creates the output table if it doesn't already exist.
-
-    Args:
-        config (dict): Configuration containing OUTPUT_TABLE name.
     """
     spark.sql(f"""
     CREATE TABLE IF NOT EXISTS {config["OUTPUT_TABLE"]} (
@@ -53,16 +31,9 @@ def create_output_table(config: dict):
     """)
     logger.info(f"Output table verified: {config['OUTPUT_TABLE']}")
 
-
-def process_pipelines(config: dict):
+def process_pipelines_optimized(config: dict):
     """
-    Processes all pipelines and collects monitoring results.
-
-    Args:
-        config (dict): Configuration dictionary containing pipeline and table info.
-
-    Returns:
-        list: List of tuples with monitoring results.
+    Processes all pipelines efficiently while computing current_time per plant.
     """
     results = []
 
@@ -70,7 +41,7 @@ def process_pipelines(config: dict):
         input_table = pipeline_info["table"]
         plants = pipeline_info["plants"]
 
-        print(f"Processing pipeline: {pipeline_name} (table: {input_table})")
+        logger.info(f"Processing pipeline: {pipeline_name} (table: {input_table})")
 
         for plant_name, plant_info in plants.items():
             sap_plant_id = plant_info["sap_plant_id"]
@@ -85,13 +56,13 @@ def process_pipelines(config: dict):
                 max_mod_df = df.agg(F.max("last_modified").alias("last_modified")).collect()[0]
                 last_modified = max_mod_df["last_modified"]
 
-                current_time = datetime.now()
-
                 if last_modified is None:
-                    print(f"No data for plant '{plant_name}', skipping")
+                    logger.info(f"No data for plant '{plant_name}', skipping")
                     continue
 
-                age_minutes = float(math.ceil((current_time.timestamp() - last_modified.timestamp()) / 60))
+                # Compute per-plant time
+                current_time = datetime.now()
+                age_minutes = float((current_time.timestamp() - last_modified.timestamp()) / 60)
 
                 results.append((
                     pipeline_name,
@@ -104,18 +75,13 @@ def process_pipelines(config: dict):
                 ))
 
             except Exception as e:
-                print(f"Error processing plant '{plant_name}' in pipeline '{pipeline_name}': {e}")
+                logger.error(f"Error processing plant '{plant_name}' in pipeline '{pipeline_name}': {e}")
 
     return results
-
 
 def write_results_to_table(results: list, config: dict):
     """
     Writes monitoring results to the Delta table.
-
-    Args:
-        results (list): List of monitoring results to write.
-        config (dict): Configuration containing OUTPUT_TABLE name.
     """
     if results:
         result_df = spark.createDataFrame(
@@ -123,23 +89,15 @@ def write_results_to_table(results: list, config: dict):
             schema=["pipeline", "plant_name", "sap_plant_id", "table_name", "last_modified", "current_timestamp", "age_minutes"]
         )
         result_df.write.format("delta").mode("overwrite").saveAsTable(config['OUTPUT_TABLE'])
-        print(f" Monitoring data written to {config['OUTPUT_TABLE']}")
+        logger.info(f"Monitoring data written to {config['OUTPUT_TABLE']}")
     else:
-        print("No monitoring data to write.")
-
+        logger.info("No monitoring data to write.")
 
 def main():
-    """
-    Executes the entire monitoring workflow:
-    - Loads config
-    - Creates table if not exists
-    - Processes pipelines
-    - Writes results to table
-    """
     config = get_yaml_config()
     create_output_table(config)
-    results = process_pipelines(config)
+    results = process_pipelines_optimized(config)
     write_results_to_table(results, config)
 
-
-main()
+if __name__ == "__main__":
+    main()
