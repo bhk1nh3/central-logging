@@ -25,7 +25,7 @@ def create_output_table(config: dict):
         table_name STRING,
         last_modified TIMESTAMP,
         current_timestamp TIMESTAMP,
-        age_minutes DOUBLE
+        age_minutes BIGINT
     )
     USING DELTA
     """)
