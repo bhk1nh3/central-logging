@@ -3,6 +3,10 @@ import yaml
 from pyspark.sql import functions as F
 from datetime import datetime
 import math
+import logging
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 
 def get_yaml_config(filename: str = "plant_config.yaml") -> dict:
@@ -18,10 +22,13 @@ def get_yaml_config(filename: str = "plant_config.yaml") -> dict:
     # notebook_path = dbutils.notebook.entry_point.getDbutils().notebook().getContext().notebookPath().get()
     # yaml_path = "/Workspace" + "/".join(notebook_path.split("/")[:-1]) + f"/{filename}"
 
-    script_dir = os.path.dirname(os.path.abspath(__file__))  # Path where notebook.py resides
-    yaml_path = os.path.join(script_dir, filename)
+    # script_dir = os.path.dirname(os.path.abspath(__file__))  # Path where notebook.py resides
+    # script_dir = os.getcwd()
+    # yaml_path = os.path.join(script_dir, filename)
+    #
+    # logger.info(f"yaml_path",yaml_path)
 
-    with open(yaml_path, "r") as f:
+    with open(filename, "r") as f:
         config = yaml.safe_load(f)
 
     return config
