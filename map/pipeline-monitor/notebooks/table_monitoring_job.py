@@ -52,7 +52,7 @@ def process_pipelines_optimized(config: dict) -> list:
     Processes all pipelines and plants to get latest modification times.
 
     @param config: Configuration dictionary with pipeline and plant info.
-    @return: List of tuples with monitoring data.
+    @return: List of result with monitoring data.
     """
     results = []
 
@@ -87,11 +87,10 @@ def process_pipelines_optimized(config: dict) -> list:
 
             except Exception as e:
                 logger.error(f"Error processing plant '{plant_name}' in pipeline '{pipeline_name}': {e}")
-
     return results
 
 
-def write_results_to_table(results: list, config: dict) -> None:
+def write_monitoring_summary_to_table(results: list, config: dict) -> None:
     """
     Writes the monitoring results into the Delta table.
 
@@ -120,7 +119,7 @@ def main() -> None:
     config = get_yaml_config()
     create_output_table(config)
     results = process_pipelines_optimized(config)
-    write_results_to_table(results, config)
+    write_monitoring_summary_to_table(results, config)
 
 
 if __name__ == "__main__":

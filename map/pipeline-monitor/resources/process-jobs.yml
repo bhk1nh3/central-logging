@@ -19,7 +19,7 @@ resources:
       tasks:
         - task_key: run_notebook
           spark_python_task:
-            python_file: ${workspace.file_path}/notebooks/notebook.py
+            python_file: ${workspace.file_path}/notebooks/table_monitoring_job.py
             source: WORKSPACE
           job_cluster_key: dbw-jc-dbr-16-4lts-sn
       job_clusters:
