@@ -5,7 +5,7 @@
 # http://bios.intranet.bosch.com/bioslv4.txt
 
 
-OUTPUT_TABLE: "${DATABRICKS_CATALOG_NAME}.x_ops_raw_unstructured.shared_pipeline_monitoring"
+OUTPUT_TABLE: "${var.DATABRICKS_CATALOG_NAME}.x_ops_raw_unstructured.shared_pipeline_monitoring"
 
 pipelines:
   MWS:
