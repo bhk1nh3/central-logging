@@ -14,7 +14,7 @@ from logging_setup import setup_logging
 logger = setup_logging()
 
 
-def get_yaml_config(filename: str = "plant_config.yml") -> dict:
+def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     """
     Loads the YAML configuration file.
 
@@ -25,7 +25,7 @@ def get_yaml_config(filename: str = "plant_config.yml") -> dict:
         return yaml.safe_load(f)
 
 
-def create_output_table(config: dict) -> None:
+def create_monitoring_table(config: dict) -> None:
     """
     Creates the output Delta table if it doesn't already exist.
 
@@ -44,15 +44,15 @@ def create_output_table(config: dict) -> None:
     )
     USING DELTA
     """)
-    logger.info(f"Output table created: {config['OUTPUT_TABLE']}")
+    logger.info(f"Monitoring table created or already exists: {config['OUTPUT_TABLE']}")
 
 
-def process_pipelines_optimized(config: dict) -> list:
+def collect_latest_modification_data(config: dict) -> list:
     """
-    Processes all pipelines and plants to get latest modification times.
+    Collects the latest modification timestamps for each plant in each pipeline.
 
     @param config: Configuration dictionary with pipeline and plant info.
-    @return: List of result with monitoring data.
+    @return: List of results with monitoring data.
     """
     results = []
 
@@ -90,9 +90,9 @@ def process_pipelines_optimized(config: dict) -> list:
     return results
 
 
-def write_monitoring_summary_to_table(results: list, config: dict) -> None:
+def save_monitoring_results(results: list, config: dict) -> None:
     """
-    Writes the monitoring results into the Delta table.
+    Writes the collected monitoring data into the configured Delta table.
 
     @param results: List of records with monitoring data.
     @param config: Configuration dictionary with OUTPUT_TABLE info.
@@ -116,10 +116,10 @@ def main() -> None:
 
     @return: None
     """
-    config = get_yaml_config()
-    create_output_table(config)
-    results = process_pipelines_optimized(config)
-    write_monitoring_summary_to_table(results, config)
+    config = load_pipeline_config()
+    create_monitoring_table(config)
+    results = collect_latest_modification_data(config)
+    save_monitoring_results(results, config)
 
 
 if __name__ == "__main__":
