@@ -14,7 +14,7 @@ from logging_setup import setup_logging
 logger = setup_logging()
 
 
-def get_yaml_config(filename: str = "plant_config.yaml") -> dict:
+def get_yaml_config(filename: str = "plant_config.yml") -> dict:
     """
     Loads the YAML configuration file.
 
