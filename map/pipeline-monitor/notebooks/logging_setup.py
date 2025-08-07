@@ -1,24 +1,28 @@
+"""
+Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 import logging
 
 
 def setup_logging(level: int = logging.INFO) -> logging.Logger:
     """
-    Sets up a generic logger that prints only script logs to the console (no Spark or system logs).
+    Configures and returns a logger for script-level logging.
 
-    Args:
-        level (int): Logging level (e.g., logging.INFO, logging.DEBUG). Default is logging.INFO.
-    Returns:
-        logging.Logger: Configured logger instance.
+    @param level: Logging level (e.g., logging.INFO, logging.DEBUG). Default is logging.INFO.
+    @return: A configured logger instance that logs to the console.
     """
     logger = logging.getLogger(__name__)
     logger.setLevel(level)
-    logger.propagate = False  # Prevent propagation to root logger
+    logger.propagate = False
 
-    # Avoid duplicate handlers on multiple runs
     if logger.hasHandlers():
         logger.handlers.clear()
 
-    # Console handler
     console_handler = logging.StreamHandler()
     console_handler.setLevel(level)
     console_handler.setFormatter(

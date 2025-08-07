@@ -1,4 +1,11 @@
-import os
+"""
+Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 import yaml
 from pyspark.sql import functions as F
 from datetime import datetime
@@ -6,16 +13,24 @@ from logging_setup import setup_logging
 
 logger = setup_logging()
 
+
 def get_yaml_config(filename: str = "plant_config.yaml") -> dict:
     """
     Loads the YAML configuration file.
+
+    @param filename: Path to the YAML config file.
+    @return: Configuration data as a dictionary.
     """
     with open(filename, "r") as f:
         return yaml.safe_load(f)
 
-def create_output_table(config: dict):
+
+def create_output_table(config: dict) -> None:
     """
-    Creates the output table if it doesn't already exist.
+    Creates the output Delta table if it doesn't already exist.
+
+    @param config: Configuration dictionary containing OUTPUT_TABLE name.
+    @return: None
     """
     spark.sql(f"""
     CREATE TABLE IF NOT EXISTS {config["OUTPUT_TABLE"]} (
@@ -29,11 +44,15 @@ def create_output_table(config: dict):
     )
     USING DELTA
     """)
-    logger.info(f"Output table verified: {config['OUTPUT_TABLE']}")
+    logger.info(f"Output table created: {config['OUTPUT_TABLE']}")
 
-def process_pipelines_optimized(config: dict):
+
+def process_pipelines_optimized(config: dict) -> list:
     """
-    Processes all pipelines efficiently while computing current_time per plant.
+    Processes all pipelines and plants to get latest modification times.
+
+    @param config: Configuration dictionary with pipeline and plant info.
+    @return: List of tuples with monitoring data.
     """
     results = []
 
@@ -45,7 +64,7 @@ def process_pipelines_optimized(config: dict):
 
         for plant_name, plant_info in plants.items():
             sap_plant_id = plant_info["sap_plant_id"]
-
+            logger.info(f"Processing plant: {plant_name} (pipeline: {pipeline_name})")
             try:
                 df = (
                     spark.read.table(input_table)
@@ -60,45 +79,49 @@ def process_pipelines_optimized(config: dict):
                     logger.info(f"No data for plant '{plant_name}', skipping")
                     continue
 
-                # Compute per-plant time
                 current_time = datetime.now()
-
                 age_minutes = int(round((current_time.timestamp() - last_modified.timestamp()) / 60))
 
-                results.append((
-                    pipeline_name,
-                    plant_name,
-                    sap_plant_id,
-                    input_table,
-                    last_modified,
-                    current_time,
-                    age_minutes
-                ))
+                results.append((pipeline_name, plant_name, sap_plant_id, input_table,
+                                last_modified, current_time, age_minutes))
 
             except Exception as e:
                 logger.error(f"Error processing plant '{plant_name}' in pipeline '{pipeline_name}': {e}")
 
     return results
 
-def write_results_to_table(results: list, config: dict):
+
+def write_results_to_table(results: list, config: dict) -> None:
     """
-    Writes monitoring results to the Delta table.
+    Writes the monitoring results into the Delta table.
+
+    @param results: List of records with monitoring data.
+    @param config: Configuration dictionary with OUTPUT_TABLE info.
+    @return: None
     """
     if results:
         result_df = spark.createDataFrame(
             results,
-            schema=["pipeline", "plant_name", "sap_plant_id", "table_name", "last_modified", "current_timestamp", "age_minutes"]
+            schema=["pipeline", "plant_name", "sap_plant_id", "table_name",
+                    "last_modified", "current_timestamp", "age_minutes"]
         )
         result_df.write.format("delta").mode("overwrite").saveAsTable(config['OUTPUT_TABLE'])
         logger.info(f"Monitoring data written to {config['OUTPUT_TABLE']}")
     else:
         logger.info("No monitoring data to write.")
 
-def main():
+
+def main() -> None:
+    """
+    Main entry point to run the monitoring workflow.
+
+    @return: None
+    """
     config = get_yaml_config()
     create_output_table(config)
     results = process_pipelines_optimized(config)
     write_results_to_table(results, config)
+
 
 if __name__ == "__main__":
     main()
