@@ -27,8 +27,8 @@ def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     catalog = os.environ.get("DATABRICKS_CATALOG_NAME")
     logging.info(f"catalog", catalog)
     if catalog:
-        final_output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
-        logging.info(f"final output table", final_output_table)
+        config["OUTPUT_TABLE"] = f"{catalog}.{config['OUTPUT_TABLE']}"
+        logging.info(f"final output table", config["OUTPUT_TABLE"])
     else:
         logging.error("Environment variable DATABRICKS_CATALOG_NAME not set")
     return config
