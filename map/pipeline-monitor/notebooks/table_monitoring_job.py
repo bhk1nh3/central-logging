@@ -5,7 +5,6 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
-import logging
 import os
 import yaml
 from pyspark.sql import functions as F
@@ -31,9 +30,9 @@ def get_output_table_name(config: dict) -> str:
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if catalog:
-        logging.info(f"Catalog used from env: {catalog}")
+        logger.info(f"Catalog used from env: {catalog}")
     else:
-        logging.error("DATABRICKS_CATALOG_NAME not set.")
+        logger.error("DATABRICKS_CATALOG_NAME not set.")
 
     output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
     return output_table
