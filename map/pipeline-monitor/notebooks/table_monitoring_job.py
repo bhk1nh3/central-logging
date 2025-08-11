@@ -17,6 +17,9 @@ logger = setup_logging()
 def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     """
     Loads the YAML configuration file.
+
+    @param filename: Path to the YAML config file.
+    @return: Configuration as a dictionary.
     """
     with open(filename, "r") as f:
         config = yaml.safe_load(f)
@@ -25,8 +28,10 @@ def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
 
 def get_output_table_name(config: dict) -> str:
     """
-    Determines the fully qualified output table name.
-    Tries environment variable first, falls back to Spark current_catalog().
+    Builds the full output table name from catalog and config.
+
+    @param config: Configuration dictionary.
+    @return: Fully qualified table name.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if catalog:
@@ -40,9 +45,11 @@ def get_output_table_name(config: dict) -> str:
 
 def create_monitoring_table(output_table: str) -> None:
     """
-    Creates the output Delta table if it doesn't already exist.
+    Creates the Delta table if it doesn't exist.
+
+    @param output_table: Full table name.
+    @return: None
     """
-    logger.info(f"Creating table: {output_table}")
     spark.sql(f"""
     CREATE TABLE IF NOT EXISTS {output_table} (
         pipeline STRING,
@@ -60,7 +67,10 @@ def create_monitoring_table(output_table: str) -> None:
 
 def collect_latest_modification_data(config: dict) -> list:
     """
-    Collects the latest modification timestamps for each plant in each pipeline.
+    Gets latest modification times for plants.
+
+    @param config: Configuration dictionary.
+    @return: List of monitoring data tuples.
     """
     results = []
 
@@ -100,7 +110,11 @@ def collect_latest_modification_data(config: dict) -> list:
 
 def save_monitoring_results(results: list, output_table: str) -> None:
     """
-    Writes the collected monitoring data into the configured Delta table.
+    Saves monitoring data into Delta table.
+
+    @param results: List of monitoring data tuples.
+    @param output_table: Full table name.
+    @return: None
     """
     if results:
         result_df = spark.createDataFrame(
@@ -116,7 +130,9 @@ def save_monitoring_results(results: list, output_table: str) -> None:
 
 def main() -> None:
     """
-    Main entry point to run the monitoring workflow.
+    Runs the monitoring workflow.
+
+    @return: None
     """
     config = load_pipeline_config()
     output_table = get_output_table_name(config)
