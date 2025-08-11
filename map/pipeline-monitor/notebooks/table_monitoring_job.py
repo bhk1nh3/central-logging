@@ -18,33 +18,34 @@ logger = setup_logging()
 def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     """
     Loads the YAML configuration file.
-
-    @param filename: Path to the YAML config file.
-    @return: Configuration data as a dictionary.
     """
     with open(filename, "r") as f:
         config = yaml.safe_load(f)
-    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    logging.info(f"catalog", catalog)
-    dbutils.widgets.text("DATABRICKS_CATALOG_NAME", "")
-    # Now safely get the value passed via job parameters or default to empty string
-    target_catalog = dbutils.widgets.get("DATABRICKS_CATALOG_NAME")
-    if target_catalog:
-        logging.info(f"catalog",target_catalog)
-    else:
-        logging.error(f"not catalog")
     return config
 
 
-def create_monitoring_table(config: dict) -> None:
+def get_output_table_name(config: dict) -> str:
+    """
+    Determines the fully qualified output table name.
+    Tries environment variable first, falls back to Spark current_catalog().
+    """
+    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
+    if catalog:
+        logging.info(f"Catalog used from env: {catalog}")
+    else:
+        logging.error("DATABRICKS_CATALOG_NAME not set.")
+
+    output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
+    return output_table
+
+
+def create_monitoring_table(output_table: str) -> None:
     """
     Creates the output Delta table if it doesn't already exist.
-
-    @param config: Configuration dictionary containing OUTPUT_TABLE name.
-    @return: None
     """
+    logger.info(f"Creating table: {output_table}")
     spark.sql(f"""
-    CREATE TABLE IF NOT EXISTS {config["OUTPUT_TABLE"]} (
+    CREATE TABLE IF NOT EXISTS {output_table} (
         pipeline STRING,
         plant_name STRING,
         sap_plant_id STRING,
@@ -55,15 +56,12 @@ def create_monitoring_table(config: dict) -> None:
     )
     USING DELTA
     """)
-    logger.info(f"Monitoring table created or already exists: {config['OUTPUT_TABLE']}")
+    logger.info(f"Monitoring table created or already exists: {output_table}")
 
 
 def collect_latest_modification_data(config: dict) -> list:
     """
     Collects the latest modification timestamps for each plant in each pipeline.
-
-    @param config: Configuration dictionary with pipeline and plant info.
-    @return: List of results with monitoring data.
     """
     results = []
 
@@ -101,13 +99,9 @@ def collect_latest_modification_data(config: dict) -> list:
     return results
 
 
-def save_monitoring_results(results: list, config: dict) -> None:
+def save_monitoring_results(results: list, output_table: str) -> None:
     """
     Writes the collected monitoring data into the configured Delta table.
-
-    @param results: List of records with monitoring data.
-    @param config: Configuration dictionary with OUTPUT_TABLE info.
-    @return: None
     """
     if results:
         result_df = spark.createDataFrame(
@@ -115,8 +109,8 @@ def save_monitoring_results(results: list, config: dict) -> None:
             schema=["pipeline", "plant_name", "sap_plant_id", "table_name",
                     "last_modified", "current_timestamp", "age_minutes"]
         )
-        result_df.write.format("delta").mode("overwrite").saveAsTable(config['OUTPUT_TABLE'])
-        logger.info(f"Monitoring data written to {config['OUTPUT_TABLE']}")
+        result_df.write.format("delta").mode("overwrite").saveAsTable(output_table)
+        logger.info(f"Monitoring data written to {output_table}")
     else:
         logger.info("No monitoring data to write.")
 
@@ -124,14 +118,14 @@ def save_monitoring_results(results: list, config: dict) -> None:
 def main() -> None:
     """
     Main entry point to run the monitoring workflow.
-
-    @return: None
     """
     config = load_pipeline_config()
-    # create_monitoring_table(config)
-    # results = collect_latest_modification_data(config)
-    # save_monitoring_results(results, config)
+    output_table = get_output_table_name(config)
+    create_monitoring_table(output_table)
+    results = collect_latest_modification_data(config)
+    save_monitoring_results(results, output_table)
 
 
 if __name__ == "__main__":
     main()
+
