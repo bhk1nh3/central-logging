@@ -5,7 +5,8 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
-
+import logging
+import os
 import yaml
 from pyspark.sql import functions as F
 from datetime import datetime
@@ -22,7 +23,15 @@ def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     @return: Configuration data as a dictionary.
     """
     with open(filename, "r") as f:
-        return yaml.safe_load(f)
+        config = yaml.safe_load(f)
+    catalog = os.environ.get("DATABRICKS_CATALOG_NAME")
+    logging.info(f"catalog", catalog)
+    if catalog:
+        final_output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
+        logging.info(f"final output table", final_output_table)
+    else:
+        logging.error("Environment variable DATABRICKS_CATALOG_NAME not set")
+    return config
 
 
 def create_monitoring_table(config: dict) -> None:
