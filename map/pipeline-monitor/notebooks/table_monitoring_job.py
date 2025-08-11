@@ -24,7 +24,7 @@ def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     """
     with open(filename, "r") as f:
         config = yaml.safe_load(f)
-    catalog = os.environ.get("DATABRICKS_CATALOG_NAME")
+    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     logging.info(f"catalog", catalog)
     if catalog:
         config["OUTPUT_TABLE"] = f"{catalog}.{config['OUTPUT_TABLE']}"
