@@ -26,11 +26,13 @@ def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
         config = yaml.safe_load(f)
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     logging.info(f"catalog", catalog)
-    if catalog:
-        config["OUTPUT_TABLE"] = f"{catalog}.{config['OUTPUT_TABLE']}"
-        logging.info(f"final output table", config["OUTPUT_TABLE"])
+    dbutils.widgets.text("DATABRICKS_CATALOG_NAME", "")
+    # Now safely get the value passed via job parameters or default to empty string
+    target_catalog = dbutils.widgets.get("DATABRICKS_CATALOG_NAME")
+    if target_catalog:
+        logging.info(f"catalog",target_catalog)
     else:
-        logging.error("Environment variable DATABRICKS_CATALOG_NAME not set")
+        logging.error(f"not catalog")
     return config
 
 
@@ -126,9 +128,9 @@ def main() -> None:
     @return: None
     """
     config = load_pipeline_config()
-    create_monitoring_table(config)
-    results = collect_latest_modification_data(config)
-    save_monitoring_results(results, config)
+    # create_monitoring_table(config)
+    # results = collect_latest_modification_data(config)
+    # save_monitoring_results(results, config)
 
 
 if __name__ == "__main__":
