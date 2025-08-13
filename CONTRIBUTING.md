@@ -233,7 +233,7 @@ reassurance that you didn't break anything accidentally.
 
 We implement the 
 [_git flow_](http://nvie.com/posts/a-successful-git-branching-model). Write 
-access to the `master`, `develop` and `release` branches is restricted to 
+access to the `main`, `develop` and `release` branches is restricted to 
 repository maintainers while everybody can create and push `feature` branches.
 All changes on `develop` should be made by way of a merged and reviewed 
 `feature` branch.

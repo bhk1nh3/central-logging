@@ -181,4 +181,4 @@ exclude = [
 [project.urls]
 # URLs for the project
 Homepage = "https://github.boschdevcloud.com/bios-asc/central-logging"
-License = "https://github.boschdevcloud.com/bios-asc/central-logging/blob/master/LICENSE.txt"
+License = "https://github.boschdevcloud.com/bios-asc/central-logging/blob/main/LICENSE.txt"
