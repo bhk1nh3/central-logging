@@ -1,0 +1,11 @@
+{
+ "proxies":
+ {
+   "default":
+   {
+     "httpProxy": "http://host.docker.internal:3128",
+     "httpsProxy": "http://host.docker.internal:3128",
+     "noProxy": "localhost"
+   }
+ }
+}

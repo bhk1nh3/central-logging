@@ -1,19 +1,3 @@
-#AnP MES
-"anphybridolappipeline|an0vm00030.de.bosch.com": actual_consumer
-"anpcd4olappipeline|an0vm00030.de.bosch.com": actual_consumer
-"anpbsolappipeline|an0vm00030.de.bosch.com": actual_consumer
-"anpquerypipeline|an0vm00030.de.bosch.com": actual_consumer
-"anpolapsarpipeline|an0vm00030.de.bosch.com": actual_consumer
-
-#BrgP
-"brgmes4pipeline|brgvm00127.emea.bosch.com": actual_consumer
-
-
-#CljIP MES
-"cljap04pipeline|cljvm00356.emea.bosch.com": actual_consumer
-"cljap03pipeline|cljvm00356.emea.bosch.com": actual_consumer
-"cljap02pipeline|cljvm00356.emea.bosch.com": actual_consumer
-
 #HTvP MES
 "htvolap5pipeline|htvvm00724.emea.bosch.com": actual_consumer
 "htvolap4pipeline|htvvm00724.emea.bosch.com": actual_consumer
@@ -26,26 +10,16 @@
 "jumes28pipeline|ju2vm00257.us.bosch.com": actual_consumer
 "jumes2pipeline|ju2vm00257.us.bosch.com": actual_consumer
 "jumes16pipeline|ju2vm00257.us.bosch.com": actual_consumer
-"jumes29pipeline|ju2vm00257.us.bosch.com": actual_consumer
-
-#MdP MES
-"mduss6_qualpipeline|md0vm00158.emea.bosch.com": actual_consumer
-"mdmpt04a_pps3qualpipeline|md0vm00158.emea.bosch.com": actual_consumer
-"mdmpt02a_pas6qualpipeline|md0vm00158.emea.bosch.com": actual_consumer
-"mdmpt01a_uss5qualpipeline|md0vm00158.emea.bosch.com": actual_consumer
+"jumes11pipeline|ju2vm00257.us.bosch.com": actual_consumer
+"jumes18pipeline|ju2vm00257.us.bosch.com": actual_consumer
+"jumes9pipeline|ju2vm00257.us.bosch.com": actual_consumer
 
 
-#NhP MES
-"nhopc09pipeline|nh0vm00086.apac.bosch.com": actual_consumer
 
 #RtP2 MES
 "rtp2ap1pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "rtmes5pipeline|rt0vm00352.de.bosch.com": actual_consumer
-"brgmes4pipeline|rt0vm00352.de.bosch.com": actual_consumer
 
-#RtP2 Radar
-"htvpradarpipeline|htvvm612.emea.bosch.com": actual_consumer
-"jup1radarpipeline|ju2vm00257.us.bosch.com": actual_consumer
 
 
 #SzP MES
@@ -54,18 +28,11 @@
 #SzhP MES
 "wujdbl40pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl36pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"wujdbl34pipeline|szhvm00387.apac.bosch.com	": actual_consumer
+"wujdbl34pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl32pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl17pipeline|szhvm00387.apac.bosch.com": actual_consumer
 "wujdbl11pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl64pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl60pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl58pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl56pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl54pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl52pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"sudbl50pipeline|szhvm00387.apac.bosch.com": actual_consumer
-"pg1mes1pipeline|szhvm224.apac.bosch.com": actual_consumer
+
 
 #Mop MES
 "momes2pipeline|mo0vm00026.emea.bosch.com": actual_consumer
@@ -74,18 +41,7 @@
 "pressfitpipeline|sz0vm00334.de.bosch.com": actual_consumer
 
 #Rtp2 Webscada
-"sepvisiondbcpipeline|rt0vm00352.de.bosch.com": actual_consumer
-"sepvisionheatsinkpipeline|rt0vm00352.de.bosch.com": actual_consumer
-"proc_pe_main_SpiPM5Pipeline|rt0vm1099.de.bosch.com": actual_consumer
+"proc_processdetails_webscada_SpiPM5Pipeline|rt0vm00352.de.bosch.com": actual_consumer
 "pdbpickplacepipeline|rt0vm00352.de.bosch.com": actual_consumer
-"viscom_aoi_pm5_pipeline|rt0vm00352.de.bosch.com": actual_consumer
-"cu_bonder|rt0vm00352.de.bosch.com": actual_consumer
 
-#szhp webscada
-"webscada_ib2_cc_c100_trace|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c110_trace|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c120_trace|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c100_header|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c110_header|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c120_header|szhvm224.apac.bosch.com": actual_consumer
-"webscada_ib2_cc_c010_trace|szhvm224.apac.bosch.com": actual_consumer
+

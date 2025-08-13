@@ -1,0 +1,40 @@
+# Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+resources:
+  jobs:
+    pipeline-monitor-setup:
+      name: Pipeline Monitor Setup
+      description: Initial setup of tables, views and others for the MWS pipeline monitor.
+      queue:
+        enabled: true
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0 * * * ?"   # Every hour
+        timezone_id: UTC
+        pause_status: PAUSED
+      tasks:
+        - task_key: run_notebook
+          spark_python_task:
+            python_file: ${workspace.file_path}/notebooks/notebook.py
+            source: WORKSPACE
+          job_cluster_key: dbw-jc-dbr-16-4lts-sn
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-16-4lts-sn
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            azure_attributes:
+              first_on_demand: 1
+              availability: SPOT_WITH_FALLBACK_AZURE
+              spot_bid_max_price: -1.0
+            node_type_id: Standard_D4d_v4
+            runtime_engine: STANDARD
+            enable_elastic_disk: true
+            kind: CLASSIC_PREVIEW
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
+            single_user_name: ${workspace.current_user.userName}
+            is_single_node: true
+            num_workers: 1

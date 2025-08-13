@@ -1,0 +1,28 @@
+pipelines:
+  MWS:
+    table: bmlpdp_x_me_emea_p.x_mws_harmonization.mws_test_steps
+    plants:
+      AnP:
+        sap_plant_id: "0850"
+      HtvP:
+        sap_plant_id: "6580"
+      CljP:
+        sap_plant_id: "53F0"
+      MdP:
+        sap_plant_id: "9650"
+      BrgP:
+        sap_plant_id: "8150"
+      SzP:
+        sap_plant_id: "8100"
+      RtP:
+        sap_plant_id: "0780"
+      CeaP:
+        sap_plant_id: "3020"
+      JuP:
+        sap_plant_id: "8640"
+      NhP:
+        sap_plant_id: "1760"
+      SzhP:
+        sap_plant_id: "369W"
+      WujP:
+        sap_plant_id: "369V"

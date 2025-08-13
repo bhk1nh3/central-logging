@@ -1,165 +1,38 @@
 
+#CLDA
+"AnP/AtmoUMC/adt/dispensing2kPiston/AECurveData/Various/JSON/Raw/Queue|an0vm00030.de.bosch.com": actual_consumer
+"AnP/AtmoUMC/adt/dispensing2kScrew/AECurveData/Various/JSON/Duplicated/Queue|an0vm00030.de.bosch.com": actual_consumer
 
 #MES
-"PgP1/MES/OGG/CDC/Pg1mes1/JsonTransac/Raw/Queue|pg0vm00018.apac.bosch.com" : actual_consumer
+"PgP1/MES/OGG/CDC/Pg1mes1/JsonTransac/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
 
-#Radar
-"RtP2/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|rt0vm00352.de.bosch.com" : actual_consumer
-"BrgP/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|brgvm00127.emea.bosch.com" : actual_consumer
-"WujP/MRR/CCS/MrrXml/Pool/Json/Enriched/Queue|wujvm00065.apac.bosch.com": actual_consumer
-
-#MWS_XML
-"AnP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|an0vm00030.de.bosch.com" : actual_consumer
-"BrgP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|brgvm00127.emea.bosch.com" : actual_consumer
-"CljP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|cljvm00356.emea.bosch.com" : actual_consumer
-"HtvP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|htvvm00724.emea.bosch.com" : actual_consumer
-"JuP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|ju2vm00257.us.bosch.com"  : actual_consumer
-"MoP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|mo0vm00026.emea.bosch.com" : actual_consumer
-"NhP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|nh0vm00086.apac.bosch.com" : actual_consumer
-"RBEM/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|md0vm00158.emea.bosch.com" : actual_consumer
-"RtP2/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|rt0vm1099.de.bosch.com" : actual_consumer
-"SzhP1/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|szhvm00387.apac.bosch.com" : actual_consumer
-"SzP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|sz0vm292.de.bosch.com" : actual_consumer
-"WujP/MWS/MwsServer/Xml/Pool/Xml/Compressed/Queue|wujvm00065.apac.bosch.com" : actual_consumer
+#Rtp2 webscada
+"que/pm5bwwknsbonder/bww/v1/csv2json/json/n/rtp2/main|rt0vm00352.de.bosch.com": actual_consumer
+"RtP2/BWW/KNS/AccessDB/PROSIDB/Json/Raw/Queue|rt0vm00352.de.bosch.com": actual_consumer
+"que/pm6tfmasmpt/raw/v1/vasapi/json/n/rtp2/tfm/asmpt/aoieven|rt0vm00352.de.bosch.com": actual_consumer
+"que/pm6tfmasmpt/raw/v1/vasapi/json/n/rtp2/tfm/asmpt/changeevent|rt0vm00352.de.bosch.com": actual_consumer
+"que/pm6tfmasmpt/raw/v1/vasapi/json/n/rtp2/tfm/asmpt/cleaningevent|rt0vm00352.de.bosch.com": actual_consumer
+"que/pm6tfmasmpt/raw/v1/vasapi/json/n/rtp2/tfm/asmpt/degatingevent|rt0vm00352.de.bosch.com": actual_consumer
+"que/pm6tfmasmpt/raw/v1/vasapi/json/n/rtp2/tfm/asmpt/errorevent|rt0vm00352.de.bosch.com": actual_consumer
+"que/pm6tfmasmpt/raw/v1/vasapi/json/n/rtp2/tfm/asmpt/mediaevent|rt0vm00352.de.bosch.com": actual_consumer
+"que/pm6tfmasmpt/raw/v1/vasapi/json/n/rtp2/tfm/asmpt/moldingevent|rt0vm00352.de.bosch.com": actual_consumer
+"que/pm6tfmasmpt/raw/v1/vasapi/json/n/rtp2/tfm/asmpt/performanceevent|rt0vm00352.de.bosch.com": actual_consumer
+"que/pm6tfmasmpt/raw/v1/vasapi/json/n/rtp2/tfm/asmpt/preheatevent|rt0vm00352.de.bosch.com": actual_consumer
 
 
-#SMT Queues
-#AnP
-"AnP/AOI/Pool/Json/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
-"AnP/LMP/Pool/Json/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
-"AnP/Pool/Pool/PlcError/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
-"AnP/RFL/Rehm/Json/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
-"AnP/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
-"AnP/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
-"AnP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
-"AnP/SPP/Ekra/Json/Pool/Json/Extended/Queue|an0vm020.de.bosch.com":  actual_consumer
-
-#BrgP
-"BrgP/AOI/Pool/Json/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
-"BrgP/LMP/Pool/Json/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
-"BrgP/Pool/Pool/PlcError/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
-"BrgP/RFL/Rehm/Json/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
-"BrgP/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
-"BrgP/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
-"BrgP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
-"BrgP/SPP/Ekra/Json/Pool/Json/Extended/Queue|brgvm00127.emea.bosch.com":  actual_consumer
-
-#CljP
-"CljP/AOI/Pool/Json/Pool/Json/Extended/Queue|cljvm00356.emea.bosch.com":  actual_consumer
-"CljP/LMP/Pool/Json/Pool/Json/Extended/Queue|cljvm00356.emea.bosch.com":  actual_consumer
-"CljP/Pool/Pool/PlcError/Pool/Json/Extended/Queue|cljvm00356.emea.bosch.com":  actual_consumer
-"CljP/RFL/Rehm/Json/Pool/Json/Extended/Queue|cljvm00356.emea.bosch.com":  actual_consumer
-"CljP/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|cljvm00356.emea.bosch.com":  actual_consumer
-"CljP/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|cljvm00356.emea.bosch.com":  actual_consumer
-"CljP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|cljvm00356.emea.bosch.com":  actual_consumer
-"CljP/SPP/Ekra/Json/Pool/Json/Extended/Queue|cljvm00356.emea.bosch.com":  actual_consumer
-
-#Jup1
-"JuP1/AOI/Pool/Json/Pool/Json/Extended/Queue|ju2vm00257.us.bosch.com":  actual_consumer
-"JuP1/LMP/Pool/Json/Pool/Json/Extended/Queue|ju2vm00257.us.bosch.com":  actual_consumer
-"JuP1/Pool/Pool/PlcError/Pool/Json/Extended/Queue|ju2vm00257.us.bosch.com":  actual_consumer
-"JuP1/RFL/Rehm/Json/Pool/Json/Extended/Queue|ju2vm00257.us.bosch.com":  actual_consumer
-"JuP1/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|ju2vm00257.us.bosch.com":  actual_consumer
-"JuP1/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|ju2vm00257.us.bosch.com":  actual_consumer
-"JuP1/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|ju2vm00257.us.bosch.com":  actual_consumer
-"JuP1/SPP/Ekra/Json/Pool/Json/Extended/Queue|ju2vm00257.us.bosch.com":  actual_consumer
-
-#HtvP
-"HtvP/AOI/Pool/Json/Pool/Json/Extended/Queue|htvvm00724.emea.bosch.com":  actual_consumer
-"HtvP/LMP/Pool/Json/Pool/Json/Extended/Queue|htvvm00724.emea.bosch.com":  actual_consumer
-"HtvP/Pool/Pool/PlcError/Pool/Json/Extended/Queue|htvvm00724.emea.bosch.com":  actual_consumer
-"HtvP/RFL/Rehm/Json/Pool/Json/Extended/Queue|htvvm00724.emea.bosch.com":  actual_consumer
-"HtvP/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|htvvm00724.emea.bosch.com":  actual_consumer
-"HtvP/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|htvvm00724.emea.bosch.com":  actual_consumer
-"HtvP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|htvvm00724.emea.bosch.com":  actual_consumer
-"HtvP/SPP/Ekra/Json/Pool/Json/Extended/Queue|htvvm00724.emea.bosch.com":  actual_consumer
-
-
-#MoP
-"MoP/AOI/Pool/Json/Pool/Json/Extended/Queue|mo0vm00026.emea.bosch.com":  actual_consumer
-"MoP/LMP/Pool/Json/Pool/Json/Extended/Queue|mo0vm00026.emea.bosch.com":  actual_consumer
-"MoP/Pool/Pool/PlcError/Pool/Json/Extended/Queue|mo0vm00026.emea.bosch.com":  actual_consumer
-"MoP/RFL/Rehm/Json/Pool/Json/Extended/Queue|mo0vm00026.emea.bosch.com":  actual_consumer
-"MoP/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|mo0vm00026.emea.bosch.com":  actual_consumer
-"MoP/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|mo0vm00026.emea.bosch.com":  actual_consumer
-"MoP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|mo0vm00026.emea.bosch.com":  actual_consumer
-"MoP/SPP/Ekra/Json/Pool/Json/Extended/Queue|mo0vm00026.emea.bosch.com":  actual_consumer
-
-#MdP
-"RBEM/AOI/Pool/Json/Pool/Json/Extended/Queue|md0vm126.emea.bosch.com":  actual_consumer
-"RBEM/LMP/Pool/Json/Pool/Json/Extended/Queue|md0vm126.emea.bosch.com":  actual_consumer
-"RBEM/Pool/Pool/PlcError/Pool/Json/Extended/Queue|md0vm126.emea.bosch.com":  actual_consumer
-"RBEM/RFL/Rehm/Json/Pool/Json/Extended/Queue|md0vm126.emea.bosch.com":  actual_consumer
-"RBEM/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|md0vm126.emea.bosch.com":  actual_consumer
-"RBEM/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|md0vm126.emea.bosch.com":  actual_consumer
-"RBEM/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|md0vm126.emea.bosch.com":  actual_consumer
-"RBEM/SPP/Ekra/Json/Pool/Json/Extended/Queue|md0vm126.emea.bosch.com":  actual_consumer
-
-#NhP1
-"NhP1/AOI/Pool/Json/Pool/Json/Extended/Queue|nh0vm00086.apac.bosch.com":  actual_consumer
-"NhP1/LMP/Pool/Json/Pool/Json/Extended/Queue|nh0vm00086.apac.bosch.com":  actual_consumer
-"NhP1/Pool/Pool/PlcError/Pool/Json/Extended/Queue|nh0vm00086.apac.bosch.com":  actual_consumer
-"NhP1/RFL/Rehm/Json/Pool/Json/Extended/Queue|nh0vm00086.apac.bosch.com":  actual_consumer
-"NhP1/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|nh0vm00086.apac.bosch.com":  actual_consumer
-"NhP1/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|nh0vm00086.apac.bosch.com":  actual_consumer
-"NhP1/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|nh0vm00086.apac.bosch.com":  actual_consumer
-"NhP1/SPP/Ekra/Json/Pool/Json/Extended/Queue|nh0vm00086.apac.bosch.com":  actual_consumer
-
-#PgP1
-"PgP1/AOI/Pool/Json/Pool/Json/Extended/Queue|pg0vm00018.apac.bosch.com":  actual_consumer
-"PgP1/LMP/Pool/Json/Pool/Json/Extended/Queue|pg0vm00018.apac.bosch.com":  actual_consumer
-"PgP1/Pool/Pool/PlcError/Pool/Json/Extended/Queue|pg0vm00018.apac.bosch.com":  actual_consumer
-"PgP1/RFL/Rehm/Json/Pool/Json/Extended/Queue|pg0vm00018.apac.bosch.com":  actual_consumer
-"PgP1/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|pg0vm00018.apac.bosch.com":  actual_consumer
-"PgP1/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|pg0vm00018.apac.bosch.com":  actual_consumer
-"PgP1/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|pg0vm00018.apac.bosch.com":  actual_consumer
-"PgP1/SPP/Ekra/Json/Pool/Json/Extended/Queue|pg0vm00018.apac.bosch.com":  actual_consumer
-
-#RtP2
-"RtP2/AOI/Pool/Json/Pool/Json/Extended/Queue|rt0vm00352.de.bosch.com":  actual_consumer
-"RtP2/LMP/Pool/Json/Pool/Json/Extended/Queue|rt0vm00352.de.bosch.com":  actual_consumer
-"RtP2/Pool/Pool/PlcError/Pool/Json/Extended/Queue|rt0vm00352.de.bosch.com":  actual_consumer
-"RtP2/RFL/Rehm/Json/Pool/Json/Extended/Queue|rt0vm00352.de.bosch.com":  actual_consumer
-"RtP2/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|rt0vm00352.de.bosch.com":  actual_consumer
-"RtP2/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|rt0vm00352.de.bosch.com":  actual_consumer
-"RtP2/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|rt0vm00352.de.bosch.com":  actual_consumer
-"RtP2/SPP/Ekra/Json/Pool/Json/Extended/Queue|rt0vm00352.de.bosch.com":  actual_consumer
-
-#SzhP
-"SzhP1/AOI/Pool/Json/Pool/Json/Extended/Queue|szhvm224.apac.bosch.com":  actual_consumer
-"SzhP1/LMP/Pool/Json/Pool/Json/Extended/Queue|szhvm224.apac.bosch.com":  actual_consumer
-"SzhP1/Pool/Pool/PlcError/Pool/Json/Extended/Queue|szhvm224.apac.bosch.com":  actual_consumer
-"SzhP1/RFL/Rehm/Json/Pool/Json/Extended/Queue|szhvm224.apac.bosch.com":  actual_consumer
-"SzhP1/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|szhvm224.apac.bosch.com":  actual_consumer
-"SzhP1/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|szhvm224.apac.bosch.com":  actual_consumer
-"SzhP1/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|szhvm224.apac.bosch.com":  actual_consumer
-"SzhP1/SPP/Ekra/Json/Pool/Json/Extended/Queue|szhvm224.apac.bosch.com":  actual_consumer
-
-#SzP
-"SzP/AOI/Pool/Json/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
-"SzP/LMP/Pool/Json/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
-"SzP/Pool/Pool/PlcError/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
-"SzP/RFL/Rehm/Json/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
-"SzP/SMD/Panasonic/ProgramDataEvent/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
-"SzP/SMD/Panasonic/TraceDataEvent/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
-"SzP/SPI/KohYoung/SpiEvent/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
-"SzP/SPP/Ekra/Json/Pool/Json/Extended/Queue|sz0vm00334.de.bosch.com":  actual_consumer
-
-#wjup
-"WujP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com": actual_consumer
-"WujP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com": actual_consumer
-"WujP/VCU/PLC/StationError/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com": actual_consumer
+#wjup webscada
+"WujP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|wujvm00065.apac.bosch.com": actual_consumer
+"WujP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|wujvm00065.apac.bosch.com": actual_consumer
+"WujP/VCU/PLC/StationError/Vasapi/Json/Raw/Queue|wujvm00065.apac.bosch.com": actual_consumer
 
 #clj webscada
 "CljP/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com": actual_consumer
-"CljP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com":actual_consumer
+"CljP/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com": actual_consumer
 "CljP/VCU/PLC/StationError/Vasapi/Json/Raw/Queue|cljvm00356.emea.bosch.com": actual_consumer
 
 #Pgp1 webscada
 "PgP1/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
 "PgP1/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
 "PgP1/VCU/PLC/StationError/Vasapi/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
+"PgP1/L216/PLC/OpticalBonding/Pool/Json/Raw/Queue|pg0vm00018.apac.bosch.com": actual_consumer
 
-
-"PgP1/VCU/PLC/Tightening/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
-"PgP1/VCU/PLC/Dispensing/Vasapi/Json/Raw/Queue|szhvm224.apac.bosch.com" : actual_consumer
