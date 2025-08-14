@@ -7,6 +7,7 @@
 # This is a Databricks asset bundle definition according to the schema:
 # yaml-language-server: $schema=/usr/share/schemas/databricks-bundle-configuration.schema.json
 # See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+
 bundle:
   name: ${var.DATABRICKS_BUNDLE_DESIGNATOR}
   databricks_cli_version: ">= 0.247.1"

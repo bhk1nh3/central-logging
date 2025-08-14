@@ -9,7 +9,15 @@
           }
         ]
       },
-      "process_jobs": {},
+      "process_jobs": {
+        "pipeline-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        }
+      },
       "cleanup_jobs": {},
       "cleanup_volume_paths": [
         "dbfs:/Volumes/$BUNDLE_VAR_DATABRICKS_CATALOG_NAME/x_ppl/ops-config/$BUNDLE_VAR_DATABRICKS_BUNDLE_DESIGNATOR"
@@ -23,7 +31,15 @@
           }
         ]
       },
-      "process_jobs": {},
+      "process_jobs": {
+        "pipeline-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        }
+      },
       "cleanup_jobs": {},
       "cleanup_volume_paths": [
         "dbfs:/Volumes/$BUNDLE_VAR_DATABRICKS_CATALOG_NAME/x_ppl/ops-config/$BUNDLE_VAR_DATABRICKS_BUNDLE_DESIGNATOR"
@@ -37,7 +53,15 @@
           }
         ]
       },
-      "process_jobs": {},
+      "process_jobs": {
+        "pipeline-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        }
+      },
       "cleanup_jobs": {},
       "cleanup_volume_paths": []
     }

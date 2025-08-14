@@ -4,6 +4,10 @@
 # which accompanies this distribution, and is available at
 # http://bios.intranet.bosch.com/bioslv4.txt
 
+# This is a Databricks asset bundle definition according to the schema:
+# yaml-language-server: $schema=/usr/share/schemas/databricks-bundle-configuration.schema.json
+# See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+
 resources:
   jobs:
     pipeline-monitor-setup:
@@ -27,9 +31,7 @@ resources:
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
-              first_on_demand: 1
-              availability: SPOT_WITH_FALLBACK_AZURE
-              spot_bid_max_price: -1.0
+              availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
             node_type_id: Standard_D4d_v4
