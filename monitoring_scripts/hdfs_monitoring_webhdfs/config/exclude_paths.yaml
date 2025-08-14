@@ -16,6 +16,9 @@
 "mes_pdamda|SzhP1|proc/mes_pdamda/pda-mda/vasapi/jam/transformed": false
 "mes_pdamda|SzhP1|proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed": false
 "mes_pdamda|HtvP|proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed": false
+"mes_pdamda|JuP1|proc/mes_pdamda/pda-mda/vasapi/part_missing/transformed": false
+"mes_pdamda|JuP1|proc/mes_pdamda/pda-mda/vasapi/quantities/transformed": false
+"mes_pdamda|JuP1|proc/mes_pdamda/pda-mda/vasapi/performance_data/transformed": false
 "mes|SzhP1|proc/wujdbl11/mes/parsing-backup/mes-components": false
 "matdb|SzhP1|proc/matdb/mat_mat_data_arch": false
 "matdb|SzhP1|proc/matdb/msl_definition_wujp": false
