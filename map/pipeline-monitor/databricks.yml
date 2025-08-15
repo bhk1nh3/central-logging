@@ -24,6 +24,9 @@ variables:
     description: The GitHub actor that triggered the bundle deployment
   GITHUB_REF:
     description: The fully-formatted GitHub reference of the bundle deployment
+  databricks_pause_status:
+    description: The Databricks pause status for job triggers.
+    default: UNPAUSED
 
 # These are the default workspace settings
 workspace:
