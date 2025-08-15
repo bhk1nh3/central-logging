@@ -25,7 +25,7 @@ variables:
   GITHUB_REF:
     description: The fully-formatted GitHub reference of the bundle deployment
   databricks_pause_status:
-    description: The Databricks pause status for job triggers.
+    description: The Databricks pause status for job triggers
     default: UNPAUSED
 
 # These are the default workspace settings
@@ -67,6 +67,8 @@ targets:
         bundle_target: ${bundle.target}
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
+    variables:
+      databricks_pause_status: PAUSED
   # The target for quality assessment and testing purposes.
   quality-assurance:
     run_as:
