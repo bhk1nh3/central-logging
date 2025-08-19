@@ -45,8 +45,8 @@ include:
 # Specifies a list of path patterns to include common files outside of the bundle configuration.
 sync:
   include:
-    - notebooks/*.py
-    - notebooks/*.yml
+    - pipeline_monitor_scripts/*.py
+    - config/*.yml
 
 targets:
   # The target for development purposes. This target is the default.
