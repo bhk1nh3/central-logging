@@ -14,14 +14,16 @@ from logging_setup import setup_logging
 logger = setup_logging()
 
 
-def load_pipeline_config(filename: str = "config/plant_config.yml") -> dict:
+def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     """
     Loads the YAML configuration file.
 
     @param filename: Path to the YAML config file.
     @return: Configuration as a dictionary.
     """
-    with open(filename, "r") as f:
+    parent_dir = os.path.dirname(os.getcwd())
+    yaml_path = os.path.join(parent_dir, "config", filename)
+    with open(yaml_path, "r") as f:
         config = yaml.safe_load(f)
     return config
 
@@ -122,7 +124,7 @@ def save_monitoring_results(results: list, output_table: str) -> None:
             schema=["pipeline", "plant_name", "sap_plant_id", "table_name",
                     "last_modified", "current_timestamp", "age_minutes"]
         )
-        result_df.write.format("delta").mode("overwrite").saveAsTable(output_table)
+        result_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(output_table)
         logger.info(f"Monitoring data written to {output_table}")
     else:
         logger.info("No monitoring data to write.")
