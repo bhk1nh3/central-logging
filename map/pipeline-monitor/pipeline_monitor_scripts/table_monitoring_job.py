@@ -60,7 +60,8 @@ def create_monitoring_table(output_table: str) -> None:
         table_name STRING,
         last_modified TIMESTAMP,
         current_timestamp TIMESTAMP,
-        age_minutes BIGINT
+        age_minutes BIGINT,
+        date date
     )
     USING DELTA
     """)
@@ -101,9 +102,10 @@ def collect_latest_modification_data(config: dict) -> list:
 
                 current_time = datetime.now()
                 age_minutes = int(round((current_time.timestamp() - last_modified.timestamp()) / 60))
+                date = last_modified.date()
 
                 results.append((pipeline_name, plant_name, sap_plant_id, input_table,
-                                last_modified, current_time, age_minutes))
+                                last_modified, current_time, age_minutes, date))
 
             except Exception as e:
                 logger.error(f"Error processing plant '{plant_name}' in pipeline '{pipeline_name}': {e}")
@@ -122,9 +124,9 @@ def save_monitoring_results(results: list, output_table: str) -> None:
         result_df = spark.createDataFrame(
             results,
             schema=["pipeline", "plant_name", "sap_plant_id", "table_name",
-                    "last_modified", "current_timestamp", "age_minutes"]
+                    "last_modified", "current_timestamp", "age_minutes", "date"]
         )
-        result_df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(output_table)
+        result_df.write.format("delta").mode("append").option("overwriteSchema", "true").saveAsTable(output_table)
         logger.info(f"Monitoring data written to {output_table}")
     else:
         logger.info("No monitoring data to write.")
