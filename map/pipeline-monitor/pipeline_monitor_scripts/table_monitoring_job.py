@@ -9,7 +9,6 @@ import os
 import yaml
 from pyspark.sql import functions as F
 from datetime import datetime, timedelta
-import pyspark.pandas as ps
 from logging_setup import setup_logging
 
 logger = setup_logging()
