@@ -17,7 +17,7 @@ on:
   # Triggers the workflow on push or pull request events
   push:
     branches:
-      - master
+      - main
     paths:
       - 'map/pipeline-monitor/**'
   pull_request:
@@ -28,7 +28,7 @@ on:
       - closed
     branches: 
       - develop
-      - master
+      - main
     paths:
       - 'map/pipeline-monitor/**'
 
