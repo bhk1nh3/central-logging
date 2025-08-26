@@ -68,7 +68,7 @@ def create_monitoring_table(output_table: str) -> None:
     logger.info(f"Monitoring table created or already exists: {output_table}")
 
 
-def fetch_latest_modification_times(table_name: str, plant_id_list: list, last_24h_only: bool = True):
+def fetch_latest_modification_times(table_name: str, plant_id_list: list) -> DataFrame:
     """
     Fetch the latest file modification times for given plants from the specified table.
     Returns a Spark DataFrame instead of collecting to Python.
@@ -105,7 +105,7 @@ def fetch_latest_modification_times(table_name: str, plant_id_list: list, last_2
         return spark.createDataFrame([], empty_schema)
 
 
-def process_pipeline_monitoring_data(config: dict, output_table: str):
+def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
     """
     Process monitoring data for all pipelines and append to Delta table.
     All processing is done in Spark DataFrames.
