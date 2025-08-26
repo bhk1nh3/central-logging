@@ -7,6 +7,7 @@
 # This is a Databricks asset bundle definition according to the schema:
 # yaml-language-server: $schema=/usr/share/schemas/databricks-bundle-configuration.schema.json
 # See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+
 bundle:
   name: ${var.DATABRICKS_BUNDLE_DESIGNATOR}
   databricks_cli_version: ">= 0.247.1"
@@ -23,6 +24,9 @@ variables:
     description: The GitHub actor that triggered the bundle deployment
   GITHUB_REF:
     description: The fully-formatted GitHub reference of the bundle deployment
+  databricks_pause_status:
+    description: The Databricks pause status for job triggers
+    default: PAUSED
 
 # These are the default workspace settings
 workspace:
@@ -41,8 +45,8 @@ include:
 # Specifies a list of path patterns to include common files outside of the bundle configuration.
 sync:
   include:
-    - notebooks/*.py
-    - notebooks/*.yml
+    - pipeline_monitor_scripts/*.py
+    - config/*.yml
 
 targets:
   # The target for development purposes. This target is the default.
@@ -63,6 +67,8 @@ targets:
         bundle_target: ${bundle.target}
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
+    variables:
+      databricks_pause_status: PAUSED
   # The target for quality assessment and testing purposes.
   quality-assurance:
     run_as:

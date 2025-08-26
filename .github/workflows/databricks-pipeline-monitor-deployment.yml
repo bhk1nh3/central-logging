@@ -66,14 +66,14 @@ jobs:
       # Derive Databricks pipeline environment variables
       - name: 'Derive environment variables'
         run: |
-          if [ "$GITHUB_BASE_REF" == 'develop' ]; then
+          if [ "$GITHUB_BASE_REF" == 'develop' -a "${GITHUB_HEAD_REF:0:8}" == 'feature/' ]; then
             printf 'DEPLOYMENT_TARGET=development\n' \
               >> "$GITHUB_ENV"
             if [ "${{ github.event.action }}" == 'closed' ]; then
               printf 'CLEANUP_DEPLOYMENT=true\n' \
                 >> "$GITHUB_ENV"
             fi
-          elif [ "$GITHUB_BASE_REF" == 'main' ]; then
+          elif [ "$GITHUB_BASE_REF" == 'main' -a "${GITHUB_HEAD_REF:0:8}" == 'release/' ]; then
             printf 'DEPLOYMENT_TARGET=quality-assurance\n' \
               >> "$GITHUB_ENV"
             if [ "${{ github.event.action }}" == 'closed' ]; then
@@ -83,20 +83,24 @@ jobs:
           elif [ "$GITHUB_REF_NAME" == 'main' ]; then
             printf 'DEPLOYMENT_TARGET=production\n' \
               >> "$GITHUB_ENV"
+          else
+            printf '::error %sThe head branch (%s) is misconfigured for Databricks deployments!\n' \
+              "title=Wrong Pull Request Setup::" "$GITHUB_HEAD_REF"
+            exit 1
           fi
       # Set Databricks pipeline deployment variables
       - name: 'Set deployment variables'
         id: set-variables
         working-directory: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
         run: |
-            printf 'deployment_bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" \
-              >> "$GITHUB_OUTPUT"
-            printf 'deployment_matrix=%s\n' \
-              "$(jq -c --arg target "$DEPLOYMENT_TARGET" \
-              '.bundle_targets[$target].deployment_matrix' "$DEPLOYMENT_CONFIG_FILE")" \
-              >> "$GITHUB_OUTPUT"
-            printf 'cleanup_deployment=%s\n' "${CLEANUP_DEPLOYMENT:-false}" \
-              >> "$GITHUB_OUTPUT"
+          printf 'deployment_bundle_path=%s\n' "$DEPLOYMENT_BUNDLE_PATH" \
+            >> "$GITHUB_OUTPUT"
+          printf 'deployment_matrix=%s\n' \
+            "$(jq -c --arg target "$DEPLOYMENT_TARGET" \
+            '.bundle_targets[$target].deployment_matrix' "$DEPLOYMENT_CONFIG_FILE")" \
+            >> "$GITHUB_OUTPUT"
+          printf 'cleanup_deployment=%s\n' "${CLEANUP_DEPLOYMENT:-false}" \
+            >> "$GITHUB_OUTPUT"
 
   # Call the workflow containing the Databricks pipeline deployment steps
   call-databricks-pipeline-deployment:
