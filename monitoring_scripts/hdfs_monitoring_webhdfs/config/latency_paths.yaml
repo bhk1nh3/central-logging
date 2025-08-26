@@ -36,6 +36,9 @@
 "mes|JuP1|proc/jumes18/mes/parsing-backup/mes-parts": 100
 "mes|JuP1|proc/jumes18/mes/parsing-backup/mes-setups": 100
 
+"mes|JuP1|proc/jumes9/mes/parsing-backup/mes-batch": 160
+"mes|JuP1|proc/jumes9/mes/parsing-backup/mes-parts": 160
+"mes|JuP1|proc/jumes9/mes/parsing-backup/mes-setups": 160
 
 "mes|SzhP1|proc/sudbl56/mes/parsing-backup/mes-components": 160
 "mes|SzhP1|proc/sudbl56/mes/parsing-backup/mes-parts": 260

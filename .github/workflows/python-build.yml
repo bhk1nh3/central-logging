@@ -8,7 +8,7 @@ on:
   push:
     branches:
       - develop
-      - master
+      - main
 
     tags:
       - "**"
@@ -22,7 +22,7 @@ env:
   BUILD_CONFIG_FILE_NAME: build.properties.json
   BUILD_ARTIFACT_NAME: central-logging-image-build-artifact
   BUILD_ARGUMENTS: '--no-cache'
-  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/group_validator_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/hdfs_monitoring_webhdfs,bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/merger_tmp_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/smt_hdfs_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/tableau_monitoring'
+  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/group_validator_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/hdfs_monitoring_webhdfs,bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/smt_hdfs_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/tableau_monitoring'
 
   # Enable manual runs from actions atab
   workflow_dispatch:
@@ -134,10 +134,6 @@ jobs:
         working-directory: ./monitoring_scripts/kafka_metrics_monitoring/
         run: python run_tests.py
 
-      - name: Execute Merger tmp monitoring test cases
-        working-directory: ./monitoring_scripts/merger_tmp_monitoring/
-        run: python run_tests.py
-
       - name: Execute SMT HDFS monitoring test cases
         working-directory: ./monitoring_scripts/smt_hdfs_monitoring/
         run: python run_tests.py
@@ -154,7 +150,7 @@ jobs:
 
       - name: Upload image build artifact
         uses: actions/upload-artifact@v3.1.3
-        if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+        if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/main') }}
         with:
           name: ${{ env.BUILD_ARTIFACT_NAME }}
           path: |
@@ -163,9 +159,9 @@ jobs:
           if-no-files-found: error
 
       - name: Create Tag
-        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/master' }}
+        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/main' }}
         run: |
-          git checkout -f master
+          git checkout -f main
           git commit --allow-empty -m "Releasing version $CURRENT_VERSION"
           git tag -a "$CURRENT_VERSION" -m "Releasing version $CURRENT_VERSION"    
           git push origin "$CURRENT_VERSION"
@@ -173,7 +169,7 @@ jobs:
           CURRENT_VERSION: ${{ steps.get_current_release_version.outputs.current_release_version }}
 
       - name: Update Version for Release
-        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/master' }}
+        if: ${{ !contains(github.event.head_commit.message,'Update version') && !contains(github.event.head_commit.message,'Releasing version') && github.ref == 'refs/heads/main' }}
         run: |  
           # Increment the version for release
           hatch version minor
@@ -196,7 +192,7 @@ jobs:
   prepare-docker-image-build-push:
     name: 'Prepare Docker image build and push'
     needs: python-build
-    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/main') }}
     # Set GitHub token permissions needed for the preparation steps
     permissions:
       contents: read
@@ -242,7 +238,7 @@ jobs:
           # Loop through repositories and format them into JSON
           for REPO in "${REPOSITORIES[@]}"; do
               KEY=$(basename "$REPO")  # Extract the last part as the key
-              if [[ "${GITHUB_REF}" == "refs/heads/master" ]]; then
+              if [[ "${GITHUB_REF}" == "refs/heads/main" ]]; then
                 JSON+="{\"key\":\"$KEY\",\"value\":\"$REPO:latest,$REPO:${{ env.current_release_version }}\"},"
               elif [[ "${GITHUB_REF}" == "refs/heads/develop" ]]; then
                 JSON+="{\"key\":\"$KEY\",\"value\":\"$REPO:${{ env.current_release_version }}-dev\"},"
@@ -279,7 +275,7 @@ jobs:
   call-prt-docker-build:
     name: 'Call Docker image build'
     uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v2.0.0
-    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/master') }}
+    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/main') }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
