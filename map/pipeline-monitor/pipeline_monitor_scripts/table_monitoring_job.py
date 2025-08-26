@@ -7,7 +7,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 import os
 import yaml
-from pandas import DataFrame
+from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from datetime import datetime, timedelta
 from logging_setup import setup_logging
