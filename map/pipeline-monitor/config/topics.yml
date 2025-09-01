@@ -1,0 +1,25 @@
+id: "lkc-rzkm91"
+pipelines:
+  MWS:
+    AnP:
+      - "kfkhwshared00.prodanpae.prodanpae.push.sftp2mb-mws-xml.binary.raw"
+    CeaP:
+      - "kfkhwshared00.prodceapae.prodceapae.push.sftp2mb-mws-xml.binary.raw"
+    BrgP:
+      - "kfkhwshared00.prodbrgpae.prodbrgpae.push.sftp2mb-mws-xml.binary.raw"
+    CljP:
+      - "kfkhwshared00.prodcljpae.prodcljpae.push.sftp2mb-mws-xml.binary.raw"
+    HtvP:
+      - "kfkhwshared00.prodhtvpae.prodhtvpae.push.sftp2mb-mws-xml.binary.raw"
+    Nhp:
+      - "kfkhwshared00.prodnhpae.prodnhpae.push.sftp2mb-mws-xml.binary.raw"
+    PgP:
+      - "kfkhwshared00.prodpgpae.prodpgpae.push.sftp2mb-mws-xml.binary.raw"
+    MdP:
+      - "kfkhwshared00.prodrbemae.prodrbemae.push.sftp2mb-mws-xml.binary.raw"
+    RtP:
+      - "kfkhwshared00.prodrtpae.prodrtpae.push.sftp2mb-mws-xml.binary.raw"
+    SzhP:
+      - "kfkhwshared00.prodszhpae.prodszhpae.push.sftp2mb-mws-xml.binary.raw"
+    SzP:
+      - "kfkhwshared00.prodszpae.prodszpae.push.sftp2mb-mws-xml.binary.raw"
