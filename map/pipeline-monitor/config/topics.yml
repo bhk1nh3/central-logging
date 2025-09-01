@@ -1,3 +1,6 @@
+
+OUTPUT_TABLE: x_ops_raw_unstructured.kafka_metrics
+
 id: "lkc-rzkm91"
 pipelines:
   MWS:

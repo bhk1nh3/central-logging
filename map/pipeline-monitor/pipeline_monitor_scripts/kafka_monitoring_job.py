@@ -3,8 +3,11 @@ import os
 import yaml
 import requests
 import pandas as pd
+from logging_setup import setup_logging
 from datetime import datetime, timedelta
 from pyspark.sql import SparkSession
+
+logger = setup_logging()
 
 
 def load_config(filename="topics.yml"):
@@ -15,7 +18,7 @@ def load_config(filename="topics.yml"):
     return config
 
 
-def create_output_table(table_name):
+def create_output_table(output_table: str):
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {output_table} (
             topic STRING,
@@ -30,7 +33,24 @@ def create_output_table(table_name):
         )
         USING DELTA
         """)
-    print(f" Table '{table_name}' created or already exists.")
+    print(f" Table '{output_table}' created or already exists.")
+
+
+def get_output_table_name(config: dict) -> str:
+    """
+    Build the fully qualified output table name using the catalog and config.
+
+    @param config: Dictionary containing the configuration with 'OUTPUT_TABLE' key.
+    @return: Fully qualified Delta table name as a string.
+    """
+    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
+    if catalog:
+        logger.info(f"Catalog used from env: {catalog}")
+    else:
+        logger.error("DATABRICKS_CATALOG_NAME not set.")
+
+    output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
+    return output_table
 
 
 def fetch_and_save_metrics(config, api_key, api_secret, base_url, start_time, end_time, table_name):
@@ -111,11 +131,11 @@ def main():
     api_key = " "
     api_secret = " "
     base_url = "https://api.telemetry.confluent.cloud/v2/metrics/cloud/query"
-    output_table = "bmlpdp_x_me_emea_d.x_ops_raw_unstructured.kafka_metrics"
 
     end_time = datetime.now()
     start_time = end_time - timedelta(hours=1)
 
+    output_table = get_output_table_name(config)
     create_output_table(output_table)
 
     fetch_and_save_metrics(config, api_key, api_secret, base_url, start_time, end_time, output_table)
