@@ -26,7 +26,7 @@ variables:
     description: The fully-formatted GitHub reference of the bundle deployment
   databricks_pause_status:
     description: The Databricks pause status for job triggers
-    default: PAUSED
+    default: UNPAUSED
 
 # These are the default workspace settings
 workspace:
