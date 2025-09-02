@@ -19,9 +19,7 @@
         }
       },
       "cleanup_jobs": {},
-      "cleanup_volume_paths": [
-        "dbfs:/Volumes/$BUNDLE_VAR_DATABRICKS_CATALOG_NAME/x_ppl/ops-config/$BUNDLE_VAR_DATABRICKS_BUNDLE_DESIGNATOR"
-      ]
+      "cleanup_volume_paths": []
     },
     "quality-assurance": {
       "deployment_matrix": {
@@ -41,9 +39,7 @@
         }
       },
       "cleanup_jobs": {},
-      "cleanup_volume_paths": [
-        "dbfs:/Volumes/$BUNDLE_VAR_DATABRICKS_CATALOG_NAME/x_ppl/ops-config/$BUNDLE_VAR_DATABRICKS_BUNDLE_DESIGNATOR"
-      ]
+      "cleanup_volume_paths": []
     },
     "production": {
       "deployment_matrix": {
