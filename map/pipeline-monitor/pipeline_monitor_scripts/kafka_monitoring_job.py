@@ -5,7 +5,7 @@ import requests
 import pandas as pd
 from logging_setup import setup_logging
 from datetime import datetime, timedelta
-from pyspark.sql import SparkSession
+
 
 logger = setup_logging()
 
