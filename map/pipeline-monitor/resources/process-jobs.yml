@@ -4,6 +4,10 @@
 # which accompanies this distribution, and is available at
 # http://bios.intranet.bosch.com/bioslv4.txt
 
+# This is a Databricks asset bundle definition according to the schema:
+# yaml-language-server: $schema=/usr/share/schemas/databricks-bundle-configuration.schema.json
+# See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+
 resources:
   jobs:
     pipeline-monitor-setup:
@@ -13,13 +17,13 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 * * * ?"   # Every hour
+        quartz_cron_expression: "0 0 0/1 ? * * *"   # Every hour
         timezone_id: UTC
-        pause_status: PAUSED
+        pause_status: ${var.databricks_pause_status}
       tasks:
         - task_key: run_notebook
           spark_python_task:
-            python_file: ${workspace.file_path}/notebooks/notebook.py
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
           job_cluster_key: dbw-jc-dbr-16-4lts-sn
       job_clusters:
@@ -27,9 +31,9 @@ resources:
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
-              first_on_demand: 1
-              availability: SPOT_WITH_FALLBACK_AZURE
-              spot_bid_max_price: -1.0
+              availability: ON_DEMAND_AZURE
+            spark_env_vars:
+              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
             node_type_id: Standard_D4d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true

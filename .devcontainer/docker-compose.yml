@@ -1,0 +1,19 @@
+# Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+name: "Central Logging Development Environment"
+
+services:
+  azure-iac-cx-development:
+    image: artifactory.boschdevcloud.com/imagen-local/azure-iac-cx:v1.2.0
+    volumes:
+      - ..:/workspace:cached
+    command: sleep infinity
+
+volumes:
+  ..:
+    name: "Central Logging Workspace"
+    external: true
