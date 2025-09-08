@@ -1,0 +1,10 @@
+[
+  {
+    "applicationname":"aertp2prod-proc-tooldb",
+    "message":"logstash generated message",
+    "level":"INFO",
+    "logger_name":"logstash",
+    "tags":"monitor",
+    "applicationid":"None"
+  }
+]
