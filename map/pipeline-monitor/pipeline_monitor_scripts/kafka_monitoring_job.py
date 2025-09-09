@@ -49,7 +49,7 @@ def get_output_table_name(config: dict) -> str:
     else:
         logger.error("DATABRICKS_CATALOG_NAME not set.")
 
-    output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
+    output_table = f"{catalog}.{config['output_table']}"
     return output_table
 
 
@@ -95,7 +95,7 @@ def fetch_and_save_metrics(config, api_key, api_secret, base_url, start_time, en
                             "op": "AND",
                             "filters": [
                                 {"field": "metric.topic", "op": "EQ", "value": topic},
-                                {"field": "resource.kafka.id", "op": "EQ", "value": config["id"]}
+                                {"field": "resource.kafka.id", "op": "EQ", "value": config["kafka_cluster_id"]}
                             ]
                         }
                     }

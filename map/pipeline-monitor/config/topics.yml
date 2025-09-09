@@ -1,7 +1,8 @@
 
-OUTPUT_TABLE: x_ops_raw_unstructured.kafka_metrics
+output_table: x_ops_raw_unstructured.kafka_metrics
 
-id: "lkc-rzkm91"
+kafka_cluster_id: "lkc-rzkm91"
+
 pipelines:
   MWS:
     AnP:
