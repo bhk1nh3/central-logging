@@ -50,9 +50,9 @@
 "mes|WujP|proc/wujdbl40/mes/parsing-backup/mes-parts": 202
 
 # MES-PDAMDA
-"mes_pdamda|CEAP|proc/mes_pdamda_ceap/pda-mda/vasapi/changeover": 1440
-"mes_pdamda|CEAP|proc/mes_pdamda_ceap/pda-mda/vasapi/error": 1440
-"mes_pdamda|CEAP|proc/mes_pdamda_ceap/pda-mda/vasapi/jam": 1440
-"mes_pdamda|CEAP|proc/mes_pdamda_ceap/pda-mda/vasapi/mode_changed": 1440
-"mes_pdamda|CEAP|proc/mes_pdamda_ceap/pda-mda/vasapi/part_missing": 1440
-"mes_pdamda|CEAP|proc/mes_pdamda_ceap/pda-mda/vasapi/process_result": 1440
+"mes_pdamda|CeaP|proc/mes_pdamda_ceap/pda-mda/vasapi/changeover": 1440
+"mes_pdamda|CeaP|proc/mes_pdamda_ceap/pda-mda/vasapi/error": 1440
+"mes_pdamda|CeaP|proc/mes_pdamda_ceap/pda-mda/vasapi/jam": 1440
+"mes_pdamda|CeaP|proc/mes_pdamda_ceap/pda-mda/vasapi/mode_changed": 1440
+"mes_pdamda|CeaP|proc/mes_pdamda_ceap/pda-mda/vasapi/part_missing": 1440
+"mes_pdamda|CeaP|proc/mes_pdamda_ceap/pda-mda/vasapi/process_result": 1440
