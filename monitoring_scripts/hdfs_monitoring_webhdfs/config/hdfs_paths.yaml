@@ -10,7 +10,6 @@ mes:
     - PgP1
     - RtP2
     - HtvP
-    - JuP1
     - NhP1
 
   path:
@@ -432,13 +431,6 @@ clusters:
       - ju2010l.us.bosch.com
       - ju2009l.us.bosch.com
     timezone: America/Chihuahua
-    mes:
-      - jumes16
-      - jumes28
-      - jumes11
-      - jumes18
-      - jumes9
-
     mes_pdamda:
       - mes_pdamda
     mws:

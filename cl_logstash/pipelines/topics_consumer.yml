@@ -6,15 +6,6 @@
 "htvolap1pipeline|htvvm00724.emea.bosch.com": actual_consumer
 
 
-#JuP MES
-"jumes28pipeline|ju2vm00257.us.bosch.com": actual_consumer
-"jumes2pipeline|ju2vm00257.us.bosch.com": actual_consumer
-"jumes16pipeline|ju2vm00257.us.bosch.com": actual_consumer
-"jumes11pipeline|ju2vm00257.us.bosch.com": actual_consumer
-"jumes18pipeline|ju2vm00257.us.bosch.com": actual_consumer
-"jumes9pipeline|ju2vm00257.us.bosch.com": actual_consumer
-
-
 
 #RtP2 MES
 "rtp2ap1pipeline|rt0vm00352.de.bosch.com": actual_consumer
