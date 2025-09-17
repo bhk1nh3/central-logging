@@ -1,0 +1,36 @@
+clusters:
+  - name: "AnP_Cluster"
+    host: "an-iplb-rbap.de.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"
+
+  - name: "BrgP"
+    host: "brg-iplb-rbap.emea.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"

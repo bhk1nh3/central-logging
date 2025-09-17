@@ -1,0 +1,1 @@
+*/15 * * * * cd /Impala_Connection && python3 main.py >/dev/null 2>&1
