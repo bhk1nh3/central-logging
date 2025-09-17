@@ -4,18 +4,22 @@ This program and the accompanying materials are made available under
 the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
+
+Main entry point for fetching Impala timestamps and monitoring data freshness.
 """
 
 import sys
 from os import system
 from threading import Thread
 import yaml
-import warnings
 import os
+import json
+import requests
+import warnings
 
 # Import custom modules
 from modules.fetcher import ImpalaTimestampFetcher
-from modules.send_to_logstash import senddata_to_logstash # Uncommented this line
+from modules.send_to_logstash import senddata_to_logstash
 from config.logging_setup import setup_logging
 
 # Ignore all warnings
@@ -30,6 +34,26 @@ logger = setup_logging()
 logstash_host = "your_logstash_host"
 logstash_port = 8080 # Example port, use your actual Logstash port
 # ---------------------------------------------------
+
+def senddata_to_logstash(logger, logstash_host, logstash_port, records):
+    """
+    Sends the given records to a Logstash instance.
+    """
+    url = f'http://{logstash_host}:{logstash_port}'
+    headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    try:
+        logger.info(f"Sending data to Logstash at {url}")
+        response = requests.put(url, data=json.dumps(records), headers=headers)
+        response.raise_for_status()
+    except requests.exceptions.HTTPError as err:
+        logger.error(f"HTTP error occurred while sending data to Logstash: {err}")
+        raise SystemExit(err)
+    except requests.exceptions.RequestException as err2:
+        logger.error(f"Request exception occurred while sending data to Logstash: {err2}")
+        raise SystemExit(err2)
+    else:
+        logger.info(f"Successfully sent {len(records)} records to Logstash")
+
 
 def main(cluster_info):
     """
