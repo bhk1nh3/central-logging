@@ -47,9 +47,21 @@ class ImpalaTimestampFetcher:
                 for table_name in db_info['tables']:
                     formatted_query = query_template.format(database=database_name, table=table_name)
 
-                    self.logger.info(f"Executing query for {database_name}.{table_name}...")
-
                     try:
+                        # Add REFRESH to ensure the Impala cache is updated.
+                        refresh_query = f"REFRESH {database_name}.{table_name}"
+                        self.logger.info(f"Refreshing table {database_name}.{table_name}...")
+                        cursor.execute(refresh_query)
+
+                        self.logger.info(f"Executing query for {database_name}.{table_name}...")
+                        cursor.execute(formatted_query)
+                        result = cursor.fetchone()
+
+                        invalidate_query = f"INVALIDATE METADATA {database_name}.{table_name}"
+                        self.logger.info(f"Invalidating metadata for {database_name}.{table_name}...")
+                        cursor.execute(invalidate_query)
+
+                        self.logger.info(f"Executing query for {database_name}.{table_name}...")
                         cursor.execute(formatted_query)
                         result = cursor.fetchone()
 
@@ -73,22 +85,21 @@ class ImpalaTimestampFetcher:
                             'is_stale': is_stale, # Boolean for alert
                             'status': 'success'
                         }
-                        all_records.append(record)
-                        self.logger.info(f"Fetched timestamp for {database_name}.{table_name}: {max_timestamp}")
+                        self.logger.info(f"Successfully fetched timestamp for {database_name}.{table_name}. Max TS: {max_timestamp}, Now: {current_timestamp}")
 
                     except Exception as e:
                         error_message = f"Query failed for {database_name}.{table_name}: {e}"
                         self.logger.error(error_message)
 
-                        # Create an error record to send to Logstash
-                        error_record = {
+                        record = {
                             'cluster': self.cluster_info['name'],
                             'database': database_name,
                             'table_name': table_name,
                             'status': 'failure',
                             'error_message': error_message
                         }
-                        self.send_to_logstash_func(self.logger, [error_record])
+                    finally:
+                        all_records.append(record)
 
             cursor.close()
             conn.close()
@@ -98,11 +109,10 @@ class ImpalaTimestampFetcher:
             error_message = f"Error connecting to Impala for cluster {self.cluster_info['name']}: {e}"
             self.logger.error(error_message)
 
-            # Create an error record for the connection failure
             error_record = {
                 'cluster': self.cluster_info['name'],
                 'status': 'failure',
                 'error_message': error_message
             }
             self.send_to_logstash_func(self.logger, [error_record])
-            return []
+            return [error_record]

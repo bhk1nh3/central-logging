@@ -1,5 +1,5 @@
 clusters:
-  - name: "AnP_Cluster"
+  - name: "AnP"
     host: "an-iplb-rbap.de.bosch.com"
     port: 21050
     databases:
@@ -19,6 +19,150 @@ clusters:
 
   - name: "BrgP"
     host: "brg-iplb-rbap.emea.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"
+
+  - name: "CljP"
+    host: "clj-iplb-rbap.emea.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"
+
+  - name: "HtvP"
+    host: "htv-iplb-rbap.emea.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"
+
+  - name: "MdP"
+    host: "md-iplb-rbap.emea.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"
+
+  - name: "Nh3P"
+    host: "nh3-iplb-rbap.apac.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"
+
+  - name: "PgP1"
+    host: "pg-iplb-rbap.apac.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"
+
+  - name: "RtP2"
+    host: "rt-iplb-rbap.de.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"
+
+  - name: "SzP"
+    host: "sz-iplb-rbap.de.bosch.com"
+    port: 21050
+    databases:
+      - name: "proc_mes_qdata"
+        timestamp_field: "insert_timestamp"
+        tables:
+          - "components_ab"
+          - "part_results"
+          - "parameter_results"
+          - "errors"
+          - "group_assignment"
+      - name: "proc_mws"
+        timestamp_field: "zeits"
+        tables:
+          - "mws_xml"
+          - "mws_impala"
+
+  - name: "SzhP1"
+    host: "szh-iplb-rbap.apac.bosch.com"
     port: 21050
     databases:
       - name: "proc_mes_qdata"
