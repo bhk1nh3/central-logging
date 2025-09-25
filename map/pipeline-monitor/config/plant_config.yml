@@ -4,34 +4,40 @@
 # which accompanies this distribution, and is available at
 # http://bios.intranet.bosch.com/bioslv4.txt
 
-
 OUTPUT_TABLE: x_ops_raw_structured.shared_pipeline_monitoring
+
+plants:
+  AnP:
+    sap_plant_id: "0850"
+  HtvP:
+    sap_plant_id: "6580"
+  CljP:
+    sap_plant_id: "53F0"
+  MdP:
+    sap_plant_id: "9650"
+  BrgP:
+    sap_plant_id: "8150"
+  SzP:
+    sap_plant_id: "8100"
+  RtP:
+    sap_plant_id: "0780"
+  CeaP:
+    sap_plant_id: "3020"
+  CaP:
+    sap_plant_id: "908A"
+  PgP:
+    sap_plant_id: "9050"
+  JuP:
+    sap_plant_id: "8640"
+  NhP:
+    sap_plant_id: "1760"
+  SzhP:
+    sap_plant_id: "369W"
+  WujP:
+    sap_plant_id: "369V"
 
 pipelines:
   MWS:
-    table: bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps
-    plants:
-      AnP:
-        sap_plant_id: "0850"
-      HtvP:
-        sap_plant_id: "6580"
-      CljP:
-        sap_plant_id: "53F0"
-      MdP:
-        sap_plant_id: "9650"
-      BrgP:
-        sap_plant_id: "8150"
-      SzP:
-        sap_plant_id: "8100"
-      RtP:
-        sap_plant_id: "0780"
-      CeaP:
-        sap_plant_id: "3020"
-      JuP:
-        sap_plant_id: "8640"
-      NhP:
-        sap_plant_id: "1760"
-      SzhP:
-        sap_plant_id: "369W"
-      WujP:
-        sap_plant_id: "369V"
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
+        exclude_plants: ["CaP", "JuP"]
