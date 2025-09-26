@@ -68,24 +68,26 @@ def create_monitoring_table(output_table: str) -> None:
     logger.info(f"Monitoring table created or already exists: {output_table}")
 
 
-def fetch_latest_modification_times(table_name: str, plant_id_list: list) -> DataFrame:
+def fetch_latest_modification_times(
+    table_name: str, plant_id_list: list, plant_id_column: str
+) -> DataFrame:
     """
     Fetch the latest file modification times for given plants from the specified table.
 
     @param table_name: Name of the source Delta table.
-    @param plant_id_list: List of SAP plant IDs to filter.
+    @param plant_id_list: List of plant IDs to filter.
+    @param plant_id_column: Column name in the table representing plant IDs.
     @return: Spark DataFrame with sap_plant_id and last_modified columns.
     """
     try:
-        df = spark.read.table(table_name).filter(F.col("sap_plant_id").isin(plant_id_list))
+        df = spark.read.table(table_name).filter(F.col(plant_id_column).isin(plant_id_list))
 
         last_24h_time = datetime.now() - timedelta(days=1)
         df = df.filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
 
-        # Get the latest modification time per plant
         df = (
             df.select(
-                "sap_plant_id",
+                F.col(plant_id_column).alias("sap_plant_id"),  # normalize to sap_plant_id
                 F.col("_metadata.file_modification_time").alias("last_modified")
             )
             .groupBy("sap_plant_id")
@@ -119,6 +121,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
 
     for pipeline_name, pipeline_info in config["pipelines"].items():
         tables = pipeline_info.get("tables", [])
+        plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
 
         logger.info(f"Processing pipeline: {pipeline_name} with {len(tables)} tables")
 
@@ -134,9 +137,12 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
                 continue
 
             plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
-            logger.info(f"  Processing table: {input_table} with {len(included_plants)} included plants")
+            logger.info(
+                f"  Processing table: {input_table} with column '{plant_id_column}' "
+                f"and {len(included_plants)} included plants"
+            )
 
-            modification_df = fetch_latest_modification_times(input_table, plant_id_list)
+            modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column)
 
             result_df = (
                 modification_df
