@@ -52,7 +52,6 @@ def create_monitoring_table(output_table: str) -> None:
     Create the Delta monitoring table if it does not exist.
 
     @param output_table: Fully qualified name of the Delta table.
-    @return: None
     """
     spark.sql(f"""
     CREATE TABLE IF NOT EXISTS {output_table} (
@@ -69,25 +68,26 @@ def create_monitoring_table(output_table: str) -> None:
     logger.info(f"Monitoring table created or already exists: {output_table}")
 
 
-def fetch_latest_modification_times(table_name: str, plant_id_list: list) -> DataFrame:
+def fetch_latest_modification_times(
+    table_name: str, plant_id_list: list, plant_id_column: str
+) -> DataFrame:
     """
     Fetch the latest file modification times for given plants from the specified table.
-    Returns a Spark DataFrame instead of collecting to Python.
 
     @param table_name: Name of the source Delta table.
-    @param plant_id_list: List of SAP plant IDs to filter.
-    @param last_24h_only: If True, fetch only data modified in the last 24 hours; otherwise, fetch all data.
+    @param plant_id_list: List of plant IDs to filter.
+    @param plant_id_column: Column name in the table representing plant IDs.
     @return: Spark DataFrame with sap_plant_id and last_modified columns.
     """
     try:
-        df = spark.read.table(table_name).filter(F.col("sap_plant_id").isin(plant_id_list))
+        df = spark.read.table(table_name).filter(F.col(plant_id_column).isin(plant_id_list))
 
         last_24h_time = datetime.now() - timedelta(days=1)
         df = df.filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
 
-        # Get the latest modification time per plant
-        df = (df.select(
-                "sap_plant_id",
+        df = (
+            df.select(
+                F.col(plant_id_column).alias("sap_plant_id"),  # normalize to sap_plant_id
                 F.col("_metadata.file_modification_time").alias("last_modified")
             )
             .groupBy("sap_plant_id")
@@ -98,7 +98,6 @@ def fetch_latest_modification_times(table_name: str, plant_id_list: list) -> Dat
 
     except Exception as e:
         logger.error(f"Error fetching data from table '{table_name}': {e}")
-        # Return empty DataFrame with correct schema
         empty_schema = StructType([
             StructField("sap_plant_id", StringType(), True),
             StructField("last_modified", TimestampType(), True)
@@ -109,51 +108,60 @@ def fetch_latest_modification_times(table_name: str, plant_id_list: list) -> Dat
 def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
     """
     Process monitoring data for all pipelines and append to Delta table.
-    All processing is done in Spark DataFrames.
+    Uses plants mapping, applies exclusions per table.
 
     @param config: Configuration dictionary containing pipeline and plant details.
     @param output_table: Name of the Delta table to store monitoring results.
     """
     current_time = datetime.now()
 
+    plants = config["plants"]
+    plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
+    plant_mapping_df = spark.createDataFrame(plant_mapping_data, ["sap_plant_id", "plant_name"])
+
     for pipeline_name, pipeline_info in config["pipelines"].items():
-        input_table = pipeline_info["table"]
-        plant_details = pipeline_info["plants"]
+        tables = pipeline_info.get("tables", [])
+        plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
 
-        logger.info(f"Processing pipeline: {pipeline_name} (table: {input_table})")
+        logger.info(f"Processing pipeline: {pipeline_name} with {len(tables)} tables")
 
-        plant_id_list = [plant_info["sap_plant_id"] for plant_info in plant_details.values()]
+        for table_info in tables:
+            input_table = table_info["name"]
+            excluded_plants = set(table_info.get("exclude_plants", []))
 
-        # Create plant name mapping as a DataFrame for joining
-        plant_mapping_data = [
-            (plant_info["sap_plant_id"], plant_name)
-            for plant_name, plant_info in plant_details.items()
-        ]
-        plant_mapping_df = spark.createDataFrame(
-            plant_mapping_data,
-            ["sap_plant_id", "plant_name"]
-        )
+            included_plants = {
+                name: p for name, p in plants.items() if name not in excluded_plants
+            }
+            if not included_plants:
+                logger.info(f"  Skipping table {input_table}, all plants excluded: {excluded_plants}")
+                continue
 
-        modification_df = fetch_latest_modification_times(input_table, plant_id_list)
-
-        # Join with plant names and add fields
-        result_df = (modification_df
-            .join(plant_mapping_df, "sap_plant_id", "inner")
-            .select(
-                F.lit(pipeline_name).alias("pipeline"),
-                "plant_name",
-                "sap_plant_id",
-                F.lit(input_table).alias("table_name"),
-                "last_modified",
-                F.lit(current_time).alias("current_timestamp"),
-                F.to_date("last_modified").alias("date")
+            plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
+            logger.info(
+                f"  Processing table: {input_table} with column '{plant_id_column}' "
+                f"and {len(included_plants)} included plants"
             )
-        )
 
-        # Append to Delta table
-        result_df.write.format("delta").mode("append").saveAsTable(output_table)
+            modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column)
 
-        logger.info(f"Pipeline {pipeline_name} completed: processed {len(plant_id_list)} plants")
+            result_df = (
+                modification_df
+                .join(plant_mapping_df, "sap_plant_id", "inner")
+                .filter(~F.col("plant_name").isin(excluded_plants))
+                .select(
+                    F.lit(pipeline_name).alias("pipeline"),
+                    "plant_name",
+                    "sap_plant_id",
+                    F.lit(input_table).alias("table_name"),
+                    "last_modified",
+                    F.lit(current_time).alias("current_timestamp"),
+                    F.to_date("last_modified").alias("date")
+                )
+            )
+
+            result_df.write.format("delta").mode("append").saveAsTable(output_table)
+
+            logger.info(f"Pipeline {pipeline_name}, Table {input_table} done. Plants processed: {len(included_plants)}")
 
 
 def main() -> None:
@@ -164,8 +172,6 @@ def main() -> None:
     3. Create the monitoring table if it doesn't exist.
     4. Collect latest modification data for plants.
     5. Save results to the Delta table.
-
-    @return: None
     """
     config = load_pipeline_config()
     output_table = get_output_table_name(config)

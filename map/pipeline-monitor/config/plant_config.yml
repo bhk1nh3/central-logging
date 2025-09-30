@@ -4,34 +4,113 @@
 # which accompanies this distribution, and is available at
 # http://bios.intranet.bosch.com/bioslv4.txt
 
-
 OUTPUT_TABLE: x_ops_raw_structured.shared_pipeline_monitoring
+
+plants:
+  AnP:
+    sap_plant_id: "0850"
+  HtvP:
+    sap_plant_id: "6580"
+  CljP:
+    sap_plant_id: "53F0"
+  MdP:
+    sap_plant_id: "9650"
+  BrgP:
+    sap_plant_id: "8150"
+  SzP:
+    sap_plant_id: "8100"
+  RtP:
+    sap_plant_id: "0780"
+  CeaP:
+    sap_plant_id: "3020"
+  CaP:
+    sap_plant_id: "908A"
+  PgP:
+    sap_plant_id: "9050"
+  JuP:
+    sap_plant_id: "8640"
+  NhP:
+    sap_plant_id: "1760"
+  SzhP:
+    sap_plant_id: "369W"
+  WujP:
+    sap_plant_id: "369V"
 
 pipelines:
   MWS:
-    table: bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps
-    plants:
-      AnP:
-        sap_plant_id: "0850"
-      HtvP:
-        sap_plant_id: "6580"
-      CljP:
-        sap_plant_id: "53F0"
-      MdP:
-        sap_plant_id: "9650"
-      BrgP:
-        sap_plant_id: "8150"
-      SzP:
-        sap_plant_id: "8100"
-      RtP:
-        sap_plant_id: "0780"
-      CeaP:
-        sap_plant_id: "3020"
-      JuP:
-        sap_plant_id: "8640"
-      NhP:
-        sap_plant_id: "1760"
-      SzhP:
-        sap_plant_id: "369W"
-      WujP:
-        sap_plant_id: "369V"
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
+        exclude_plants: ["CaP", "JuP"]
+
+  MATDB:
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
+        exclude_plants: ["CeaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_job_control"
+        exclude_plants: ["CeaP", "AnP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_blocks"
+        exclude_plants: ["CeaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_params"
+        exclude_plants: ["CeaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_history"
+        exclude_plants: ["CeaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msd_history"
+        exclude_plants: ["CeaP", "BrgP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msl_definition"
+        exclude_plants: ["CeaP", "BrgP", "RtP", "PgP", "MdP", "AnP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_setup_history"
+        exclude_plants: ["CeaP", "MdP"]
+
+  SMT:
+    plant_id_column: mesplantid
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.lmp_markings"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.mae_telegrams"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim521"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim591"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_processing_started"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_received"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_errors"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.rfl_solderings"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_programs"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_traces"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_programs"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_traces"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
+        exclude_plants: ["CaP"]
+
+
