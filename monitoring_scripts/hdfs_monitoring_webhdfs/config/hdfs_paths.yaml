@@ -30,7 +30,6 @@ mes:
 
 mes_dp:
   clusters:
-    - AdP
     - AnP
     - BrgP
     - CeaP
@@ -59,12 +58,6 @@ mes_dp:
     - proc/mes_qdata/quality_data/vasapi/parameter_results_wujp/parquet_output
     - proc/mes_qdata/quality_data/vasapi/errors_wujp/parquet_output
     - proc/mes_qdata/quality_data/vasapi/components_ab_wujp/parquet_output
-  adp_path:
-    - proc/mes_qdata_adp/quality_data/vasapi/components_ab
-    - proc/mes_qdata_adp/quality_data/vasapi/errors
-    - proc/mes_qdata_adp/quality_data/vasapi/group_assignment
-    - proc/mes_qdata_adp/quality_data/vasapi/parameter_results
-    - proc/mes_qdata_adp/quality_data/vasapi/part_results
   ceap_path:
     - proc/mes_qdata_ceap/quality_data/vasapi/components_ab
     - proc/mes_qdata_ceap/quality_data/vasapi/errors
@@ -289,16 +282,6 @@ matdb:
     - /setup_history_wujp
 
 clusters:
-  AdP:
-    host: ju2avm004.us.bosch.com
-    ip: 10.226.53.25
-    name_nodes:
-      - ju2010l.us.bosch.com
-      - ju2009l.us.bosch.com
-    timezone: America/Chihuahua
-    mes_dp:
-      - quality_data
-
   AnP:
     host: an0vm004.de.bosch.com
     ip: 10.17.115.23

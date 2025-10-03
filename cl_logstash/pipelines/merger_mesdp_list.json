@@ -183,15 +183,7 @@
       "tags":"monitor",
       "applicationid":"None"
    },
-   {
-      "applicationname":"aejup1prod-proc-mes-dp-iceberg-merger-adp",
-      "message":"logstash generated message",
-      "level":"INFO",
-      "logger_name":"logstash",
-      "tags":"monitor",
-      "applicationid":"None"
-   },
-   {
+    {
       "applicationname":"aeceapprod-proc-mes-dp-iceberg-merger",
       "message":"logstash generated message",
       "level":"INFO",
