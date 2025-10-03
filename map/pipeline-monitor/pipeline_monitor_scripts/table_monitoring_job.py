@@ -154,7 +154,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
                     F.lit(input_table).alias("table_name"),
                     "last_modified",
                     F.current_timestamp().alias("current_timestamp"),
-                    F.to_date("last_modified").alias("date")
+                    F.to_date(F.current_timestamp()).alias("date")
                 )
             )
 
