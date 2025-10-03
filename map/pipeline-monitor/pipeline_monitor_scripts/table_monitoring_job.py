@@ -113,7 +113,6 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
     @param config: Configuration dictionary containing pipeline and plant details.
     @param output_table: Name of the Delta table to store monitoring results.
     """
-    current_time = datetime.now()
 
     plants = config["plants"]
     plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
@@ -154,7 +153,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
                     "sap_plant_id",
                     F.lit(input_table).alias("table_name"),
                     "last_modified",
-                    F.lit(current_time).alias("current_timestamp"),
+                    F.current_timestamp().alias("current_timestamp"),
                     F.to_date("last_modified").alias("date")
                 )
             )
