@@ -1,0 +1,5 @@
+qmd_database:
+  dsn: 'QMD'
+  user: os.getenv("KRB5_PRINCIPAL")
+  password: os.getenv("KRB5_PASSWORD")
+  query_days: 30

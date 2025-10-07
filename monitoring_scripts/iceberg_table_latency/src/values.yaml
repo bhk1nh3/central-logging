@@ -1,0 +1,41 @@
+# Copyright (c) 2024 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+environment:
+  WORKING_MODE: prod  # Options: dev, test, prod
+  #DB_USER: your_db_user      # Replace with your database username
+  #DB_PASS: your_db_password  # Replace with your database password
+
+files:
+  sap_mes_file: config/sap_mes_line_reference.csv  # Path to SAP MES reference file
+
+database:
+  qmd_dsn: QMD
+  batch_size: 100
+
+plant:
+  rtp2: # plant where application is deployed
+    impala_dsn: RtP2
+    impala_cluster: aertp2prod
+    sap_plantid: 0780
+    products: # list of products to consider, any if all products in the plant are to be considered
+      - PM5
+      - INV4-FL-CV-ROW
+      - INV4-FL-PC
+      - INV-EAC1
+      - INV4-VL-PC-COM
+      - PM6
+
+target_spaces:
+  dev: null  # No table, save to CSV
+  test: test_pe.0780_idc_per_unit_all
+  prod: share_pe.0780_idc_per_unit_all
+
+logging:
+  logger_name: "IDC-UNIT-RtP2"
+
+application:
+  query_days: 30      # Example query days

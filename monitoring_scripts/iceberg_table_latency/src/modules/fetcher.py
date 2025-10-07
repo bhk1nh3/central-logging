@@ -13,10 +13,10 @@ class ImpalaTimestampFetcher:
     """
     Handles fetching the max timestamp from Impala tables.
     """
-    def __init__(self, cluster_info, logger: logging.Logger, send_to_logstash_func):
+    def __init__(self, cluster_info, logger):
         self.cluster_info = cluster_info
         self.logger = logger
-        self.send_to_logstash_func = send_to_logstash_func # Function to send logs
+        #self.send_to_logstash_func = send_to_logstash_func # Function to send logs
 
     def fetch_timestamp(self):
         """
@@ -114,5 +114,5 @@ class ImpalaTimestampFetcher:
                 'status': 'failure',
                 'error_message': error_message
             }
-            self.send_to_logstash_func(self.logger, [error_record])
+            #self.send_to_logstash_func(self.logger, [error_record])
             return [error_record]

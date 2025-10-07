@@ -1,0 +1,30 @@
+# Copyright (c) 2024 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "impala_connect" # <--- CHANGED FROM "idc_unit"
+version = "0.1.0"
+dependencies = [
+ "bdi.hadoophelpers[all]",
+ "pydantic",
+ "pandas",
+ "pyodbc",
+ "pyyaml",
+ "pydantic-settings",
+ "python-logstash-async"
+]
+requires-python = ">=3.12"
+#description = "A pipeline for extracting idc data from ME/QMD , transforming, and loading into hadoop as value per unit."
+
+license = { file = "LICENSE.txt" }
+readme = "README.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["impala_connect"] # <--- CHANGED FROM "idc_unit"
