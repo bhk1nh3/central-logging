@@ -12,7 +12,6 @@ import logging
 from pathlib import Path
 from unittest import TestLoader, TestResult
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
-from config.logging_setup import setup_logging
 
 logging = setup_logging()
 
