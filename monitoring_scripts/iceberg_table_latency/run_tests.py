@@ -11,12 +11,19 @@ import os
 import logging
 from pathlib import Path
 from unittest import TestLoader, TestResult
+
+# --- FIX: Dynamically add the project root to the path ---
+# This allows the script to find the 'config' package.
+# Assuming the project root is two directories above the current script's location.
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 
+# --- FIX: Re-import setup_logging from the now-accessible 'config' package ---
+from config.logging_setup import setup_logging
+
+# Initialize the logger configured for the application
 logging = setup_logging()
 
 # --- Configuration Constants ---
-# Assuming your test cases for ImpalaTimestampFetcher are located in a 'tests' directory
 _TESTCASES_PATH = Path('tests/')
 _TESTCASES_PATTERN = 'test_*.py'
 _MSG_TESTS_PASSED = 'All executed tests passed.'
@@ -27,18 +34,16 @@ _MSG_TESTS_ERRORS = 'The following tests encountered errors:'
 
 def main():
     """
-    Discover and run test cases for the impalatime_fetcher module from the
+    Discover and run test cases for the iceberg_latency monitoring module from the
     specified directory and pattern.
     """
 
     loader = TestLoader()
 
     # Discover the tests
-    # start_dir=str(...) converts the Path object to a string path needed by loader.discover
     suite = loader.discover(start_dir=str(_TESTCASES_PATH), pattern=_TESTCASES_PATTERN)
 
-    # Debugging info
-    logging.info(f"Total {suite.countTestCases()} test cases from path - {_TESTCASES_PATH} added")
+    logging.info(f"Total {suite.countTestCases()} test cases for iceberg_latency from path - {_TESTCASES_PATH} added")
 
     # Use TestResult to capture results manually
     result = TestResult()
@@ -54,14 +59,12 @@ def main():
         if result.errors:
             logging.error(_MSG_TESTS_ERRORS)
             for test, error in result.errors:
-                # Log the test name and the traceback/error message
                 logging.error(f"Error in {test}: {error}")
 
         # Log Failures (assertion failures in test methods)
         if result.failures:
             logging.warning(_MSG_TESTS_FAILED)
             for test, failure in result.failures:
-                # Log the failing test name and failure message
                 logging.warning(f"Failure in {test}: {failure}")
 
         # Log Skipped tests
