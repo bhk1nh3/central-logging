@@ -6,13 +6,18 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
+import sys
+import os
+import logging
 from pathlib import Path
 from unittest import TestLoader, TestResult
-
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')))
 from config.logging_setup import setup_logging
 
 logging = setup_logging()
 
+# --- Configuration Constants ---
+# Assuming your test cases for ImpalaTimestampFetcher are located in a 'tests' directory
 _TESTCASES_PATH = Path('tests/')
 _TESTCASES_PATTERN = 'test_*.py'
 _MSG_TESTS_PASSED = 'All executed tests passed.'
@@ -23,41 +28,57 @@ _MSG_TESTS_ERRORS = 'The following tests encountered errors:'
 
 def main():
     """
-    Discover and run test cases from a specified directory and pattern.
-
-    This function uses unittest's TestLoader to find and load test cases based on the
-    provided path and pattern. It then executes the tests and logs the results, including
-    the number of tests run, successes, errors, failures, and skipped tests.
-
-    Logs the outcome of the test run, including detailed error and failure messages if any.
+    Discover and run test cases for the impalatime_fetcher module from the
+    specified directory and pattern.
     """
+
     loader = TestLoader()
+
+    # Discover the tests
+    # start_dir=str(...) converts the Path object to a string path needed by loader.discover
     suite = loader.discover(start_dir=str(_TESTCASES_PATH), pattern=_TESTCASES_PATTERN)
 
+    # Debugging info
     logging.info(f"Total {suite.countTestCases()} test cases from path - {_TESTCASES_PATH} added")
 
+    # Use TestResult to capture results manually
     result = TestResult()
-    logging.info("Running the test cases")
+
+    logging.info("Running the test cases...")
     suite.run(result)
 
+    # --- Check and log results ---
     if result.wasSuccessful():
         logging.info(_MSG_TESTS_PASSED)
     else:
+        # Log Errors (critical issues during test execution)
         if result.errors:
             logging.error(_MSG_TESTS_ERRORS)
-            for error in result.errors:
-                logging.error(f"Error: {error}")
+            for test, error in result.errors:
+                # Log the test name and the traceback/error message
+                logging.error(f"Error in {test}: {error}")
+
+        # Log Failures (assertion failures in test methods)
         if result.failures:
             logging.warning(_MSG_TESTS_FAILED)
-            for failure in result.failures:
-                logging.warning(f"Failure: {failure}")
+            for test, failure in result.failures:
+                # Log the failing test name and failure message
+                logging.warning(f"Failure in {test}: {failure}")
 
+        # Log Skipped tests
+        if result.skipped:
+            logging.info(_MSG_TESTS_SKIPPED)
+            for test, reason in result.skipped:
+                logging.info(f"Skipped {test}: {reason}")
+
+    # Calculate and log final summary
     success = result.testsRun - len(result.errors) - len(result.failures) - len(result.skipped)
-    logging.info(f"Tests: {result.testsRun} "
-                 f"Success: {success} "
-                 f"Errors: {len(result.errors)} "
-                 f"Failures: {len(result.failures)} "
-                 f"Skipped: {len(result.skipped)}")
+    logging.info(f"--- Test Run Summary ---")
+    logging.info(f"Tests Run: {result.testsRun}")
+    logging.info(f"Success: {success}")
+    logging.info(f"Errors: {len(result.errors)}")
+    logging.info(f"Failures: {len(result.failures)}")
+    logging.info(f"Skipped: {len(result.skipped)}")
 
 
 if __name__ == '__main__':
