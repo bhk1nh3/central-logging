@@ -1,8 +1,14 @@
+"""
+Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
 import os
 import yaml
 import requests
 from datetime import datetime, timedelta
-from pyspark.sql import SparkSession
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType, TimestampType, DateType
 from logging_setup import setup_logging
 
@@ -38,7 +44,7 @@ def get_output_table_name(config: dict) -> str:
     else:
         logger.error("DATABRICKS_CATALOG_NAME not set.")
 
-    output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
+    output_table = f"{catalog}.{config['output_table']}"
     return output_table
 
 
