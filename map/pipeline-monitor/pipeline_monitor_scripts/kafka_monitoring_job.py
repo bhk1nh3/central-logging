@@ -9,7 +9,7 @@ import os
 import yaml
 import requests
 from datetime import datetime, timedelta
-from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType, TimestampType, DateType
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType, TimestampType, DateType, FloatType
 from logging_setup import setup_logging
 
 logger = setup_logging()
@@ -27,7 +27,6 @@ def load_config(filename: str = "topics.yml") -> dict:
     yaml_path = os.path.join(parent_dir, "config", filename)
     with open(yaml_path, "r") as f:
         config = yaml.safe_load(f)
-    logger.info("Configuration loaded successfully")
     return config
 
 
@@ -54,33 +53,38 @@ def get_kafka_metrics_schema() -> StructType:
 
     @return: StructType object representing the schema of Kafka metrics DataFrame.
     """
-    return StructType([
+    schema = StructType([
         StructField("pipeline", StringType(), True),
         StructField("plant_name", StringType(), True),
         StructField("topic", StringType(), True),
         StructField("incoming_rate", DoubleType(), True),
         StructField("outgoing_rate", DoubleType(), True),
-        StructField("received_records", IntegerType(), True),
-        StructField("sent_records", IntegerType(), True),
-        StructField("retained_bytes", DoubleType(), True),
+        StructField("received_records", DoubleType(), True),
+        StructField("sent_records", DoubleType(), True),
+        StructField("retained_bytes",DoubleType(), True),
         StructField("processed_at", TimestampType(), True),
         StructField("date", DateType(), True),
     ])
+
+    return schema
 
 
 def fetch_metrics_for_topic(topic: str, cluster_id: str, interval: str, url: str, auth: tuple) -> dict:
     """
     Fetch Kafka metrics for a single topic from Confluent Cloud API.
 
-    @param topic: Topic name to fetch metrics for.
-    @param cluster_id: Kafka cluster ID.
-    @param interval: ISO8601 interval string.
-    @param url: Confluent API base URL.
-    @param auth: Tuple containing (api_key, api_secret).
-    @return: Dictionary containing metrics for the topic.
+    Return raw metric values without any conversion or rounding.
+
+    @param topic: Topic name
+    @param cluster_id: Kafka cluster ID
+    @param interval: ISO8601 interval string
+    @param url: Confluent API base URL
+    @param auth: Tuple of (api_key, api_secret)
+    @return: Dictionary of raw metrics for the topic
     """
     logger.info(f"Fetching metrics for topic '{topic}' in cluster '{cluster_id}'")
-    queries = {
+
+    metrics = {
         "incoming_rate": "io.confluent.kafka.server/received_bytes",
         "outgoing_rate": "io.confluent.kafka.server/sent_bytes",
         "received_records": "io.confluent.kafka.server/received_records",
@@ -88,15 +92,15 @@ def fetch_metrics_for_topic(topic: str, cluster_id: str, interval: str, url: str
         "retained_bytes": "io.confluent.kafka.server/retained_bytes"
     }
 
-    record = {key: 0 for key in queries.keys()}
+    headers = {"Content-Type": "application/json"}
+    record = {}
 
-    for metric_key, metric_name in queries.items():
+    for key, metric_name in metrics.items():
         payload = {
             "aggregations": [{"metric": metric_name, "agg": "SUM"}],
             "granularity": "PT1H",
             "intervals": [interval],
             "group_by": ["metric.topic"],
-            "limit": 100,
             "filter": {
                 "op": "AND",
                 "filters": [
@@ -105,18 +109,26 @@ def fetch_metrics_for_topic(topic: str, cluster_id: str, interval: str, url: str
                 ]
             }
         }
+
         try:
-            response = requests.post(url, json=payload, headers={"Content-Type": "application/json"}, auth=auth)
-            if response.status_code == 200:
-                data = response.json()
-                value = data["data"][0]["value"] if data.get("data") else 0
-                if metric_key in ["incoming_rate", "outgoing_rate", "retained_bytes"]:
-                    value = round(value / (1024 * 1024), 2)
-                record[metric_key] = value
+            r = requests.post(url, json=payload, headers=headers, auth=auth, timeout=15)
+            data = r.json().get("data", [{}])[0]
+            value = data.get("value")
+
+            if isinstance(value, (int, float)):
+                if key in ["incoming_rate", "outgoing_rate", "retained_bytes"]:
+                    logger.info(f"Raw value for '{key}' is a number: {value}")
+                    record[key] = round(float(value) / (1024 * 1024), 2)
+                else:
+                    record[key] = value
             else:
-                logger.warning(f"Failed to fetch {metric_key} for topic '{topic}': Status {response.status_code}")
+                record[key] = None
+
+            logger.info(f"Metric '{key}' for topic '{topic}': {record[key]}")
+
         except Exception as e:
-            logger.error(f"Error fetching {metric_key} for topic '{topic}': {e}")
+            logger.error(f"Error fetching '{key}' for topic '{topic}': {e}")
+            record[key] = None
 
     return record
 
