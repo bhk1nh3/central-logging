@@ -1,46 +1,35 @@
 import os
-
 import yaml
 import requests
-import pandas as pd
-from logging_setup import setup_logging
 from datetime import datetime, timedelta
-
+from pyspark.sql import SparkSession
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType, TimestampType, DateType
+from logging_setup import setup_logging
 
 logger = setup_logging()
 
 
-def load_config(filename="topics.yml"):
+def load_config(filename: str = "topics.yml") -> dict:
+    """
+    Load the Kafka metrics pipeline configuration from a YAML file.
+
+    @param filename: Name of the YAML configuration file (default: 'topics.yml').
+    @return: Dictionary containing the pipeline configuration.
+    """
+    logger.info(f"Loading configuration from {filename}")
     parent_dir = os.path.dirname(os.getcwd())
     yaml_path = os.path.join(parent_dir, "config", filename)
     with open(yaml_path, "r") as f:
         config = yaml.safe_load(f)
+    logger.info("Configuration loaded successfully")
     return config
-
-
-def create_output_table(output_table: str):
-    spark.sql(f"""
-        CREATE TABLE IF NOT EXISTS {output_table} (
-            topic STRING,
-        pipeline STRING,
-        cluster STRING,
-        incoming_rate DOUBLE,
-        outgoing_rate DOUBLE,
-        received_records DOUBLE,
-        sent_records DOUBLE,
-        retained_bytes DOUBLE,
-        processed_at TIMESTAMP
-        )
-        USING DELTA
-        """)
-    print(f" Table '{output_table}' created or already exists.")
 
 
 def get_output_table_name(config: dict) -> str:
     """
-    Build the fully qualified output table name using the catalog and config.
+    Build the fully qualified output Delta table name using catalog and configuration.
 
-    @param config: Dictionary containing the configuration with 'OUTPUT_TABLE' key.
+    @param config: Dictionary containing the configuration with 'output_table' key.
     @return: Fully qualified Delta table name as a string.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
@@ -49,14 +38,42 @@ def get_output_table_name(config: dict) -> str:
     else:
         logger.error("DATABRICKS_CATALOG_NAME not set.")
 
-    output_table = f"{catalog}.{config['output_table']}"
+    output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
     return output_table
 
 
-def fetch_and_save_metrics(config, api_key, api_secret, base_url, start_time, end_time, table_name):
-    headers = {"Content-Type": "application/json"}
-    auth = (api_key, api_secret)
+def get_kafka_metrics_schema() -> StructType:
+    """
+    Return the schema for the Kafka metrics DataFrame.
 
+    @return: StructType object representing the schema of Kafka metrics DataFrame.
+    """
+    return StructType([
+        StructField("pipeline", StringType(), True),
+        StructField("plant_name", StringType(), True),
+        StructField("topic", StringType(), True),
+        StructField("incoming_rate", DoubleType(), True),
+        StructField("outgoing_rate", DoubleType(), True),
+        StructField("received_records", IntegerType(), True),
+        StructField("sent_records", IntegerType(), True),
+        StructField("retained_bytes", DoubleType(), True),
+        StructField("processed_at", TimestampType(), True),
+        StructField("date", DateType(), True),
+    ])
+
+
+def fetch_metrics_for_topic(topic: str, cluster_id: str, interval: str, url: str, auth: tuple) -> dict:
+    """
+    Fetch Kafka metrics for a single topic from Confluent Cloud API.
+
+    @param topic: Topic name to fetch metrics for.
+    @param cluster_id: Kafka cluster ID.
+    @param interval: ISO8601 interval string.
+    @param url: Confluent API base URL.
+    @param auth: Tuple containing (api_key, api_secret).
+    @return: Dictionary containing metrics for the topic.
+    """
+    logger.info(f"Fetching metrics for topic '{topic}' in cluster '{cluster_id}'")
     queries = {
         "incoming_rate": "io.confluent.kafka.server/received_bytes",
         "outgoing_rate": "io.confluent.kafka.server/sent_bytes",
@@ -65,80 +82,102 @@ def fetch_and_save_metrics(config, api_key, api_secret, base_url, start_time, en
         "retained_bytes": "io.confluent.kafka.server/retained_bytes"
     }
 
+    record = {key: 0 for key in queries.keys()}
+
+    for metric_key, metric_name in queries.items():
+        payload = {
+            "aggregations": [{"metric": metric_name, "agg": "SUM"}],
+            "granularity": "PT1H",
+            "intervals": [interval],
+            "group_by": ["metric.topic"],
+            "limit": 100,
+            "filter": {
+                "op": "AND",
+                "filters": [
+                    {"field": "metric.topic", "op": "EQ", "value": topic},
+                    {"field": "resource.kafka.id", "op": "EQ", "value": cluster_id}
+                ]
+            }
+        }
+        try:
+            response = requests.post(url, json=payload, headers={"Content-Type": "application/json"}, auth=auth)
+            if response.status_code == 200:
+                data = response.json()
+                value = data["data"][0]["value"] if data.get("data") else 0
+                if metric_key in ["incoming_rate", "outgoing_rate", "retained_bytes"]:
+                    value = round(value / (1024 * 1024), 2)
+                record[metric_key] = value
+            else:
+                logger.warning(f"Failed to fetch {metric_key} for topic '{topic}': Status {response.status_code}")
+        except Exception as e:
+            logger.error(f"Error fetching {metric_key} for topic '{topic}': {e}")
+
+    return record
+
+
+def process_kafka_metrics_direct_append(config: dict, output_table: str) -> None:
+    """
+    Process Kafka metrics by directly appending to a single Spark DataFrame per pipeline.
+
+    @param config: Dictionary containing pipeline, plant_name, and topic info.
+    @param output_table: Delta table to store the metrics.
+    @return: None
+    """
+    end_time = datetime.now()
+    start_time = end_time - timedelta(hours=1)
     interval = f"{start_time.isoformat()}Z/{end_time.isoformat()}Z"
+    current_time = datetime.now()
 
-    for pipeline, clusters in config["pipelines"].items():
-        for cluster, topics in clusters.items():
+    # Fetch API credentials
+    api_key = dbutils.secrets.get(scope="byox-scope-ops", key="byox-ops-kafka-api-key")
+    api_secret = dbutils.secrets.get(scope="byox-scope-ops", key="byox-ops-kafka-api-secret")
+    auth = (api_key, api_secret)
+
+    schema = get_kafka_metrics_schema()
+
+    for pipeline_name, plants in config["pipelines"].items():
+        logger.info(f"Processing pipeline: {pipeline_name}")
+
+        # Start with empty DataFrame for the pipeline
+        pipeline_df = spark.createDataFrame([], schema)
+
+        for plant_name, topics in plants.items():
+            logger.info(f"Processing plant: {plant_name} with {len(topics)} topic(s)")
             for topic in topics:
-                record = {
+                metrics = fetch_metrics_for_topic(
+                    topic, config["kafka_cluster_id"], interval, config["api_url"], auth
+                )
+                metrics.update({
+                    "pipeline": pipeline_name,
+                    "plant_name": plant_name,
                     "topic": topic,
-                    "pipeline": pipeline,
-                    "cluster": cluster,
-                    "incoming_rate": 0,
-                    "outgoing_rate": 0,
-                    "received_records": 0,
-                    "sent_records": 0,
-                    "retained_bytes": 0,
-                    "processed_at": datetime.now()
-                }
+                    "processed_at": current_time,
+                    "date": current_time.date(),
+                })
 
-                for metric_key, metric_name in queries.items():
-                    payload = {
-                        "aggregations": [
-                            {"metric": metric_name, "agg": "SUM"}
-                        ],
-                        "granularity": "PT1H",
-                        "intervals": [interval],
-                        "group_by": ["metric.topic"],
-                        "limit": 100,
-                        "filter": {
-                            "op": "AND",
-                            "filters": [
-                                {"field": "metric.topic", "op": "EQ", "value": topic},
-                                {"field": "resource.kafka.id", "op": "EQ", "value": config["kafka_cluster_id"]}
-                            ]
-                        }
-                    }
+                row_df = spark.createDataFrame([metrics], schema)
+                pipeline_df = pipeline_df.unionByName(row_df, allowMissingColumns=True)
+                logger.info(f"Appended metrics for topic '{topic}'")
 
-                    try:
-                        response = requests.post(f"{base_url}", json=payload, headers=headers, auth=auth)
-
-                        if response.status_code == 200:
-                            data = response.json()
-                            value = data["data"][0]["value"] if data.get("data") else 0
-                        else:
-                            print(f" Failed for topic {topic}, metric {metric_key}, status {response.status_code}")
-                            value = None
-
-                        if metric_key in ["incoming_rate", "outgoing_rate", "retained_bytes"] and value is not None:
-                            value = value / (1024 * 1024)  # Convert Bytes to MB
-
-                        record[metric_key] = value
-
-                    except Exception as e:
-                        print(f" Error fetching {metric_key} for topic {topic}: {str(e)}")
-
-                # Write one row for this topic
-                pdf = pd.DataFrame([record])
-                df = spark.createDataFrame(pdf)
-                df.write.mode("append").insertInto(table_name)
-
-                print(f" Inserted record for topic '{topic}' in cluster '{cluster}'.")
+        if pipeline_df.count() > 0:
+            pipeline_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+            logger.info(f"Inserted {pipeline_df.count()} Kafka metrics for pipeline {pipeline_name}")
+        else:
+            logger.warning(f"No metrics found for pipeline {pipeline_name}")
 
 
 def main():
+    """
+    Run Kafka metrics monitoring:
+    1. Load configuration from YAML.
+    2. Build Delta output table name.
+    3. Process Kafka metrics and append them directly to Delta.
+
+    @return: None
+    """
     config = load_config("topics.yml")
-    api_key = " "
-    api_secret = " "
-    base_url = "https://api.telemetry.confluent.cloud/v2/metrics/cloud/query"
-
-    end_time = datetime.now()
-    start_time = end_time - timedelta(hours=1)
-
     output_table = get_output_table_name(config)
-    create_output_table(output_table)
-
-    fetch_and_save_metrics(config, api_key, api_secret, base_url, start_time, end_time, output_table)
+    process_kafka_metrics_direct_append(config, output_table)
 
 
 if __name__ == "__main__":
