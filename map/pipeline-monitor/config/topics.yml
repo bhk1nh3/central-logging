@@ -10,27 +10,31 @@ kafka_cluster_id: "lkc-rzkm91"
 
 api_url: "https://api.telemetry.confluent.cloud/v2/metrics/cloud/query"
 
+metrics:
+  incoming_rate: "io.confluent.kafka.server/received_bytes"
+  outgoing_rate: "io.confluent.kafka.server/sent_bytes"
+  received_records: "io.confluent.kafka.server/received_records"
+  sent_records: "io.confluent.kafka.server/sent_records"
+  retained_bytes: "io.confluent.kafka.server/retained_bytes"
+
+plants:
+  AnP: "prodanpae"
+  CeaP: "prodceapae"
+  CaP: "prodcapae"
+  BrgP: "prodbrgpae"
+  CljP: "prodcljpae"
+  HtvP: "prodhtvpae"
+  NhP: "prodnhpae"
+  JuP: "prodjupae"
+  PgP: "prodpgpae"
+  MdP: "prodrbemae"
+  RtP: "prodrtpae"
+  SzhP: "prodszhpae"
+  SzP: "prodszpae"
+  WujP: "prodwujpae"
+
 pipelines:
   MWS:
-    AnP:
-      - "kfkhwshared00.prodanpae.prodanpae.push.sftp2mb-mws-xml.binary.raw"
-    CeaP:
-      - "kfkhwshared00.prodceapae.prodceapae.push.sftp2mb-mws-xml.binary.raw"
-    BrgP:
-      - "kfkhwshared00.prodbrgpae.prodbrgpae.push.sftp2mb-mws-xml.binary.raw"
-    CljP:
-      - "kfkhwshared00.prodcljpae.prodcljpae.push.sftp2mb-mws-xml.binary.raw"
-    HtvP:
-      - "kfkhwshared00.prodhtvpae.prodhtvpae.push.sftp2mb-mws-xml.binary.raw"
-    Nhp:
-      - "kfkhwshared00.prodnhpae.prodnhpae.push.sftp2mb-mws-xml.binary.raw"
-    PgP:
-      - "kfkhwshared00.prodpgpae.prodpgpae.push.sftp2mb-mws-xml.binary.raw"
-    MdP:
-      - "kfkhwshared00.prodrbemae.prodrbemae.push.sftp2mb-mws-xml.binary.raw"
-    RtP:
-      - "kfkhwshared00.prodrtpae.prodrtpae.push.sftp2mb-mws-xml.binary.raw"
-    SzhP:
-      - "kfkhwshared00.prodszhpae.prodszhpae.push.sftp2mb-mws-xml.binary.raw"
-    SzP:
-      - "kfkhwshared00.prodszpae.prodszpae.push.sftp2mb-mws-xml.binary.raw"
+    topics:
+      - name: "kfkhwshared00.{plant}.{plant}.push.sftp2mb-mws-xml.binary.raw"
+        exclude_plants: ["CaP", "JuP"]
