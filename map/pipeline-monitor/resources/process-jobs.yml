@@ -42,8 +42,6 @@ resources:
             single_user_name: ${workspace.current_user.userName}
             is_single_node: true
             num_workers: 1
-            libraries:
-              - pypi: aiohttp
     kafka-monitor-setup:
       name: Kafka Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
@@ -59,6 +57,8 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/kafka_monitoring_job.py
             source: WORKSPACE
+          libraries:
+            - pypi: aiohttp==3.9.0
           job_cluster_key: dbw-jc-dbr-16-4lts-sn
       job_clusters:
         - job_cluster_key: dbw-jc-dbr-16-4lts-sn
@@ -76,6 +76,4 @@ resources:
             single_user_name: ${workspace.current_user.userName}
             is_single_node: true
             num_workers: 1
-            libraries:
-              - pypi: aiohttp
 
