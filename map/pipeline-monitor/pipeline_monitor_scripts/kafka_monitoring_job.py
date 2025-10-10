@@ -41,8 +41,7 @@ def get_output_table_name(config: Dict[str, Any]) -> str:
     @param config: Dictionary containing the configuration with 'output_table' key.
     @return: Fully qualified Delta table name as a string.
     """
-    catalog = "bmlpdp_x_me_emea_d"
-    # catalog = os.getenv("DATABRICKS_CATALOG_NAME")
+    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if catalog:
         logger.info(f"Catalog used from env: {catalog}")
     else:
