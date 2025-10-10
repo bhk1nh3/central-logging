@@ -8,15 +8,18 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import os
 import yaml
-import requests
+import asyncio
+import aiohttp
+import concurrent.futures
 from datetime import datetime, timedelta
+from typing import Dict, List, Tuple, Any, Coroutine
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, DateType
 from logging_setup import setup_logging
 
 logger = setup_logging()
 
 
-def load_config(filename: str = "topics.yml") -> dict:
+def load_config(filename: str = "topics.yml") -> Dict[str, Any]:
     """
     Load the Kafka metrics pipeline configuration from a YAML file.
 
@@ -31,14 +34,15 @@ def load_config(filename: str = "topics.yml") -> dict:
     return config
 
 
-def get_output_table_name(config: dict) -> str:
+def get_output_table_name(config: Dict[str, Any]) -> str:
     """
     Build the fully qualified output Delta table name using catalog and configuration.
 
     @param config: Dictionary containing the configuration with 'output_table' key.
     @return: Fully qualified Delta table name as a string.
     """
-    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
+    catalog = "bmlpdp_x_me_emea_d"
+    # catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if catalog:
         logger.info(f"Catalog used from env: {catalog}")
     else:
@@ -52,9 +56,9 @@ def get_kafka_metrics_schema() -> StructType:
     """
     Return the schema for the Kafka metrics DataFrame.
 
-    @return: StructType object representing the schema of Kafka metrics DataFrame.
+    @return: PySpark StructType representing the DataFrame schema.
     """
-    schema = StructType([
+    return StructType([
         StructField("pipeline", StringType(), True),
         StructField("plant_name", StringType(), True),
         StructField("topic", StringType(), True),
@@ -62,150 +66,197 @@ def get_kafka_metrics_schema() -> StructType:
         StructField("outgoing_rate", DoubleType(), True),
         StructField("received_records", DoubleType(), True),
         StructField("sent_records", DoubleType(), True),
-        StructField("retained_bytes",DoubleType(), True),
+        StructField("retained_bytes", DoubleType(), True),
         StructField("processed_at", TimestampType(), True),
         StructField("date", DateType(), True),
     ])
 
-    return schema
 
-
-def fetch_metrics_for_topic(topic: str, cluster_id: str, interval: str, url: str, auth: tuple, config: dict) -> dict:
+async def fetch_single_metric(session: aiohttp.ClientSession, url: str, payload: Dict[str, Any],
+                              headers: Dict[str, str], auth: aiohttp.BasicAuth, key: str, topic: str) -> Tuple[str, Any]:
     """
-    Fetch Kafka metrics for a single topic from Confluent Cloud API.
+    Fetch a single Kafka metric from the API asynchronously.
 
-    Return raw metric values without any conversion or rounding.
+    This coroutine makes a POST request to the Kafka metrics API for a specific metric.
+    Using async/await allows multiple metric requests to run concurrently without blocking.
+    The coroutine can pause while waiting for the HTTP response, allowing other metrics to be fetched simultaneously.
 
-    @param topic: Topic name
-    @param cluster_id: Kafka cluster ID
-    @param interval: ISO8601 interval string
-    @param url: Confluent API base URL
-    @param auth: Tuple of (api_key, api_secret)
-    @param config: Dictionary containing metrics configuration
-    @return: Dictionary of raw metrics for the topic
+    @param session: aiohttp client session.
+    @param url: API endpoint URL.
+    @param payload: JSON payload for the POST request.
+    @param headers: HTTP headers.
+    @param auth: aiohttp.BasicAuth object with credentials.
+    @param key: Metric key (e.g., 'incoming_rate').
+    @param topic: Kafka topic name.
+    @return: Tuple containing the metric key and its value (converted to MB if needed) or None.
     """
-    logger.info(f"Fetching metrics for topic '{topic}' in cluster '{cluster_id}'")
-
-    metrics = config.get("metrics", {})
-
-    headers = {"Content-Type": "application/json"}
-    record = {}
-
-    for key, metric_name in metrics.items():
-        payload = {
-            "aggregations": [{"metric": metric_name, "agg": "SUM"}],
-            "granularity": "PT1H",
-            "intervals": [interval],
-            "group_by": ["metric.topic"],
-            "filter": {
-                "op": "AND",
-                "filters": [
-                    {"field": "metric.topic", "op": "EQ", "value": topic},
-                    {"field": "resource.kafka.id", "op": "EQ", "value": cluster_id}
-                ]
-            }
-        }
-
-        try:
-            r = requests.post(url, json=payload, headers=headers, auth=auth, timeout=15)
-            data = r.json().get("data", [{}])[0]
-            value = data.get("value")
+    try:
+        async with session.post(url, json=payload, headers=headers, auth=auth, timeout=15) as resp:
+            value = (await resp.json()).get("data", [{}])[0].get("value")
+            if value is None:
+                return key, None
             if key in ["incoming_rate", "outgoing_rate", "retained_bytes"]:
-                record[key] = round(float(value) / (1024 * 1024), 2)
-            else:
-                record[key] = value
-        except Exception as e:
-            logger.error(f"Error fetching '{key}' for topic '{topic}': {e}")
-            record[key] = None
+                value = round(float(value) / (1024 * 1024), 2)
+            return key, value
+    except Exception as e:
+        logger.error(f"Error fetching '{key}' for topic '{topic}': {e}")
+        return key, None
+
+
+async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluster_id: str,
+                              interval: str, url: str, auth: aiohttp.BasicAuth, config: Dict[str, Any],
+                              pipeline: str, plant: str, current_time: datetime) -> Dict[str, Any]:
+    """
+    Fetch all metrics for a single Kafka topic concurrently.
+    This coroutine collects all defined metrics for a topic and builds a dictionary
+    record including metadata like pipeline, plant, topic, processed timestamp, and date.
+    Uses `asyncio.gather` to run multiple `fetch_single_metric` calls concurrently.
+
+    @param session: aiohttp client session.
+    @param topic: Kafka topic name.
+    @param cluster_id: Kafka cluster ID.
+    @param interval: time interval string for the metrics query.
+    @param url: API endpoint URL.
+    @param auth: aiohttp.BasicAuth object with credentials.
+    @param config: Full configuration dictionary.
+    @param pipeline: Pipeline name associated with the topic.
+    @param plant: Plant name for which the topic is being monitored.
+    @param current_time: Current datetime for record timestamping.
+    @return: Dictionary containing all metrics for the topic with metadata.
+    """
+    logger.info(f"Fetching metrics for topic '{topic}'")
+    metrics = config.get("metrics", {})
+    headers = {"Content-Type": "application/json"}
+
+    base_filter = {
+        "op": "AND",
+        "filters": [
+            {"field": "metric.topic", "op": "EQ", "value": topic},
+            {"field": "resource.kafka.id", "op": "EQ", "value": cluster_id}
+        ]
+    }
+
+    tasks: List[Coroutine] = [
+        fetch_single_metric(
+            session,
+            url,
+            {
+                "aggregations": [{"metric": metric_name, "agg": "SUM"}],
+                "granularity": "PT1H",
+                "intervals": [interval],
+                "group_by": ["metric.topic"],
+                "filter": base_filter
+            },
+            headers, auth, key, topic
+        )
+        for key, metric_name in metrics.items()
+    ]
+
+    results = await asyncio.gather(*tasks)
+    record: Dict[str, Any] = {
+        "pipeline": pipeline,
+        "plant_name": plant,
+        "topic": topic,
+        "processed_at": current_time,
+        "date": current_time.date(),
+    }
+    record.update({k: v for k, v in results})
     return record
 
 
-def process_kafka_metrics_monitoring(config: dict, output_table: str) -> None:
+async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, interval: str,
+                            auth: Tuple[str, str]) -> List[Dict[str, Any]]:
     """
-    Process Kafka metrics by appending each topic's metrics to a Spark DataFrame per pipeline,
-    while respecting plant exclusions defined in the YAML configuration.
+    Fetch metrics for all Kafka topics concurrently across pipelines and plants.
+    This coroutine orchestrates multiple `fetch_topic_metrics` coroutines for every topic
+    and plant combination defined in the configuration. Each topic is fetched in parallel.
 
-    @param config: Dictionary containing pipeline, plant, and topic configuration details.
-    @param output_table: Delta table name where metrics will be appended.
-    @return: None
+    @param config: Full configuration dictionary.
+    @param current_time: Current datetime for record timestamping.
+    @param interval: ISO8601 interval string for metrics queries.
+    @param auth: Tuple containing API username and password.
+    @return: List of dictionaries containing metrics for all topics.
+    """
+    tasks: List[Coroutine] = []
+    basic_auth = aiohttp.BasicAuth(auth[0], auth[1])
+
+    async with aiohttp.ClientSession() as session:
+        for pipeline, info in config["pipelines"].items():
+            for topic_info in info.get("topics", []):
+                template = topic_info["name"]
+                excluded = set(topic_info.get("exclude_plants", []))
+                logger.info(f"Excluded plants: {excluded}")
+                plants = [p for p in config["plants"] if p not in excluded]
+
+                for plant in plants:
+                    topic_name = template.format(plant=config["plants"][plant])
+                    tasks.append(fetch_topic_metrics(
+                        session, topic_name, config["kafka_cluster_id"], interval,
+                        config["api_url"], basic_auth, config, pipeline, plant, current_time
+                    ))
+
+        logger.info(f"Fetching metrics for {len(tasks)} topics concurrently")
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        metrics = [r for r in results if not isinstance(r, Exception)]
+        logger.info(f"Successfully fetched {len(metrics)} topic metrics")
+        return metrics
+
+
+def run_async(coro: Coroutine) -> Any:
+    """
+    Ensures that the async workflow works in environments with pre-existing event loops.
+    Wraps the coroutine execution to allow synchronous functions to call async code.
+
+    @param coro: Coroutine (async function) to run.
+    @return: Result returned by the coroutine after execution.
+    """
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        return pool.submit(asyncio.run, coro).result()
+
+
+def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) -> None:
+    """
+    Main processing function: fetch Kafka metrics, create Spark DataFrame, and write to Delta table.
+
+    @param config: Configuration dictionary.
+    @param output_table: Fully qualified Delta table name to write metrics to.
     """
     end_time = datetime.now()
     start_time = end_time - timedelta(hours=1)
     interval = f"{start_time.isoformat()}Z/{end_time.isoformat()}Z"
     current_time = datetime.now()
 
-    # Retrieve API credentials
     auth = (
         dbutils.secrets.get(scope="byox-scope-ops", key="byox-ops-kafka-api-key"),
         dbutils.secrets.get(scope="byox-scope-ops", key="byox-ops-kafka-api-secret"),
     )
 
-    schema = get_kafka_metrics_schema()
+    metrics_list = run_async(fetch_all_metrics(config, current_time, interval, auth))
+    if not metrics_list:
+        logger.warning("No metrics fetched")
+        return
 
-    for pipeline_name, pipeline_info in config["pipelines"].items():
-        logger.info(f"Processing pipeline: {pipeline_name}")
-        pipeline_df = spark.createDataFrame([], schema)
-
-        for topic_info in pipeline_info.get("topics", []):
-            topic_template = topic_info["name"]
-            excluded_plants = set(topic_info.get("exclude_plants", []))
-
-            logger.info(f"Processing topic template: {topic_template}")
-            if excluded_plants:
-                logger.info(f"Excluded plants: {excluded_plants}")
-
-            # Filter out excluded plants
-            plants_to_process = [plant_name for plant_name in config["plants"] if plant_name not in excluded_plants]
-            logger.info(f"Topic '{topic_template}' will process plants: {plants_to_process}")
-
-            for plant_name in plants_to_process:
-                plant_env_name = config["plants"][plant_name]
-                topic_name = topic_template.format(plant=plant_env_name)
-
-                logger.info(f"→ Processing topic '{topic_name}' for plant '{plant_name}'")
-
-                try:
-                    metrics = fetch_metrics_for_topic(
-                        topic_name, config["kafka_cluster_id"], interval, config["api_url"], auth, config
-                    )
-                    metrics.update({
-                        "pipeline": pipeline_name,
-                        "plant_name": plant_name,
-                        "topic": topic_name,
-                        "processed_at": current_time,
-                        "date": current_time.date(),
-                    })
-
-                    new_row_df = spark.createDataFrame([metrics], schema)
-                    pipeline_df = pipeline_df.unionByName(new_row_df, allowMissingColumns=True)
-                    logger.info(f"Appended metrics for topic '{topic_name}'")
-
-                except Exception as error:
-                    logger.error(f"Error fetching metrics for topic '{topic_name}': {error}")
-
-        record_count = pipeline_df.count()
-        if record_count > 0:
-            pipeline_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
-            logger.info(f"Inserted {record_count} Kafka metrics for pipeline '{pipeline_name}'")
-        else:
-            logger.warning(f"No metrics found for pipeline '{pipeline_name}'")
+    df = spark.createDataFrame(metrics_list, get_kafka_metrics_schema())
+    df.write.format("delta").mode("append").saveAsTable(output_table)
+    logger.info(f"Successfully wrote {len(metrics_list)} records to '{output_table}'")
 
 
-def main():
+def main() -> None:
     """
-    Main entry point for the Kafka Metrics Monitoring script.
+    Main entry point for Kafka metrics monitoring workflow.
 
     This script monitors Confluent Cloud Kafka topics and captures key metrics —
     incoming rate, outgoing rate, sent records, received records, and retained bytes.
 
-    Workflow:
-      1. Load pipeline and topic configuration from the YAML file.
-      2. Build the fully qualified Delta table name for storing metrics.
-      3. Fetch topic-level metrics from Confluent Cloud API for each pipeline.
-      4. Exclude plants as defined in configuration.
-      5. Append processed metrics to the Delta table.
+    Workflow Overview:
+    1. Load configuration from 'topics.yml' using `load_config`.
+    2. Construct fully qualified Delta table name using `get_output_table_name`.
+    3. Execute `process_kafka_metrics_monitoring` which:
+       - Fetches all metrics asynchronously for all topics and plants.
+       - Converts metrics into a Spark DataFrame.
+       - Writes the DataFrame to the Delta table in append mode.
+    4. Logs progress and completion.
 
-    @return: None
     """
     config = load_config("topics.yml")
     output_table = get_output_table_name(config)
@@ -214,3 +265,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

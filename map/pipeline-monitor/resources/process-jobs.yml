@@ -74,3 +74,6 @@ resources:
             single_user_name: ${workspace.current_user.userName}
             is_single_node: true
             num_workers: 1
+            libraries:
+              - pypi:
+                  package: aiohttp
