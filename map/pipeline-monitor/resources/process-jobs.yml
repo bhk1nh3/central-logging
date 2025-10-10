@@ -42,6 +42,9 @@ resources:
             single_user_name: ${workspace.current_user.userName}
             is_single_node: true
             num_workers: 1
+            libraries:
+              - pypi:
+                  package: aiohttp==3.9.0
     kafka-monitor-setup:
       name: Kafka Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
@@ -76,4 +79,4 @@ resources:
             num_workers: 1
             libraries:
               - pypi:
-                  package: aiohttp
+                  package: aiohttp==3.9.0
