@@ -59,7 +59,7 @@ resources:
             source: WORKSPACE
           libraries:
             - pypi:
-                package: aiohttp==3.9.0
+                package: aiohttp==3.12.15
           job_cluster_key: dbw-jc-dbr-16-4lts-sn
       job_clusters:
         - job_cluster_key: dbw-jc-dbr-16-4lts-sn
