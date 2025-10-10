@@ -58,7 +58,8 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/kafka_monitoring_job.py
             source: WORKSPACE
           libraries:
-            - pypi: aiohttp==3.9.0
+            - pypi:
+                package: aiohttp==3.9.0
           job_cluster_key: dbw-jc-dbr-16-4lts-sn
       job_clusters:
         - job_cluster_key: dbw-jc-dbr-16-4lts-sn
