@@ -35,7 +35,58 @@ plants:
 
 pipelines:
   MWS:
+    topics:
       - name: "kfkhwshared00.{plant}.{plant}.push.sftp2mb-mws-xml.binary.raw"
-        exclude_plants: ["CaP"]
+        exclude_plants: ["CaP", "JuP"]
         plant_specific:
           WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.sftp2mb-mws-xml.wujp.binary.raw"
+
+  MATDB:
+    topics:
+      - name: "kfkhwshared00.{plant}.{plant}.cdc.matdb-msdhistory.json.raw"
+        exclude_plants: ["CeaP", "BrgP"]
+      - name: "kfkhwshared00.{plant}.{plant}.cdc.matdb-jobcontrol.json.raw"
+        exclude_plants: ["CeaP", "AnP"]
+      - name: "kfkhwshared00.{plant}.{plant}.cdc.matdb-msldefinition.json.raw"
+        exclude_plants: ["CeaP", "BrgP", "RtP", "PgP", "MdP", "AnP"]
+      - name: "kfkhwshared00.{plant}.{plant}.cdc.matdb-matparams.json.raw"
+        exclude_plants: ["CeaP"]
+      - name: "kfkhwshared00.{plant}.{plant}.cdc.matdb-setuphistory.json.raw"
+        exclude_plants: ["CeaP", "MdP"]
+      - name: "kfkhwshared00.{plant}.{plant}.cdc.matdb-matblocks.json.raw"
+        exclude_plants: ["CeaP"]
+      - name: "kfkhwshared00.{plant}.{plant}.cdc.matdb-matdata.json.raw"
+        exclude_plants: ["CeaP" ]
+      - name: "kfkhwshared00.prodjupae.prodjupae.cdc.matdb-mathistory.json.raw"
+        exclude_plants: ["CeaP"]
+
+  SMT:
+    topics:
+      - name: "kfkhwshared00.{plant}.{plant}.push.inspections-part-processed.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.lmp-part-processed.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.maetelegram.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim521.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim591.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.partprocessingstarted.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.partreceived.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.plcerror.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.rfl-part-processed.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-asm-programdataevent.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-asm-tracedataevent.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-programdataevent.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-tracedataevent.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.spp-ekra-part-processed.json.standardized"
+        exclude_plants: [ "CaP"]
