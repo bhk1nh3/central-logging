@@ -182,16 +182,23 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
     async with aiohttp.ClientSession() as session:
         for pipeline, info in config["pipelines"].items():
             for topic_info in info.get("topics", []):
-                template = topic_info["name"]
+                default_template = topic_info["name"]
                 excluded = set(topic_info.get("exclude_plants", []))
-                logger.info(f"Excluded plants: {excluded}")
-                plants = [p for p in config["plants"] if p not in excluded]
+                custom_templates = topic_info.get("plant_specific", {})
 
-                for plant in plants:
-                    topic_name = template.format(plant=config["plants"][plant])
+                for plant_key, plant_value in config["plants"].items():
+                    if plant_key in excluded:
+                        logger.info(f"Skipping excluded plant '{plant_key}'")
+                        continue
+                    # If there’s a custom template, use it directly (no formatting)
+                    if plant_key in custom_templates:
+                        topic_name = custom_templates[plant_key]
+                    else:
+                        topic_name = default_template.format(plant=plant_value)
+
                     tasks.append(fetch_topic_metrics(
                         session, topic_name, config["kafka_cluster_id"], interval,
-                        config["api_url"], basic_auth, config, pipeline, plant, current_time
+                        config["api_url"], basic_auth, config, pipeline, plant_key, current_time
                     ))
 
         logger.info(f"Fetching metrics for {len(tasks)} topics concurrently")
@@ -199,7 +206,6 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
         metrics = [r for r in results if not isinstance(r, Exception)]
         logger.info(f"Successfully fetched {len(metrics)} topic metrics")
         return metrics
-
 
 def run_async(coro: Coroutine) -> Any:
     """
@@ -264,4 +270,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -35,6 +35,7 @@ plants:
 
 pipelines:
   MWS:
-    topics:
       - name: "kfkhwshared00.{plant}.{plant}.push.sftp2mb-mws-xml.binary.raw"
-        exclude_plants: ["CaP", "JuP"]
+        exclude_plants: ["CaP"]
+        plant_specific:
+          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.sftp2mb-mws-xml.wujp.binary.raw"
