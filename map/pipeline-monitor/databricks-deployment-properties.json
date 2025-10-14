@@ -16,6 +16,13 @@
             "--restart",
             "--no-wait"
           ]
+        },
+        "kafka-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
         }
       },
       "cleanup_jobs": {},
@@ -36,6 +43,13 @@
             "--restart",
             "--no-wait"
           ]
+        },
+        "kafka-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
         }
       },
       "cleanup_jobs": {},
@@ -51,6 +65,13 @@
       },
       "process_jobs": {
         "pipeline-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "kafka-monitor-setup": {
           "run_flags": [
             "--refresh-all",
             "--restart",
