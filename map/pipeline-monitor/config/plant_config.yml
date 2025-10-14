@@ -113,4 +113,7 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
         exclude_plants: ["CaP"]
 
-
+  Curvedata_generic:
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
+        exclude_plants: ["CaP", "JuP", "AnP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP"]
