@@ -72,7 +72,8 @@ def get_kafka_metrics_schema() -> StructType:
 
 
 async def fetch_single_metric(session: aiohttp.ClientSession, url: str, payload: Dict[str, Any],
-                              headers: Dict[str, str], auth: aiohttp.BasicAuth, key: str, topic: str) -> Tuple[str, Any]:
+                              headers: Dict[str, str], auth: aiohttp.BasicAuth, key: str, topic: str,
+                              max_retries: int = 3) -> Tuple[str, Any]:
     """
     Fetch a single Kafka metric from the API asynchronously.
 
@@ -87,19 +88,52 @@ async def fetch_single_metric(session: aiohttp.ClientSession, url: str, payload:
     @param auth: aiohttp.BasicAuth object with credentials.
     @param key: Metric key (e.g., 'incoming_rate').
     @param topic: Kafka topic name.
+    @param max_retries: max time tries
     @return: Tuple containing the metric key and its value (converted to MB if needed) or None.
     """
-    try:
-        async with session.post(url, json=payload, headers=headers, auth=auth, timeout=15) as resp:
-            value = (await resp.json()).get("data", [{}])[0].get("value")
-            if value is None:
+    for attempt in range(max_retries):
+        try:
+            async with session.post(url, json=payload, headers=headers, auth=auth, timeout=15) as resp:
+                if resp.status == 429:
+                    if attempt < max_retries - 1:
+                        wait_time = 3 * (2 ** attempt)
+                        logger.warning(f"No value found for'{key}' for topic '{topic}'. Retrying...")
+                        await asyncio.sleep(wait_time)
+                        continue
+                    else:
+                        logger.error(f"Error fetching '{key}' for topic '{topic}': Max retries exceeded")
+                        return key, None
+
+                resp_json = await resp.json()
+                data = resp_json.get("data", [])
+
+                if not data or not isinstance(data, list) or len(data) == 0:
+                    logger.warning(f"Rate limited while fetching '{key}' for topic '{topic}'. Retrying...")
+                    return key, None
+
+                value = data[0].get("value")
+                if value is None:
+                    return key, None
+
+                if key in ["incoming_rate", "outgoing_rate", "retained_bytes"]:
+                    value = round(float(value) / (1024 * 1024), 2)
+
+                return key, value
+
+        except asyncio.TimeoutError:
+            logger.error(f"Error fetching '{key}' for topic '{topic}': Timeout")
+            if attempt < max_retries - 1:
+                await asyncio.sleep(2 ** attempt)
+            else:
                 return key, None
-            if key in ["incoming_rate", "outgoing_rate", "retained_bytes"]:
-                value = round(float(value) / (1024 * 1024), 2)
-            return key, value
-    except Exception as e:
-        logger.error(f"Error fetching '{key}' for topic '{topic}': {e}")
-        return key, None
+        except Exception as e:
+            logger.error(f"Error fetching '{key}' for topic '{topic}': {e}")
+            if attempt < max_retries - 1:
+                await asyncio.sleep(2 ** attempt)
+            else:
+                return key, None
+
+    return key, None
 
 
 async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluster_id: str,
@@ -126,6 +160,8 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
     logger.info(f"Fetching metrics for topic '{topic}'")
     metrics = config.get("metrics", {})
     headers = {"Content-Type": "application/json"}
+    max_retries = config.get('max_retries', 3)
+    metric_delay = config.get('metric_delay', 0.15)
 
     base_filter = {
         "op": "AND",
@@ -135,8 +171,9 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
         ]
     }
 
-    tasks: List[Coroutine] = [
-        fetch_single_metric(
+    results = []
+    for key, metric_name in metrics.items():
+        result = await fetch_single_metric(
             session,
             url,
             {
@@ -146,12 +183,11 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
                 "group_by": ["metric.topic"],
                 "filter": base_filter
             },
-            headers, auth, key, topic
+            headers, auth, key, topic, max_retries
         )
-        for key, metric_name in metrics.items()
-    ]
+        results.append(result)
+        await asyncio.sleep(metric_delay)
 
-    results = await asyncio.gather(*tasks)
     record: Dict[str, Any] = {
         "pipeline": pipeline,
         "plant_name": plant,
@@ -179,7 +215,10 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
     tasks: List[Coroutine] = []
     basic_auth = aiohttp.BasicAuth(auth[0], auth[1])
 
-    async with aiohttp.ClientSession() as session:
+    connector = aiohttp.TCPConnector(limit=15, limit_per_host=10)
+    timeout = aiohttp.ClientTimeout(total=60, connect=15, sock_read=20)
+
+    async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
         for pipeline, info in config["pipelines"].items():
             for topic_info in info.get("topics", []):
                 default_template = topic_info["name"]
@@ -190,7 +229,6 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
                     if plant_key in excluded:
                         logger.info(f"Skipping excluded plant '{plant_key}'")
                         continue
-                    # If there’s a custom template, use it directly (no formatting)
                     if plant_key in custom_templates:
                         topic_name = custom_templates[plant_key]
                     else:
@@ -201,11 +239,30 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
                         config["api_url"], basic_auth, config, pipeline, plant_key, current_time
                     ))
 
-        logger.info(f"Fetching metrics for {len(tasks)} topics concurrently")
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        metrics = [r for r in results if not isinstance(r, Exception)]
-        logger.info(f"Successfully fetched {len(metrics)} topic metrics")
-        return metrics
+        logger.info(f"Fetching metrics for {len(tasks)} topics concurrently (batched execution)")
+
+        results = []
+        batch_size = config.get('batch_size', 10)
+        delay_between_batches = config.get('batch_delay', 5)
+
+        for i in range(0, len(tasks), batch_size):
+            batch = tasks[i:i + batch_size]
+            batch_results = await asyncio.gather(*batch, return_exceptions=True)
+
+            for j, result in enumerate(batch_results):
+                if isinstance(result, Exception):
+                    logger.error("Error fetching metrics")
+                else:
+                    results.append(result)
+
+            logger.info(f"Completed batch {i // batch_size + 1} with {len([r for r in batch_results if not isinstance(r, Exception)])} topics")
+
+            if i + batch_size < len(tasks):
+                await asyncio.sleep(delay_between_batches)
+
+        logger.info(f"Successfully fetched {len(results)} topic metrics")
+        return results
+
 
 def run_async(coro: Coroutine) -> Any:
     """
