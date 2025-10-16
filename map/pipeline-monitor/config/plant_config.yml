@@ -5,6 +5,8 @@
 # http://bios.intranet.bosch.com/bioslv4.txt
 
 OUTPUT_TABLE: x_ops_raw_structured.shared_pipeline_monitoring
+AGGREGATED_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness_aggregated
+DETAILS_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness
 
 plants:
   AnP:
@@ -38,11 +40,13 @@ plants:
 
 pipelines:
   MWS:
+    pipeline_process_timestamp_column: "kafka_timestamp"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
         exclude_plants: ["CaP", "JuP"]
 
   MATDB:
+    pipeline_process_timestamp_column: "pipeline_process_ts"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
         exclude_plants: ["CeaP"]
@@ -69,6 +73,7 @@ pipelines:
         exclude_plants: ["CeaP", "MdP"]
 
   SMT:
+    pipeline_process_timestamp_column: " "
     plant_id_column: mesplantid
     tables:
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
