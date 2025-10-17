@@ -84,7 +84,7 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 2 * * *"   # Every day at 2 AM
+        quartz_cron_expression: "0 0 2 ? * * *"   # Every day at 2 AM
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
