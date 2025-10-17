@@ -96,3 +96,8 @@ pipelines:
         exclude_plants: [ "CaP" ]
       - name: "kfkhwshared00.{plant}.{plant}.push.spp-ekra-part-processed.json.standardized"
         exclude_plants: [ "CaP"]
+
+  Curvedata_generic:
+    topics:
+      - name: "kfkhwshared00.{plant}.{plant}.stream.machine-conn-generic.json.processed"
+        exclude_plants: ["CaP", "JuP", "AnP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP"]
