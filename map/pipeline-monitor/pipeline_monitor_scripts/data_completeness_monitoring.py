@@ -14,6 +14,8 @@ from logging_setup import setup_logging
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType
 from delta.tables import DeltaTable
 
+logger = setup_logging()
+
 def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     """
     Load the pipeline configuration from a YAML file.
@@ -88,7 +90,10 @@ def create_monitoring_tables(config) -> None:
 
 def define_kafka_offset_ctes(input_table, plant_id_list, plant_id_column, process_pipeline_date):
     """
-    @param: input_table, plant_id_list, plant_id_column, process_pipeline_date.
+    @param input_table: Name of the source Delta table.
+    @param plant_id_list: List of plant IDs to filter.
+    @param plant_id_column: Column name in the table representing plant IDs.
+    @param process_pipeline_date : Column name in the table representing pipeline_process_date.
     @return: dataframe with combined ctes.
     """
 
@@ -156,8 +161,11 @@ def define_kafka_offset_ctes(input_table, plant_id_list, plant_id_column, proces
 def aggregate_kafka_offset_completeness(ctes_df):
 
     """
-    @param: input_table, plant_id_list, plant_id_column, process_pipeline_date.
-    @return: dataframe with combined ctes.
+    Calculating total kafka offsets, missing kafka count and its percentage
+    
+    @param: ctes_df : dataframe with combined ctes.
+    @return: dataframe with aggregation on top of the ctes_df.
+             containing --> "sap_plant_id","pipeline_process_date","total_kafka_offsets_count","missing_count","missing_percentage"
     """
     total_counts = (
         ctes_df.groupBy("pipeline_process_date", "sap_plant_id")
@@ -170,7 +178,7 @@ def aggregate_kafka_offset_completeness(ctes_df):
         .agg(F.count("missing_kafka_offset").alias("missing_count"))
     )
 
-    result = (
+    agg_df = (
         total_counts.alias("t")
         .join(missing_counts.alias("m"), ["pipeline_process_date", "sap_plant_id"], "left")
         .withColumn("missing_count", F.coalesce(F.col("m.missing_count"), F.lit(0)))
@@ -191,18 +199,16 @@ def aggregate_kafka_offset_completeness(ctes_df):
         )
         .orderBy("pipeline_process_date")
     )
-    return result
+    return agg_df
 
 def get_kafka_offset_details(ctes_df):
+
     """
-    Returns detailed missing Kafka offsets per pipeline_process_date and sap_plant_id.
-    Input:
-        ctes_df -> output of define_kafka_offset_ctes()
-    Output:
-        DataFrame with:
-            sap_plant_id
-            pipeline_process_date
-            missing_kafka_offset
+    Provides the missing kafka offsets
+    
+    @param: ctes_df : dataframe with combined ctes.
+    @return: dataframe with details of missing kafka offset fetched from the ctes_df.
+             containing --> "sap_plant_id","pipeline_process_date","missing_kafka_offset"
     """
 
     details_df = (
@@ -220,6 +226,12 @@ def get_kafka_offset_details(ctes_df):
 
 def process_pipeline_monitoring_data(config: dict):
 
+    """
+    Process monitoring data for all pipelines and append to Delta table.
+    Uses plants mapping, applies exclusions per table.
+    
+    @param config: Configuration dictionary containing pipeline and plant details.
+    """
     plants = config["plants"]
     plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
     plant_mapping_df = spark.createDataFrame(plant_mapping_data, ["sap_plant_id", "plant_name"])
@@ -292,58 +304,71 @@ def process_pipeline_monitoring_data(config: dict):
 
 def write_to_output_tables(config) -> None:
     """
-    Writes both aggregated and details DataFrames to their respective Delta tables,
-    applying delete of oldest day and upsert logic.
+    Writes data into a Delta table:
+      - First run: writes full DataFrame.
+      - Subsequent runs: UPSERT yesterday's data and delete records older than 30 days.
+      
+    @param config: Fully qualified name of the Delta tables fetch from config.
     """
-
-    # Get DataFrames and table names
-    agg_result_df, details_result_df = process_pipeline_monitoring_data(config)
+    final_agg_df, final_detail_df = process_pipeline_monitoring_data(config)
     aggregated_output_table, details_output_table = get_output_table_names(config)
 
-    # Prepare list of DataFrame and corresponding table name
     tables_to_write = [
-        (agg_result_df, aggregated_output_table),
-        (details_result_df, details_output_table)
+        (final_agg_df, aggregated_output_table),
+        (final_detail_df, details_output_table)
     ]
 
-    key_columns = ["pipeline","sap_plant_id","pipeline_process_date"]
+    date_col = 'pipeline_process_date'
 
-    # Loop through each table
+    yesterday = (datetime.now() - timedelta(days=1)).date()
+    cutoff_date = yesterday - timedelta(days=30)
+
+
     for df, output_table in tables_to_write:
-        logger.info(f"Processing table: {output_table}")
+        yesterday_df = df.filter(F.col(date_col) == F.lit(str(yesterday)))
 
-        # Load Delta table
         delta_table = DeltaTable.forName(spark, output_table)
+        existing_schema = delta_table.toDF().schema
+        for field in existing_schema:
+            if field.name in df.columns:
+                yesterday_df = yesterday_df.withColumn(field.name, F.col(field.name).cast(field.dataType))
 
-        # Check if table has data
-        table_count = delta_table.toDF().count()
-        if table_count > 0:
-            delta_table.delete(condition="data_date < date_sub(current_date(), 29)")
-            logger.info(f"Deleted oldest data from {output_table}")
+        if delta_table.toDF().limit(1).count() == 0:
+            df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable(output_table)
+            logger.info(f"Initial full load completed for {output_table}")
+            continue
+
+        # --- MERGE (UPSERT) logic ---
+        logger.info(f"Performing MERGE into {output_table}")
+        if output_table == aggregated_output_table:
+            key_cols = ["pipeline", "plant_name", "sap_plant_id", "pipeline_process_date", "total_kafka_offsets_count", "missing_kafka_offsets_count"]
         else:
-            logger.info(f"Table {output_table} is empty — skipping delete step")
+            key_cols = ["pipeline", "plant_name", "sap_plant_id", "pipeline_process_date", "kafka_offsets"]
 
-        # Build merge condition dynamically
-        merge_condition = " AND ".join([f"target.{col} = source.{col}" for col in key_columns])
+        merge_condition = " AND ".join([f"target.{col} = source.{col}" for col in key_cols])
 
-        # Perform merge/upsert
         (
             delta_table.alias("target")
             .merge(
-                df.alias("source"),
-                merge_condition
+                source=yesterday_df.alias("source"),
+                condition=merge_condition
             )
             .whenMatchedUpdateAll()
             .whenNotMatchedInsertAll()
             .execute()
         )
-        logger.info(f"Merge/upsert completed for {output_table}")
+
+        logger.info(f"Merge completed for {output_table}")
+
+        # --- DELETE old data ---
+        delta_table.delete(F.col(date_col) < F.lit(str(cutoff_date)))
+        logger.info(f"Deleted records older than {cutoff_date} from {output_table}")
 
 def main() -> None:
     """
-    Execute the monitoring workflow:
+    Execute the data completeness workflow:
     1. Load configuration.
-    2. Create the monitoring table if it doesn't exist.
+    2. Create the data completeness output tables if it doesn't exist.
     3. Save results to the Delta table.
     """
     config = load_pipeline_config()
