@@ -110,9 +110,9 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
     """
     Process monitoring data for all pipelines and append to Delta table.
     Uses plants mapping, applies exclusions per table, and includes hierarchical thresholds:
-    1. Pipeline-level threshold (default)
-    2. Table-level threshold (overrides pipeline)
-    3. Plant-specific threshold (overrides table)
+    Pipeline-level threshold (default)
+    Table-level threshold (overrides pipeline)
+    Plant-specific threshold (overrides table)
 
     @param config: Configuration dictionary containing pipeline and plant details.
     @param output_table: Name of the Delta table to store monitoring results.
@@ -155,7 +155,6 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
 
             modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column)
 
-            # Build CASE WHEN expression for plant-specific thresholds
             threshold_expr = F.lit(table_threshold)
             for plant_name, threshold_value in plant_thresholds.items():
                 threshold_expr = F.when(
