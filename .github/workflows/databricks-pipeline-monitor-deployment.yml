@@ -40,7 +40,7 @@ jobs:
     permissions:
       contents: read
     # Use a defined Linux runner with external connections
-    runs-on: [ linux, raas-external-small, external ]
+    runs-on: [ raas-external-small ]
     # Set the default shell to "Bash" for all runs
     defaults:
       run:

@@ -42,7 +42,7 @@ defaults:
 jobs:
   # Build jar with sbt
   python-build:
-    runs-on: [linux , raas-external-small, external, performance]
+    runs-on: [ raas-external-small ]
     outputs:
       current_release_version: ${{ steps.get_current_release_version.outputs.current_release_version }}
     container:
