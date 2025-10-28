@@ -120,12 +120,15 @@ pipelines:
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.mae_telegrams"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim521"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim591"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_processing_started"
         exclude_plants: ["CaP"]
@@ -135,6 +138,7 @@ pipelines:
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_errors"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.rfl_solderings"
         exclude_plants: ["CaP"]
@@ -147,6 +151,7 @@ pipelines:
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_programs"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_traces"
         exclude_plants: ["CaP"]
