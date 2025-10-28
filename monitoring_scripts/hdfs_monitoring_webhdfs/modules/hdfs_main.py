@@ -26,9 +26,15 @@ def get_paths_and_dbs(hdfs_config: dict, pipeline: str, cluster: str) -> Tuple[L
     @param cluster: Name of the cluster.
     @return: A tuple containing a list of database names and paths.
     """
-    cluster_config = hdfs_config.get('clusters', {}).get(cluster, {}).get(pipeline, {})
     pipeline_config = hdfs_config.get(pipeline, {})
+    if pipeline == 'atlas_copco' and cluster == 'PgP1':
+        paths = pipeline_config.get('PgP1_path', [])
+        return [cluster], paths
+    elif pipeline == 'atlas_copco' and cluster in ['HtvP', 'RtP2']:
+        paths = pipeline_config.get('path', [])
+        return [cluster], paths
 
+    cluster_config = hdfs_config.get('clusters', {}).get(cluster, {}).get(pipeline, {})
     if pipeline == 'radar':
         return cluster_config.get('db', []), cluster_config.get('path', [])
     elif pipeline == 'smt':
@@ -110,7 +116,6 @@ def send_data_to_logstash(data: dict, logstash_info: dict) -> int:
         return None
 
     return response.status_code
-
 
 def fetch_hdfs_data(location, cluster: str, pipeline: str, db: str, hdfs_config):
     """

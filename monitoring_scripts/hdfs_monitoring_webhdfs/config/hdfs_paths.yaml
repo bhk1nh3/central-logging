@@ -82,9 +82,15 @@ rexroth:
 atlas_copco:
   clusters:
     - PgP1
-  path:
+    - HtvP
+    - RtP2
+
+  PgP1_path:
     - proc/processdetails/db/scr_atlas_copco_tightening_archive/data
     - proc/processdetails/atlas_copco/scr_atlas_copco_tightening
+  path:
+    - proc/processdetails/curvedata_generic/curvedata_generic/data
+    - proc/processdetails/curvedata_generic/curvedata_generic_archive/data
 
 mmpd:
   clusters:
@@ -104,7 +110,6 @@ mmpd:
     - proc/masterdata/db/mmpd_location_group_contents
 
 mes_pdamda:
-
   clusters:
     - MdP
     - RtP2
@@ -406,6 +411,8 @@ clusters:
       - mes_pdamda
     webscada:
       - webscada
+    atlas_copco:
+      - atlas_copco
 
   JuP1:
     host: ju2avm004.us.bosch.com
@@ -528,6 +535,8 @@ clusters:
       path:
         - /mrr_xml_raw_vasapi_source
         - /mrr_xml_raw_vasapi
+    atlas_copco:
+      - atlas_copco
 
   Si02:
     host: si0vm2142.de.bosch.com
