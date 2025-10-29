@@ -56,7 +56,7 @@ pipelines:
   MWS:
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
-        exclude_plants: ["CaP", "JuP"]
+        exclude_plants: ["CaP"]
 
   MATDB:
     tables:
