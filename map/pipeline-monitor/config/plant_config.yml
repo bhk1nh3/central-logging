@@ -36,37 +36,78 @@ plants:
   WujP:
     sap_plant_id: "369V"
 
+
+# MOCK EXAMPLE FOR REFERENCE
+
+#mock_pipeline_example:
+#  PIPELINE_1:
+#    threshold_minutes: 120   # pipeline-level threshold
+#    tables:
+#      - name: "example_table_1"
+#        exclude_plants: ["plant_a", "plant_b"]
+#        threshold_minutes: 90   # table-level threshold
+#        plant_thresholds:
+#          plant_c: 150          # plant-specific threshold override
+#      - name: "example_table_2"
+#        exclude_plants: []
+#        threshold_minutes: 60
+
 pipelines:
   MWS:
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
-        exclude_plants: ["CaP"]
+        exclude_plants: ["CaP", "JuP"]
 
   MATDB:
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
         exclude_plants: ["CeaP"]
+        plant_thresholds:
+          MdP: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_job_control"
         exclude_plants: ["CeaP", "AnP"]
+        plant_thresholds:
+          MdP: 1440
+          AnP: 1440
+          JuP: 1440
+          NhP: 1440
+          SzhP: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_blocks"
         exclude_plants: ["CeaP"]
+        plant_thresholds:
+          RtP: 1440
+          MdP: 1440
+          BrgP: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_params"
         exclude_plants: ["CeaP"]
+        plant_thresholds:
+          RtP: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_history"
         exclude_plants: ["CeaP"]
 
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msd_history"
         exclude_plants: ["CeaP", "BrgP"]
+        plant_thresholds:
+          RtP: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msl_definition"
         exclude_plants: ["CeaP", "BrgP", "RtP", "PgP", "MdP", "AnP"]
+        plant_thresholds:
+          SzhP: 17280
+          SzP: 21600
+          JuP: 21600
+          NhP: 21600
+          HtvP: 21600
+          CljP: 21600
 
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_setup_history"
         exclude_plants: ["CeaP", "MdP"]
+        plant_thresholds:
+          RtP: 1440
 
   SMT:
     plant_id_column: mesplantid
@@ -79,12 +120,15 @@ pipelines:
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.mae_telegrams"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim521"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim591"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_processing_started"
         exclude_plants: ["CaP"]
@@ -94,6 +138,7 @@ pipelines:
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_errors"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.rfl_solderings"
         exclude_plants: ["CaP"]
@@ -106,11 +151,10 @@ pipelines:
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_programs"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_traces"
         exclude_plants: ["CaP"]
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
         exclude_plants: ["CaP"]
-
-
