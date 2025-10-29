@@ -11,7 +11,7 @@ from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from datetime import datetime, timedelta
 from logging_setup import setup_logging
-from pyspark.sql.types import StructType, StructField, StringType, TimestampType
+from pyspark.sql.types import StructType, StructField, StringType, TimestampType, IntegerType
 
 logger = setup_logging()
 
@@ -61,6 +61,7 @@ def create_monitoring_table(output_table: str) -> None:
         table_name STRING,
         last_modified TIMESTAMP,
         current_timestamp TIMESTAMP,
+        threshold_minutes INT,
         date DATE
     )
     USING DELTA
@@ -87,7 +88,7 @@ def fetch_latest_modification_times(
 
         df = (
             df.select(
-                F.col(plant_id_column).alias("sap_plant_id"),  # normalize to sap_plant_id
+                F.col(plant_id_column).alias("sap_plant_id"),
                 F.col("_metadata.file_modification_time").alias("last_modified")
             )
             .groupBy("sap_plant_id")
@@ -108,7 +109,10 @@ def fetch_latest_modification_times(
 def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
     """
     Process monitoring data for all pipelines and append to Delta table.
-    Uses plants mapping, applies exclusions per table.
+    Uses plants mapping, applies exclusions per table, and includes hierarchical thresholds:
+    Pipeline-level threshold (default)
+    Table-level threshold (overrides pipeline)
+    Plant-specific threshold (overrides table)
 
     @param config: Configuration dictionary containing pipeline and plant details.
     @param output_table: Name of the Delta table to store monitoring results.
@@ -121,12 +125,18 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
     for pipeline_name, pipeline_info in config["pipelines"].items():
         tables = pipeline_info.get("tables", [])
         plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
+        pipeline_threshold = pipeline_info.get("threshold_minutes", 60)
 
-        logger.info(f"Processing pipeline: {pipeline_name} with {len(tables)} tables")
+        logger.info(
+            f"Processing pipeline: {pipeline_name} with {len(tables)} tables "
+            f"and default threshold: {pipeline_threshold} minutes"
+        )
 
         for table_info in tables:
             input_table = table_info["name"]
             excluded_plants = set(table_info.get("exclude_plants", []))
+            table_threshold = table_info.get("threshold_minutes", pipeline_threshold)
+            plant_thresholds = table_info.get("plant_thresholds", {})
 
             included_plants = {
                 name: p for name, p in plants.items() if name not in excluded_plants
@@ -137,11 +147,19 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
 
             plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
             logger.info(
-                f"  Processing table: {input_table} with column '{plant_id_column}' "
-                f"and {len(included_plants)} included plants"
+                f"  Processing table: {input_table} with column '{plant_id_column}', "
+                f"table threshold: {table_threshold} min, "
+                f"plant overrides: {plant_thresholds}, "
+                f"{len(included_plants)} included plants"
             )
 
             modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column)
+
+            threshold_expr = F.lit(table_threshold)
+            for plant_name, threshold_value in plant_thresholds.items():
+                threshold_expr = F.when(
+                    F.col("plant_name") == plant_name, threshold_value
+                ).otherwise(threshold_expr)
 
             result_df = (
                 modification_df
@@ -154,13 +172,17 @@ def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
                     F.lit(input_table).alias("table_name"),
                     "last_modified",
                     F.current_timestamp().alias("current_timestamp"),
+                    threshold_expr.alias("threshold_minutes"),
                     F.to_date(F.current_timestamp()).alias("date")
                 )
             )
 
-            result_df.write.format("delta").mode("append").saveAsTable(output_table)
+            result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
 
-            logger.info(f"Pipeline {pipeline_name}, Table {input_table} done. Plants processed: {len(included_plants)}")
+            logger.info(
+                f"Pipeline {pipeline_name}, Table {input_table} done. "
+                f"Plants processed: {len(included_plants)}"
+            )
 
 
 def main() -> None:
@@ -169,7 +191,7 @@ def main() -> None:
     1. Load configuration.
     2. Get the output table name.
     3. Create the monitoring table if it doesn't exist.
-    4. Collect latest modification data for plants.
+    4. Collect latest modification data for plants with appropriate thresholds.
     5. Save results to the Delta table.
     """
     config = load_pipeline_config()
