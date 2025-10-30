@@ -163,4 +163,4 @@ pipelines:
     tables:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
         exclude_plants: ["CaP", "JuP", "AnP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP"]
-        threshold_minutes:
+        threshold_minutes: 1440
