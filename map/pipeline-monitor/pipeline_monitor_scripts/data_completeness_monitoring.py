@@ -358,7 +358,7 @@ def write_to_output_tables(aggregated_output_table, details_output_table, final_
 
         # Check if DataFrame is empty
         if df.limit(1).count() == 0:
-            logger.info(f"No data found between {start_date} and {end_date} in {output_table}. Skipping write.")
+            logger.info(f"Skipping write as there are no missing kafka offsets.")
             continue
 
         # --- Check if table exists ---
@@ -396,7 +396,7 @@ def write_to_output_tables(aggregated_output_table, details_output_table, final_
 
         merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])
 
-        logger.info(f"Performing MERGE into {output_table} for data between {start_date} and {end_date}")
+        logger.info(f"Performing MERGE into {output_table} for data")
 
         (
             delta_table.alias("target")
