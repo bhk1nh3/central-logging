@@ -250,6 +250,7 @@ def process_pipeline_monitoring_data(config: dict):
 
     def job_for_table(pipeline_name, table_info, pipeline_info):
         input_table = table_info["name"]
+        logger.warning(f"Skipping table in pipeline '{pipeline_name}' due to missing 'name': {table_info}")
         excluded_plants = set(table_info.get("exclude_plants", []))
         included_plants = [p["sap_plant_id"] for name, p in plants.items() if name not in excluded_plants]
         if not included_plants:
