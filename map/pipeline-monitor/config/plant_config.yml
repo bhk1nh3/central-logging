@@ -62,9 +62,9 @@ pipelines:
         exclude_plants: ["CaP"]
 
   MATDB:
+    pipeline_process_timestamp_column: pipeline_process_ts
+    kafka_offset_column: kafka_offset
     tables:
-      - pipeline_process_timestamp_column: pipeline_process_ts
-      - kafka_offset_column : kafka_offset
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
         exclude_plants: ["CeaP"]
         plant_thresholds:

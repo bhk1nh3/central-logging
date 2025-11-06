@@ -10,7 +10,7 @@ import yaml
 from pyspark.sql import DataFrame, Window, functions as F
 from datetime import datetime, timedelta
 from logging_setup import setup_logging
-from pyspark.sql.types import StructType, StructField, StringType, TimestampType
+from pyspark.sql.types import StructType, StructField, StringType, TimestampType, DateType, IntegerType, DoubleType
 from delta.tables import DeltaTable
 from functools import reduce
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -36,7 +36,7 @@ def get_output_table_names(config: dict) -> list:
     """
     Build the fully qualified output table name using the catalog and config.
 
-    @param config: Dictionary containing the configuration with 'OUTPUT_TABLE' key.
+    @param config: Dictionary containing the configuration with 'AGGREGATED_OUTPUT_TABLE' and 'DETAILS_OUTPUT_TABLE' keys.
     @return: Fully qualified Delta table name as a string.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
@@ -49,53 +49,97 @@ def get_output_table_names(config: dict) -> list:
 
     return output_tables
 
-def create_monitoring_tables(config,aggregated_output_table,details_output_table) -> None:
+def get_schemas():
     """
-    Create the Delta output table if it does not exist.
+    Defining schemas of the output tables.
+    """
+    aggregated_schema = StructType([
+        StructField("pipeline", StringType(), True, {"comment": "Pipeline name"}),
+        StructField("plant_name", StringType(), True, {"comment": "Plant name"}),
+        StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
+        StructField("table_name", StringType(), True, {"comment": "Table name"}),
+        StructField("pipeline_process_date", DateType(), True, {"comment": "Date when records were processed"}),
+        StructField("total_kafka_offsets_count", IntegerType(), True, {"comment": "Expected count of Kafka offsets"}),
+        StructField("missing_kafka_offsets_count", IntegerType(), True, {"comment": "Count of missing Kafka offsets"}),
+        StructField("completeness_percentage", DoubleType(), True, {"comment": "Data completeness percentage"}),
+        StructField("insert_timestamp", TimestampType(), True, {"comment": "Record insertion timestamp"})
+    ])
 
-    @param config: Fully qualified name of the Delta table fetch from config.
-    @aggregated_output_table: Fully qualified name of the Delta table fetch from config.
-    @details_output_table: Fully qualified name of the Delta table fetch from config.
+    details_schema = StructType([
+        StructField("pipeline", StringType(), True, {"comment": "Pipeline name"}),
+        StructField("plant_name", StringType(), True, {"comment": "Plant name"}),
+        StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
+        StructField("table_name", StringType(), True, {"comment": "Table name"}),
+        StructField("pipeline_process_date", DateType(), True, {"comment": "Processing date"}),
+        StructField("missing_kafka_offsets", IntegerType(), True, {"comment": "Missing Kafka offsets count"}),
+        StructField("insert_timestamp", TimestampType(), True, {"comment": "Record insertion timestamp"})
+    ])
+
+    return aggregated_schema, details_schema
+
+def schema_to_sql(schema: StructType) -> str:
     """
+    Convert a PySpark schema to a SQL CREATE TABLE statement.
+    @param schema: PySpark StructType schema from get_schemas()
+    @return: SQL CREATE TABLE statement as a string.
+    """
+    type_mapping = {
+        "StringType": "STRING",
+        "DateType": "DATE",
+        "IntegerType": "INT",
+        "DoubleType": "DOUBLE",
+        "FloatType": "FLOAT",
+        "TimestampType": "TIMESTAMP"
+    }
+    columns = []
+    for field in schema.fields:
+        spark_type = type(field.dataType).__name__
+        sql_type = type_mapping.get(spark_type, "STRING")
+        comment = field.metadata.get("comment")
+        if comment:
+            columns.append(f"{field.name} {sql_type} COMMENT '{comment}'")
+        else:
+            columns.append(f"{field.name} {sql_type}")
+    return ",\n        ".join(columns)
+
+def create_monitoring_tables(config, aggregated_output_table, details_output_table) -> None:
+    """
+    Create the monitoring tables if they don't exist.
+
+    @param config: Dictionary containing the configuration with 'AGGREGATED_OUTPUT_TABLE' and 'DETAILS_OUTPUT_TABLE' keys.
+    @param aggregated_output_table: Fully qualified Delta table name for aggregated data.
+    @param details_output_table: Fully qualified Delta table name for details data.
+    """
+    AGGREGATED_SCHEMA, DETAILS_SCHEMA = get_schemas()
+    agg_columns_sql = schema_to_sql(AGGREGATED_SCHEMA)
+    details_columns_sql = schema_to_sql(DETAILS_SCHEMA)
 
     spark.sql(f"""
     CREATE TABLE IF NOT EXISTS {aggregated_output_table} (
-        pipeline STRING COMMENT 'pipeline name',
-        plant_name STRING COMMENT 'plant name',
-        sap_plant_id STRING COMMENT 'SAP plant id',
-		pipeline_process_date DATE COMMENT 'timestamp at which the processed record was written to the table',
-        table_name STRING COMMENT 'table name',
-        total_kafka_offsets_count INT COMMENT 'expected count of kafka offsets',
-        missing_kafka_offsets_count INT COMMENT 'missing count of kafka offsets',
-        completeness_percentage FLOAT COMMENT 'missing kafka offsets percentage'
+        {agg_columns_sql}
     )
     USING DELTA
-    PARTITIONED BY (pipeline,sap_plant_id,pipeline_process_date)
-    COMMENT 'table contains aggregated for data completeness dashboard'
+    PARTITIONED BY (pipeline, sap_plant_id, pipeline_process_date)
+    COMMENT 'Table contains aggregated data for completeness dashboard'
     """)
 
     logger.info(f"Monitoring table created or already exists: {aggregated_output_table}")
 
     spark.sql(f"""
     CREATE TABLE IF NOT EXISTS {details_output_table} (
-        pipeline STRING COMMENT 'pipeline name',
-        plant_name STRING COMMENT 'plant name',
-        sap_plant_id STRING COMMENT 'SAP plant id',
-		pipeline_process_date DATE COMMENT 'timestamp at which the processed record was written to the table',
-        table_name STRING COMMENT 'table name',
-        missing_kafka_offsets INT COMMENT 'missing kafka offsets on respective pipeline_process_date'
+        {details_columns_sql}
     )
     USING DELTA
-    PARTITIONED BY (pipeline,sap_plant_id,pipeline_process_date)
-    COMMENT 'table contains missing kafka offsets on the granularity of plant,pipeline and its tables'
+    PARTITIONED BY (pipeline, sap_plant_id, pipeline_process_date)
+    COMMENT 'Table contains missing Kafka offsets per plant, pipeline, and table'
     """)
 
     logger.info(f"Monitoring table created or already exists: {details_output_table}")
 
-def kafka_offset_completeness(pipeline,input_table, plant_id_list, plant_id_column, process_pipeline_date, kafka_offset):
+def get_missing_kafka_offset(pipeline,input_table, plant_id_list, plant_id_column, process_pipeline_date, kafka_offset):
     """
-    High-performance Kafka offset completeness calculator.
-    Uses array-based missing offset detection (no window or joins).
+    Kafka offset completeness calculator.
+    Uses array-based missing offset detection.
 
     @param pipeline: Pipeline name
     @param input_table: Source table name
@@ -114,8 +158,23 @@ def kafka_offset_completeness(pipeline,input_table, plant_id_list, plant_id_colu
     end_date = datetime.now().date() - timedelta(days=1)
     start_date = end_date - timedelta(days=2)
 
-    # Select and filter data efficiently
-    df = (
+    # merge_map is used to map SMT plant IDs to their corresponding normalized values
+    merge_map = {
+        "3020": "CEAP-JUP",
+        "8640": "CEAP-JUP",
+        "369V": "SZHP-WUJ",
+        "369W": "SZHP-WUJ"
+    }
+
+    mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
+
+    """
+    This query reads data from the input Delta table, filters it by plant and date range,
+    normalizes plant IDs (for SMT pipelines) using predefined mappings, and aggregates
+    Kafka offsets per plant and processing date.
+    """
+    # using to_date() to maintain "pipeline_process_date" in date format for all pipelines
+    grouped_df = (
         spark.table(input_table)
         .select(
             F.col(plant_id_column).alias("sap_plant_id"),
@@ -127,45 +186,32 @@ def kafka_offset_completeness(pipeline,input_table, plant_id_list, plant_id_colu
             (F.col("pipeline_process_date").between(F.lit(start_date), F.lit(end_date)))
         )
         .dropDuplicates(["sap_plant_id", "pipeline_process_date", "kafka_offset"])
-    )
-
-    merge_map = {
-        "3020": "SZHP-WUJ",
-        "8640": "SZHP-WUJ",
-        "369V": "CEAP-JUP",
-        "369W": "CEAP-JUP"
-    }
-
-    mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
-
-    # Conditional grouping logic
-    if pipeline == "SMT":
-        df = df.withColumn(
+        .withColumn(
             "normalized_sap_plant_id",
-            F.when(F.col("sap_plant_id").isin(*merge_map.keys()), mapping_expr[F.col("sap_plant_id")])
-            .otherwise(F.col("sap_plant_id"))
+            F.when(
+                F.lit(pipeline == "SMT") & F.col("sap_plant_id").isin(*merge_map.keys()),
+                mapping_expr[F.col("sap_plant_id")]
+            ).otherwise(F.col("sap_plant_id"))
         )
-        group_col = "normalized_sap_plant_id"
-    else:
-        group_col = "sap_plant_id"
-
-    # Group offsets per date and plant
-    grouped_df = (
-        df.groupBy(group_col, "pipeline_process_date")
+        .groupBy(
+            F.when(F.lit(pipeline == "SMT"), F.col("normalized_sap_plant_id"))
+            .otherwise(F.col("sap_plant_id"))
+            .alias("sap_plant_id"),
+            F.col("pipeline_process_date")
+        )
         .agg(
-            F.collect_set("kafka_offset").alias("offsets"),
+            F.collect_set("kafka_offset").alias("actual_offsets"),
             F.min("kafka_offset").alias("min_offset"),
             F.max("kafka_offset").alias("max_offset")
         )
-        .withColumnRenamed(group_col, "sap_plant_id")
     )
 
     # Calculate missing offsets using array operations
     completeness_df = (
         grouped_df
         .withColumn("expected_offsets", F.expr("sequence(min_offset, max_offset)"))
-        .withColumn("missing_offsets", F.array_except(F.col("expected_offsets"), F.col("offsets")))
-        .withColumn("total_kafka_offsets_count", F.size(F.col("offsets")))
+        .withColumn("missing_offsets", F.array_except(F.col("expected_offsets"), F.col("actual_offsets")))
+        .withColumn("total_kafka_offsets_count", F.size(F.col("actual_offsets")))
         .withColumn("missing_count", F.size(F.col("missing_offsets")))
         .withColumn(
             "completeness_percentage",
@@ -183,7 +229,7 @@ def kafka_offset_completeness(pipeline,input_table, plant_id_list, plant_id_colu
 
     return completeness_df
 
-def process_table(pipeline_name, input_table, plant_id_column, included_plants,
+def calculate_completeness_for_tables(pipeline_name, input_table, plant_id_column, included_plants,
                   excluded_plants, process_pipeline_date, kafka_offset, plant_mapping_df) -> None:
     """
     Process a single table for Kafka offset completeness monitoring.
@@ -198,7 +244,7 @@ def process_table(pipeline_name, input_table, plant_id_column, included_plants,
     @return: Tuple of aggregated and detailed results DataFrames
     """
 
-    completeness_df = kafka_offset_completeness(
+    completeness_df = get_missing_kafka_offset(
         pipeline=pipeline_name,
         input_table=input_table,
         plant_id_list=included_plants,
@@ -241,7 +287,12 @@ def process_table(pipeline_name, input_table, plant_id_column, included_plants,
 
     return agg_result_df, detail_result_df
 
-def process_pipeline_monitoring_data(config: dict):
+def process_all_pipeline_monitoring_data(config: dict):
+    """
+    Process monitoring data for a given pipeline.
+    @param config: Configuration dictionary containing pipeline details
+    @return: Tuple of aggregated and detailed results DataFrames
+    """
     plants = config["plants"]
     plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
     plant_mapping_df = spark.createDataFrame(plant_mapping_data, ["sap_plant_id", "plant_name"]).cache()
@@ -250,7 +301,6 @@ def process_pipeline_monitoring_data(config: dict):
 
     def job_for_table(pipeline_name, table_info, pipeline_info):
         input_table = table_info["name"]
-        logger.warning(f"Skipping table in pipeline '{pipeline_name}' due to missing 'name': {table_info}")
         excluded_plants = set(table_info.get("exclude_plants", []))
         included_plants = [p["sap_plant_id"] for name, p in plants.items() if name not in excluded_plants]
         if not included_plants:
@@ -260,48 +310,19 @@ def process_pipeline_monitoring_data(config: dict):
         process_pipeline_date = pipeline_info.get("pipeline_process_timestamp_column")
         kafka_offset = pipeline_info.get("kafka_offset_column")
 
-        completeness_df = kafka_offset_completeness(
-            pipeline=pipeline_name,
-            input_table=input_table,
-            plant_id_list=included_plants,
-            plant_id_column=plant_id_column,
-            process_pipeline_date=process_pipeline_date,
-            kafka_offset=kafka_offset
-        )
-
-        agg_result_df = (
-            completeness_df.join(F.broadcast(plant_mapping_df), "sap_plant_id", "inner")
-            .filter(~F.col("plant_name").isin(excluded_plants))
-            .select(
-                F.lit(pipeline_name).alias("pipeline"),
-                "plant_name",
-                "sap_plant_id",
-                F.lit(input_table).alias("table_name"),
-                "pipeline_process_date",
-                "total_kafka_offsets_count",
-                F.col("missing_count").alias("missing_kafka_offsets_count"),
-                "completeness_percentage"
-            )
-        )
-
-        detail_result_df = (
-            completeness_df
-            .withColumn("missing_kafka_offsets", F.explode_outer("missing_offsets"))
-            .join(F.broadcast(plant_mapping_df), "sap_plant_id", "inner")
-            .filter(~F.col("plant_name").isin(excluded_plants))
-            .select(
-                F.lit(pipeline_name).alias("pipeline"),
-                "plant_name",
-                "sap_plant_id",
-                F.lit(input_table).alias("table_name"),
-                "pipeline_process_date",
-                "missing_kafka_offsets"
-            )
-        )
+        agg_result_df, detail_result_df = calculate_completeness_for_tables(pipeline_name,
+                                                        input_table,
+                                                        plant_id_column,
+                                                        included_plants,
+                                                        excluded_plants,
+                                                        process_pipeline_date,
+                                                        kafka_offset,
+                                                        plant_mapping_df)
 
         return agg_result_df, detail_result_df
 
     # Submit jobs
+    # A "future" is an object that represents the result of an asynchronous computation, like a placeholder that will hold the function’s output when ready.
     futures = []
     with ThreadPoolExecutor(max_workers=6) as executor:
         for pipeline_name, pipeline_info in config["pipelines"].items():
@@ -329,40 +350,79 @@ def process_pipeline_monitoring_data(config: dict):
 
     return final_agg_df, final_detail_df
 
+def merge_into_tables(df, output_table: str, aggregated_output_table: str, date_col: str, cutoff_date) -> None:
+    """
+    Performs MERGE operation into existing Delta tables and handles old data cleanup.
+
+    @param df: DataFrame to be merged
+    @param output_table: Name of the output table
+    @param aggregated_output_table: Name of the aggregated output table
+    @param date_col: Name of the date column
+    @param cutoff_date: Date cutoff for old data cleanup
+    """
+
+    delta_table = DeltaTable.forName(spark, output_table)
+
+    # Match data types to existing schema
+    existing_schema = delta_table.toDF().schema
+    for field in existing_schema:
+        if field.name in df.columns:
+            df = df.withColumn(field.name, F.col(field.name).cast(field.dataType))
+
+    # Define merge keys
+    if output_table == aggregated_output_table:
+        key_cols = ["pipeline", "plant_name", "sap_plant_id", "pipeline_process_date", "table_name"]
+    else:
+        key_cols = ["pipeline", "plant_name", "sap_plant_id", "pipeline_process_date", "table_name", "missing_kafka_offsets"]
+
+    merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])
+
+    logger.info(f"Performing MERGE into {output_table}")
+
+    (
+        delta_table.alias("target")
+        .merge(source=df.alias("source"), condition=merge_condition)
+        .whenMatchedUpdateAll()
+        .whenNotMatchedInsertAll()
+        .execute()
+    )
+
+    # Delete records greater than 30 days
+    delta_table.delete(F.col(date_col) < F.lit(str(cutoff_date)))
+    logger.info(f"Deleted records older than {cutoff_date} from {output_table}")
+
 def write_to_output_tables(aggregated_output_table, details_output_table, final_agg_df, final_detail_df) -> None:
     """
-    Write aggregated and detailed results to output tables.
-    @param aggregated_output_table: Name of the aggregated output table.
-    @param details_output_table: Name of the detailed output table.
-    @param final_agg_df: Aggregated results DataFrame.
-    @param final_detail_df: Detailed results DataFrame.
-    @return: None
-    """
+    Handles writing DataFrames to Delta tables.
+    If the table does not exist, performs initial write.
+    Otherwise, delegates merging to merge_into_tables().
 
-    tables_to_write = [
-        (final_agg_df, aggregated_output_table),
-        (final_detail_df, details_output_table)
-    ]
+    @param aggregated_output_table: Name of the aggregated output table
+    @param details_output_table: Name of the details output table
+    @param final_agg_df: DataFrame containing aggregated results
+    @param final_detail_df: DataFrame containing detailed results
+    """
+    tables_to_write = [ (final_agg_df, aggregated_output_table), (final_detail_df, details_output_table) ]
 
     date_col = "pipeline_process_date"
-
     today = datetime.now().date()
     cutoff_date = today - timedelta(days=31)
+    insert_ts = datetime.now()
 
     for df, output_table in tables_to_write:
-        # Contains data for last 3 days
+        df = df.withColumn("insert_timestamp", F.lit(insert_ts).cast("timestamp"))
         df.cache()
 
-        # For details table: only keep non-null missing_kafka_offsets
+        # Filter missing Kafka offsets only for details table
         if output_table == details_output_table:
             df = df.filter(F.col("missing_kafka_offsets").isNotNull())
 
-        # Check if DataFrame is empty
+        # Skip empty DataFrames
         if df.limit(1).count() == 0:
-            logger.info(f"Skipping write as there are no missing kafka offsets.")
+            logger.info(f"Skipping write for {output_table} as there are no records.")
             continue
 
-        # --- Check if table exists ---
+        # Check if table exists
         table_exists = True
         try:
             spark.table(output_table)
@@ -370,74 +430,37 @@ def write_to_output_tables(aggregated_output_table, details_output_table, final_
             table_exists = False
 
         if not table_exists:
-            logger.info(f"Table {output_table} does not exist. Creating it.")
-            (
-                df.write.format("delta")
-                .mode("overwrite")
-                .option("overwriteSchema", "true")
-                .saveAsTable(output_table)
-            )
+            # Initial full load
+            df.write.format("delta").mode("append").saveAsTable(output_table)
             logger.info(f"Initial full load completed for {output_table}")
             continue
 
-        # --- Define DeltaTable after confirming existence ---
-        delta_table = DeltaTable.forName(spark, output_table)
-
-        # Align schema
-        existing_schema = delta_table.toDF().schema
-        for field in existing_schema:
-            if field.name in df.columns:
-                df = df.withColumn(field.name, F.col(field.name).cast(field.dataType))
-
-        # Define merge keys
-        if output_table == aggregated_output_table:
-            key_cols = ["pipeline", "plant_name", "sap_plant_id", "pipeline_process_date", "table_name"]
-        else:
-            key_cols = ["pipeline", "plant_name", "sap_plant_id", "pipeline_process_date", "table_name", "missing_kafka_offsets"]
-
-        merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])
-
-        logger.info(f"Performing MERGE into {output_table} for data")
-
-        (
-            delta_table.alias("target")
-            .merge(
-                source=df.alias("source"),
-                condition=merge_condition
-            )
-            .whenMatchedUpdateAll()
-            .whenNotMatchedInsertAll()
-            .execute()
-        )
-
-        # Delete records older than 30 days
-        delta_table.delete(F.col(date_col) < F.lit(str(cutoff_date)))
-        logger.info(f"Deleted records older than {cutoff_date} from {output_table}")
+        # If table exists, perform merge
+        merge_into_tables(df, output_table, aggregated_output_table, date_col, cutoff_date)
 
 def main() -> None:
     """
     Main function to orchestrate the data completeness monitoring process.
+    Loads pipeline configuration, creates monitoring tables, processes data, and writes to output tables.
     """
     # Log start time
-    start_time = datetime.now()
-    logger.info(f"Script started at: {start_time}")
+    log_start_time = datetime.now()
+    logger.info(f"Script started at: {log_start_time}")
 
     # Load config, create tables, process data, and write to output tables
     config = load_pipeline_config()
     aggregated_output_table, details_output_table = get_output_table_names(config)
     create_monitoring_tables(config,aggregated_output_table,details_output_table)
-    final_agg_df, final_detail_df = process_pipeline_monitoring_data(config)
+    final_agg_df, final_detail_df = process_all_pipeline_monitoring_data(config)
     write_to_output_tables(aggregated_output_table,details_output_table,final_agg_df,final_detail_df)
 
     # Log end time
-    end_time = datetime.now()
-    logger.info(f"Script completed at: {end_time}")
+    log_end_time = datetime.now()
+    logger.info(f"Script completed at: {log_end_time}")
 
     # calculate the total duration of the script
-    duration = end_time - start_time
-    logger.info(f"Total duration: {duration}")
-
-    logger.info("Execution complete!")
+    duration = log_end_time - log_start_time
+    logger.info(f"Execution completed in : {duration}")
 
 if __name__ == "__main__":
     main()
