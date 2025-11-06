@@ -52,13 +52,15 @@ def get_output_table_names(config: dict) -> list:
 def get_schemas():
     """
     Defining schemas of the output tables.
+    The following columns are fetched from the pipelines : pipeline, sap_plant_id, table_name, pipeline_process_date
+    plant_name is fetched after mapping with sap_plant_id in plant_config.yml
     """
     aggregated_schema = StructType([
         StructField("pipeline", StringType(), True, {"comment": "Pipeline name"}),
         StructField("plant_name", StringType(), True, {"comment": "Plant name"}),
         StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
         StructField("table_name", StringType(), True, {"comment": "Table name"}),
-        StructField("pipeline_process_date", DateType(), True, {"comment": "Date when records were processed"}),
+        StructField("pipeline_process_date", DateType(), True, {"comment": "Date when records were processed by the pipeline"}),
         StructField("total_kafka_offsets_count", IntegerType(), True, {"comment": "Expected count of Kafka offsets"}),
         StructField("missing_kafka_offsets_count", IntegerType(), True, {"comment": "Count of missing Kafka offsets"}),
         StructField("completeness_percentage", DoubleType(), True, {"comment": "Data completeness percentage"}),
@@ -70,7 +72,7 @@ def get_schemas():
         StructField("plant_name", StringType(), True, {"comment": "Plant name"}),
         StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
         StructField("table_name", StringType(), True, {"comment": "Table name"}),
-        StructField("pipeline_process_date", DateType(), True, {"comment": "Processing date"}),
+        StructField("pipeline_process_date", DateType(), True, {"comment": "Date when records were processed by the pipeline"}),
         StructField("missing_kafka_offsets", IntegerType(), True, {"comment": "Missing Kafka offsets count"}),
         StructField("insert_timestamp", TimestampType(), True, {"comment": "Record insertion timestamp"})
     ])
