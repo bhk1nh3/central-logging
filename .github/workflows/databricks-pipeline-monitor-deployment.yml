@@ -19,7 +19,7 @@ on:
     branches:
       - main
     paths:
-      - 'map/pipeline-monitor/**'
+      - 'map/pipeline_monitor/**'
   pull_request:
     types: 
       - opened
@@ -30,7 +30,7 @@ on:
       - develop
       - main
     paths:
-      - 'map/pipeline-monitor/**'
+      - 'map/pipeline_monitor/**'
 
 # Multiple jobs are executed in parallel per default
 jobs:
@@ -47,7 +47,7 @@ jobs:
         shell: bash
     # Set job scoped environmental variables
     env:
-      DEPLOYMENT_BUNDLE_PATH: map/pipeline-monitor
+      DEPLOYMENT_BUNDLE_PATH: map/pipeline_monitor
       DEPLOYMENT_CONFIG_FILE: databricks-deployment-properties.json
     # Define job outputs
     outputs:

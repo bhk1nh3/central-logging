@@ -67,11 +67,14 @@ allow-direct-references = true
 # Pytest configuration
 minversion = "8.0"
 addopts = [
-  "--html=test_reports/pytest/pytest_report.html",
-  "--cov-report=term",
-  "--cov-report=html",
-  "--cov-report=json",
-  "--cov",
+  "-v",
+  "-s",
+  # Commented out until pytest-cov and pytest-html are installed
+  # "--html=test_reports/pytest/pytest_report.html",
+  # "--cov-report=term",
+  # "--cov-report=html",
+  # "--cov-report=json",
+  # "--cov",
 ]
 testpaths = [
   "tests"
