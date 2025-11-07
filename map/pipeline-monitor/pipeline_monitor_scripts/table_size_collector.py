@@ -12,7 +12,7 @@ from typing import Any, List
 from datetime import datetime
 from pyspark.sql import Row
 from pyspark.sql.functions import col, lit
-from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, LongType
 from logging_setup import setup_logging
 
 logger = setup_logging()
@@ -87,7 +87,7 @@ def get_schema() -> StructType:
         StructField("table_schema", StringType(), True),
         StructField("table_name", StringType(), True),
         StructField("table_type", StringType(), True),
-        StructField("sizeINbytes", DoubleType(), True),
+        StructField("sizeINbytes", LongType(), True),
         StructField("sizeInGb", DoubleType(), True),
         StructField("sizeInMb", DoubleType(), True),
         StructField("processed_date", TimestampType(), True)
