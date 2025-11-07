@@ -132,7 +132,7 @@ def process_and_append_tables(tables_df: Any, output_table: str, batch_size: int
         # Write batch when it reaches batch_size or it's the last item
         if len(batch_data) >= batch_size or idx == total_tables:
             batch_df = spark.createDataFrame(batch_data, schema)
-            batch_df.write.mode("append").saveAsTable(output_table)
+            batch_df.write.format("delta").mode("append").saveAsTable(output_table)
             logger.info("Written batch of %d tables to output table", len(batch_data))
             batch_data = []  # Clear batch
 
