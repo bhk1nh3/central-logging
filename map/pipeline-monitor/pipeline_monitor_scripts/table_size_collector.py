@@ -94,7 +94,7 @@ def get_schema() -> StructType:
     ])
 
 
-def process_and_append_tables(tables_df: Any, output_table: str, batch_size: int = 50):
+def process_and_append_tables(tables_df: Any, output_table: str, batch_size: int = 100):
     """
     Process tables in batches and append results to output table.
 
