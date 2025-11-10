@@ -24,7 +24,7 @@ def load_config(filename: str = "data_volume_fetcher.yml") -> dict:
     Load the catalogs and output table info from a YAML file.
 
     @param filename: Name of the YAML configuration file (default: 'topics.yml').
-    @return: Dictionary containing the pipeline configuration.
+    @return: Dictionary containing the catalogs' info.
     """
     logger.info(f"Loading configuration from {filename}")
     parent_dir = os.path.dirname(os.getcwd())
