@@ -10,12 +10,28 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import os
 from typing import Any, List
 from datetime import datetime
-from pyspark.sql import Row
+import yaml
+from pyspark.sql import Row, DataFrame
 from pyspark.sql.functions import col, lit
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, LongType
 from logging_setup import setup_logging
 
 logger = setup_logging()
+
+
+def load_config(filename: str = "data_volume_fetcher.yml") -> dict:
+    """
+    Load the Kafka metrics pipeline configuration from a YAML file.
+
+    @param filename: Name of the YAML configuration file (default: 'topics.yml').
+    @return: Dictionary containing the pipeline configuration.
+    """
+    logger.info(f"Loading configuration from {filename}")
+    parent_dir = os.path.dirname(os.getcwd())
+    yaml_path = os.path.join(parent_dir, "config", filename)
+    with open(yaml_path, "r") as f:
+        config = yaml.safe_load(f)
+    return config
 
 
 def get_output_table_name(output_table_str: str) -> str:
@@ -35,7 +51,7 @@ def get_output_table_name(output_table_str: str) -> str:
     return output_table
 
 
-def get_table_list(catalogs: List[str]) -> Any:
+def get_table_list(catalogs: List[str]) -> DataFrame:
     """
     Retrieve a list of tables for the specified catalogs.
 
@@ -101,7 +117,7 @@ def process_and_append_tables(tables_df: Any, output_table: str, batch_size: int
 
     @param tables_df: DataFrame containing table metadata.
     @param output_table: Fully qualified name of the output table.
-    @param batch_size: Number of tables to process before writing (default: 100).
+    @param batch_size: Number of tables to process before writing (default: 50).
     """
     schema = get_schema()
     current_timestamp = datetime.now()
@@ -166,12 +182,23 @@ def main():
       7. Appends size information to the target Delta table incrementally.
       8. Logs all progress, warnings, and errors for operational traceability.
     """
-    catalogs = ["bmlpdp_x_me_emea_q", "bmlpdp_x_me_emea_d", "bmlpdp_x_me_emea_p"]
-
     logger.info("Starting table size collection process.")
-    output_table = get_output_table_name("x_ops_raw_structured.table_size_info")
+
+    fetcher_config = load_config("data_volume_fetcher.yml").get("DataVolumeFetcher", {})
+    catalogs = fetcher_config.get("catalogs", [])
+    output_table_str = fetcher_config.get("output_table")
+
+    if not catalogs or not output_table_str:
+        logger.error("Missing 'catalogs' or 'output_table' in configuration file.")
+        return
+
+    logger.info(f"Catalogs loaded from config: {catalogs}")
+    logger.info(f"Output table configured: {output_table_str}")
+
+    output_table = get_output_table_name(output_table_str)
     tables_df = get_table_list(catalogs)
     process_and_append_tables(tables_df, output_table)
+
     logger.info("Table size collection process completed successfully.")
 
 
