@@ -114,7 +114,7 @@ def process_and_append_tables(tables_df: Any, output_table: str, batch_size: int
     for idx, row in enumerate(tables_list, 1):
         tbl_full_name = f"{row.table_catalog}.{row.table_schema}.{row.table_name}"
 
-        if row.table_type == "VIEW":
+        if row.table_type == "VIEW" or row.table_type == "MATERIALIZED_VIEW":
             logger.info("Skipping VIEW %d/%d: %s", idx, total_tables, tbl_full_name)
             skipped_views += 1
             continue
