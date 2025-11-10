@@ -49,7 +49,7 @@ def get_output_table_names(config: dict) -> list:
 
     return output_tables
 
-def get_schemas():
+def get_schemas() -> tuple[StructType, StructType] :
     """
     Defining schemas of the output tables.
     The following columns are fetched from the pipelines : pipeline, sap_plant_id, table_name, pipeline_process_date
@@ -104,7 +104,7 @@ def schema_to_sql(schema: StructType) -> str:
             columns.append(f"{field.name} {sql_type}")
     return ",\n        ".join(columns)
 
-def create_monitoring_tables(config, aggregated_output_table, details_output_table) -> None:
+def create_monitoring_tables(config : dict, aggregated_output_table : str, details_output_table : str) -> None:
     """
     Create the monitoring tables if they don't exist.
 
@@ -138,7 +138,7 @@ def create_monitoring_tables(config, aggregated_output_table, details_output_tab
 
     logger.info(f"Monitoring table created or already exists: {details_output_table}")
 
-def get_missing_kafka_offset(pipeline,input_table, plant_id_list, plant_id_column, process_pipeline_date, kafka_offset):
+def get_missing_kafka_offset(pipeline : str,input_table : str, plant_id_list : list[str], plant_id_column : str, process_pipeline_date : str, kafka_offset :str) -> DataFrame:
     """
     Kafka offset completeness calculator.
     Uses array-based missing offset detection.
@@ -231,8 +231,8 @@ def get_missing_kafka_offset(pipeline,input_table, plant_id_list, plant_id_colum
 
     return completeness_df
 
-def calculate_completeness_for_tables(pipeline_name, input_table, plant_id_column, included_plants,
-                  excluded_plants, process_pipeline_date, kafka_offset, plant_mapping_df) -> None:
+def calculate_completeness_for_tables(pipeline_name : str, input_table : str, plant_id_column : str, included_plants : list[str],
+                  excluded_plants : list[str], process_pipeline_date : str, kafka_offset: str, plant_mapping_df : DataFrame) -> tuple[DataFrame, DataFrame]:
     """
     Process a single table for Kafka offset completeness monitoring.
     @param pipeline_name: Name of the pipeline
@@ -289,7 +289,7 @@ def calculate_completeness_for_tables(pipeline_name, input_table, plant_id_colum
 
     return agg_result_df, detail_result_df
 
-def process_all_pipeline_monitoring_data(config: dict):
+def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataFrame]
     """
     Process monitoring data for a given pipeline.
     @param config: Configuration dictionary containing pipeline details
@@ -301,7 +301,7 @@ def process_all_pipeline_monitoring_data(config: dict):
 
     all_agg_results, all_detail_results = [], []
 
-    def job_for_table(pipeline_name, table_info, pipeline_info):
+    def job_for_table(pipeline_name : str, table_info : dict, pipeline_info : dict) -> tuple[DataFrame, DataFrame]:
         input_table = table_info["name"]
         excluded_plants = set(table_info.get("exclude_plants", []))
         included_plants = [p["sap_plant_id"] for name, p in plants.items() if name not in excluded_plants]
@@ -352,7 +352,7 @@ def process_all_pipeline_monitoring_data(config: dict):
 
     return final_agg_df, final_detail_df
 
-def merge_into_tables(df, output_table: str, aggregated_output_table: str, date_col: str, cutoff_date) -> None:
+def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table: str, date_col: str, cutoff_date : datetime) -> None:
     """
     Performs MERGE operation into existing Delta tables and handles old data cleanup.
 
@@ -393,7 +393,7 @@ def merge_into_tables(df, output_table: str, aggregated_output_table: str, date_
     delta_table.delete(F.col(date_col) < F.lit(str(cutoff_date)))
     logger.info(f"Deleted records older than {cutoff_date} from {output_table}")
 
-def write_to_output_tables(aggregated_output_table, details_output_table, final_agg_df, final_detail_df) -> None:
+def write_to_output_tables(aggregated_output_table : str, details_output_table : str, final_agg_df : DataFrame, final_detail_df : DataFrame) -> None:
     """
     Handles writing DataFrames to Delta tables.
     If the table does not exist, performs initial write.
