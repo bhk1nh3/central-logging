@@ -21,7 +21,7 @@ logger = setup_logging()
 
 def load_config(filename: str = "data_volume_fetcher.yml") -> dict:
     """
-    Load the Kafka metrics pipeline configuration from a YAML file.
+    Load the catalogs and output table info from a YAML file.
 
     @param filename: Name of the YAML configuration file (default: 'topics.yml').
     @return: Dictionary containing the pipeline configuration.
