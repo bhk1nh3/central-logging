@@ -289,7 +289,7 @@ def calculate_completeness_for_tables(pipeline_name : str, input_table : str, pl
 
     return agg_result_df, detail_result_df
 
-def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataFrame]
+def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataFrame]:
     """
     Process monitoring data for a given pipeline.
     @param config: Configuration dictionary containing pipeline details
