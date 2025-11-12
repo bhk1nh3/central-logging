@@ -10,8 +10,8 @@ import yaml
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from datetime import datetime, timedelta
-from map.pipeline_monitor.pipeline_monitor_scripts.logging_setup import setup_logging
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType, IntegerType
+from logging_setup import setup_logging
 
 logger = setup_logging()
 
