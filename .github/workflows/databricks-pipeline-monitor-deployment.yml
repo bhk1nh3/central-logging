@@ -40,7 +40,7 @@ jobs:
     container:
       image: bcr-de01.inside.bosch.cloud/ae-data-science-eng/python-base:v-ae-msd
       credentials:
-        username: ${{ secrets.DOCKER_HUB_USER  }}
+        username: ${{ secrets.DOCKER_HUB_USER }}
         password: ${{ secrets.DOCKER_HUB_TOKEN }}
       options: --user root:root
 
