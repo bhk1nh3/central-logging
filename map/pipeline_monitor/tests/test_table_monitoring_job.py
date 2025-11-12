@@ -1,11 +1,11 @@
 import pytest
 import os
-import yaml
-from unittest.mock import patch, MagicMock, mock_open
-from datetime import datetime, timedelta
-
-# Import the module
+import sys
+from unittest.mock import Mock, patch, MagicMock, AsyncMock, mock_open
 from map.pipeline_monitor.pipeline_monitor_scripts import table_monitoring_job
+
+pytest_plugins = ('pytest_asyncio',)
+sys.modules['logging_setup'] = MagicMock()
 
 
 @pytest.fixture
@@ -60,17 +60,14 @@ def mock_pyspark_functions():
         mock_col.__ge__ = MagicMock(return_value=MagicMock())  # >= operator
         mock_F.col.return_value = mock_col
 
-        # Mock other F functions
         mock_F.lit.return_value = MagicMock()
         mock_F.current_timestamp.return_value = MagicMock()
         mock_F.to_date.return_value = MagicMock()
 
-        # Mock aggregation functions
         mock_max_col = MagicMock()
         mock_max_col.alias.return_value = MagicMock()
         mock_F.max.return_value = mock_max_col
 
-        # Mock conditional functions
         mock_when = MagicMock()
         mock_when.otherwise.return_value = MagicMock()
         mock_F.when.return_value = mock_when
@@ -87,7 +84,6 @@ def mock_dataframe_chain():
     mock_df.groupBy.return_value = mock_df
     mock_df.join.return_value = mock_df
 
-    # Mock write chain
     mock_write = MagicMock()
     mock_format = MagicMock()
     mock_mode = MagicMock()
@@ -166,14 +162,12 @@ def test_fetch_latest_modification_times_success(
     mock_dataframe_chain.agg.return_value = mock_final_df
     mock_spark.read.table.return_value = mock_dataframe_chain
 
-    # Execute function
     result = table_monitoring_job.fetch_latest_modification_times(
         table_name="test_table",
         plant_id_list=["0850", "6580"],
         plant_id_column="sap_plant_id"
     )
 
-    # Assertions
     mock_spark.read.table.assert_called_once_with("test_table")
     assert result == mock_final_df
     assert mock_dataframe_chain.filter.call_count == 2
@@ -190,14 +184,11 @@ def test_process_pipeline_monitoring_data_success(
     inject_spark(monkeypatch, mock_spark)
     output_table = "test_catalog.test_schema.monitoring_table"
 
-    # Setup mocks
     mock_spark.createDataFrame.return_value = mock_dataframe_chain
     mock_fetch.return_value = mock_dataframe_chain
 
-    # Execute function
     table_monitoring_job.process_pipeline_monitoring_data(sample_config, output_table)
 
-    # Assertions
     assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
     assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
     assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
@@ -211,14 +202,11 @@ def test_main_success(
         mock_load_config, mock_get_table, mock_create, mock_process, sample_config
 ):
     """Test successful execution of main function."""
-    # Setup mocks
     mock_load_config.return_value = sample_config
     mock_get_table.return_value = "test_catalog.test_schema.monitoring_table"
 
-    # Execute function
     table_monitoring_job.main()
 
-    # Assertions
     mock_load_config.assert_called_once()
     mock_get_table.assert_called_once_with(sample_config)
     mock_create.assert_called_once_with("test_catalog.test_schema.monitoring_table")
