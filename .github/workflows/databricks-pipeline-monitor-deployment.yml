@@ -35,8 +35,8 @@ on:
 # Multiple jobs are executed in parallel per default
 jobs:
   run-tests:
-    name: Run Pytest in Docker
-    runs-on: ubuntu-latest
+    name: Run Pytest for map
+    runs-on: [ raas-external-small ]
     container:
       image: bcr-de01.inside.bosch.cloud/ae-data-science-eng/python-base:v-ae-msd
       credentials:
