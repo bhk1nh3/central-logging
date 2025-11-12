@@ -36,47 +36,82 @@ on:
 jobs:
   run-tests:
     name: 'Run Pytest for pipeline monitor'
-    runs-on: [ raas-external-small ]
+    runs-on: [ raas-internal-small ]
     permissions:
       contents: read
-    defaults:
-      run:
-        shell: bash
+
+    container:
+      image: python:3.9
+      env:
+        NO_PROXY: localhost,127.0.0.1,*bosch.com,bosch*.com
+        JAVA_OPTS: >-
+          -Djava.net.auseSystemProxies=true -Djdk.http.auth.tunneling.disabledSchemes=false
+          -Djdk.http.auth.proxying.disabledSchemes=false
+          -Dhttp.setFollowRedirects=false
+          -Dhttp.log.level=DEBUG
+          -Dhttp.nonProxyHosts=localhost|*bosch.com
+          -Dsun.jnu.encoding=UTF-8
+          -Dfile.encoding=UTF-8
+          -DLC_CTYPE=UTF-8
+      credentials:
+        username: ${{ secrets.DOCKER_HUB_USER }}
+        password: ${{ secrets.DOCKER_HUB_TOKEN }}
+      ports:
+        - 8080:8080
+        - 3128:3128
+        - 443:443
 
     steps:
+      - name: 'Check Python setup'
+        run: |
+          python --version
+          pip --version
+
+      - name: 'Create GitHub App Token'
+        uses: actions/create-github-app-token@v1
+        id: de-build-automation-token
+        with:
+          app-id: ${{ secrets.DE_BUILD_AUTOMATION_APP_ID }}
+          private-key: ${{ secrets.DE_BUILD_AUTOMATION_APP_PK }}
+
       - name: 'Checkout repository'
         uses: actions/checkout@v4
         with:
+          fetch-tags: true
+          set-safe-directory: true
+          token: ${{ steps.de-build-automation-token.outputs.token }}
           fetch-depth: 0
 
-      - name: 'Set up Python'
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-          cache: 'pip'
+      - name: 'Environment preparation'
+        run: |
+          apt-get update
+          cp krb5.conf /etc/
+          apt-get install -y krb5-user libkrb5-dev
+          git config --global --add safe.directory '*'
+          git config user.email "git1nh3@bosch.com"
+          git config user.name "git1nh3"
 
       - name: 'Upgrade pip'
-        run: |
-          python -m pip install --upgrade pip setuptools wheel
+        run: python -m pip install --upgrade pip
 
       - name: 'Install dependencies'
         run: |
           if grep -q 'poetry' pyproject.toml; then
-            echo "Installing with Poetry..."
             pip install poetry
             poetry install --no-interaction --with dev
           elif grep -q 'hatchling' pyproject.toml; then
-            echo "Installing with Hatch..."
             pip install hatch
             hatch env create
             hatch run pip install -e ".[dev]"
           else
-            echo "Installing with pip..."
             pip install -e ".[dev]" 2>/dev/null || pip install -e . || pip install .
           fi
 
+      - name: 'Install pytest'
+        run: pip install pytest
+
       - name: 'Run pytest'
-        run: pytest -vv
+        run: pytest -vvv
 
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks pipeline deployment'
