@@ -112,7 +112,7 @@ jobs:
 #        run: python -m pytest -vvv
 
       - name: 'Run pytest'
-        run: python -m pytest map/pipeline_monitor/tests -vvv
+        run: python -m pytest map/pipeline_monitor/tests -vvv --tb=long
 
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks pipeline deployment'
