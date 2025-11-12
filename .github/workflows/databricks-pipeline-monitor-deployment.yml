@@ -36,7 +36,7 @@ on:
 jobs:
   run-tests:
     name: 'Run Pytest for pipeline monitor'
-    runs-on: raas-external-small
+    runs-on: [ raas-external-small ]
     permissions:
       contents: read
     defaults:
@@ -53,28 +53,30 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+          cache: 'pip'
 
-      - name: 'Upgrade pip and install pytest'
+      - name: 'Upgrade pip'
         run: |
-          python -m pip install --upgrade pip
-          pip install pytest
+          python -m pip install --upgrade pip setuptools wheel
 
       - name: 'Install dependencies'
         run: |
           if grep -q 'poetry' pyproject.toml; then
+            echo "Installing with Poetry..."
             pip install poetry
-            poetry install --no-interaction
+            poetry install --no-interaction --with dev
           elif grep -q 'hatchling' pyproject.toml; then
+            echo "Installing with Hatch..."
             pip install hatch
             hatch env create
-            hatch run pip install -e .[dev] || true
+            hatch run pip install -e ".[dev]"
           else
-            pip install .[dev] || pip install .
+            echo "Installing with pip..."
+            pip install -e ".[dev]" 2>/dev/null || pip install -e . || pip install .
           fi
 
       - name: 'Run pytest'
-        run: |
-          python -m pytest map/pipeline_monitor/tests --maxfail=3 --disable-warnings -q
+        run: pytest -vv
 
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks pipeline deployment'
