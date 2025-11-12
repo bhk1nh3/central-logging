@@ -34,6 +34,7 @@ classifiers = [
 
 dependencies = [
     "pytest>=8.0.0",
+    "pytest-asyncio>=0.21.0",
     "aiohttp>=3.9.0",
     "pyspark>=3.0.0",
     "pyyaml==6.0.1",
@@ -84,7 +85,8 @@ source_pkgs = [
   "merger_tmp_monitoring",
   "smt_hdfs_monitoring",
   "smt_merger_monitoring",
-  "tableau_monitoring"
+  "tableau_monitoring",
+  "pipeline_monitor"
 ]
 branch = true
 
@@ -97,6 +99,8 @@ source = [
   "monitoring_scripts/",
   "*/site-packages/",
   "*/dist-packages/",
+  "map/",
+  "src/",
 ]
 
 [tool.coverage.html]
@@ -122,6 +126,7 @@ aextend-select = ["I"]
 files = [
   "monitoring_scripts",
   "tests",
+  "map",
 ]
 ignore_missing_imports = true
 
@@ -140,12 +145,14 @@ exclude_dirs = [
 
 [tool.hatch.build.targets.wheel]
 # Wheel build configuration
+packages = ["map", "src"]
 include = [
     "./**",
     "*.md",
     "LICENSE",
     "pyproject.toml",
     "src/**/*.py",
+    "map/**/*.py",
     "tests/**/*.py",
 ]
 extend-exclude = ["*_pb2.py"]
@@ -165,7 +172,9 @@ where = [
   "merger_tmp_monitoring",
   "smt_hdfs_monitoring",
   "smt_merger_monitoring",
-  "tableau_monitoring"
+  "tableau_monitoring",
+  "pipeline_monitor",
+  "src"
 ]
 exclude = [
     "test",
