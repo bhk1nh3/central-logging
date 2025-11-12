@@ -36,8 +36,8 @@ on:
 jobs:
   Run-test-cases-for-map:
     runs-on: [ raas-internal-small ]
-    outputs:
-      current_release_version: ${{ steps.get_current_release_version.outputs.current_release_version }}
+#    outputs:
+#      current_release_version: ${{ steps.get_current_release_version.outputs.current_release_version }}
     container:
       image: python:3.9
       env:
@@ -109,11 +109,11 @@ jobs:
 
       - name: Execute map test cases
         working-directory: ./map/pipeline_monitor/test
-        run: pytest -vvv
+        run: python -m pytest -vvv
 
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks pipeline deployment'
-    needs: run-tests
+    needs: Run-test-cases-for-map
     # Set GitHub token permissions needed for the preparation steps
     permissions:
       contents: read
