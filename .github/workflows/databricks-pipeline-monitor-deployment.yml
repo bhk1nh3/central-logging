@@ -107,9 +107,12 @@ jobs:
           echo "Current version is : $CURRENT_VERSION"
           echo "::set-output name=current_release_version::$CURRENT_VERSION"
 
-      - name: Execute map test cases
-        working-directory: ./map/pipeline_monitor/test
-        run: python -m pytest -vvv
+#      - name: Execute map test cases
+#        working-directory: ./map/pipeline_monitor/tests
+#        run: python -m pytest -vvv
+
+      - name: 'Run pytest'
+        run: python -m pytest map/pipeline_monitor/tests -vvv
 
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks pipeline deployment'
