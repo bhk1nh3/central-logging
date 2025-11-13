@@ -90,12 +90,12 @@ jobs:
 #          python -m build
 #          pip install dist/*.whl
 
-      - name: Get current version
-        id: get_current_release_version
-        run: |
-          CURRENT_VERSION=$(hatch version)
-          echo "Current version is : $CURRENT_VERSION"
-          echo "::set-output name=current_release_version::$CURRENT_VERSION"
+#      - name: Get current version
+#        id: get_current_release_version
+#        run: |
+#          CURRENT_VERSION=$(hatch version)
+#          echo "Current version is : $CURRENT_VERSION"
+#          echo "::set-output name=current_release_version::$CURRENT_VERSION"
 
       - name: Run pytest
         run: python -m pytest map/pipeline_monitor/tests -vvv --tb=long
