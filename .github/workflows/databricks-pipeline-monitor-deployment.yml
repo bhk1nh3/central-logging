@@ -36,17 +36,12 @@ on:
 jobs:
   Run-test-cases-for-map:
     runs-on: [ raas-internal-small ]
-    defaults:
-      run:
-        working-directory: map/pipeline_monitor
-
     container:
       image: python:3.9
       env:
         NO_PROXY: localhost,127.0.0.1,*bosch.com,bosch*.com
         JAVA_OPTS: >-
-          -Djava.net.useSystemProxies=true
-          -Djdk.http.auth.tunneling.disabledSchemes=false
+          -Djava.net.auseSystemProxies=true -Djdk.http.auth.tunneling.disabledSchemes=false
           -Djdk.http.auth.proxying.disabledSchemes=false
           -Dhttp.setFollowRedirects=false
           -Dhttp.log.level=DEBUG
@@ -74,18 +69,18 @@ jobs:
           app-id: ${{ secrets.DE_BUILD_AUTOMATION_APP_ID }}
           private-key: ${{ secrets.DE_BUILD_AUTOMATION_APP_PK }}
 
-      - name: Checkout Project
+      - name: Checkout project
         uses: actions/checkout@v3
         with:
           fetch-tags: true
-          set-safe-directory: true
           token: ${{ steps.de-build-automation-token.outputs.token }}
           fetch-depth: 0
 
       - name: Check contents
-        run: ls -R .
+        run: ls -R map/pipeline_monitor
 
-      - name: Install Packages from map/pipeline_monitor
+      - name: Install packages from map/pipeline_monitor
+        working-directory: map/pipeline_monitor
         run: |
           python -m pip install --upgrade pip
           pip install build hatch hatchling
@@ -95,13 +90,16 @@ jobs:
 
       - name: Get current version
         id: get_current_release_version
+        working-directory: map/pipeline_monitor
         run: |
           CURRENT_VERSION=$(hatch version)
-          echo "Current version is: $CURRENT_VERSION"
+          echo "Current version is : $CURRENT_VERSION"
           echo "current_release_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
 
       - name: Run pytest
-        run: python -m pytest tests -vvv --tb=long
+        working-directory: map/pipeline_monitor
+        run: |
+          python -m pytest tests -vvv --tb=long
 
 
 
