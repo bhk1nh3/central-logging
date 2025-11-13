@@ -38,7 +38,7 @@ jobs:
     runs-on: [ raas-internal-small ]
     defaults:
       run:
-        working-directory: ./map/pipeline_monitor
+        working-directory: map/pipeline_monitor
 
     container:
       image: python:3.9
