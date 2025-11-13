@@ -81,38 +81,64 @@ jobs:
           token:  ${{ steps.de-build-automation-token.outputs.token }}
           fetch-depth: 0
 
-      - name: Environment Preparation
-        run: |
-          apt-get update
-          cp krb5.conf /etc/
-          apt-get install -y krb5-user libkrb5-dev
-          git config --global --add safe.directory '*'
-          git config user.email "git1nh3@bosch.com"
-          git config user.name "git1nh3"    
+#      - name: Environment Preparation
+#        run: |
+#          apt-get update
+#          cp krb5.conf /etc/
+#          apt-get install -y krb5-user libkrb5-dev
+#          git config --global --add safe.directory '*'
+#          git config user.email "git1nh3@bosch.com"
+#          git config user.name "git1nh3"
 
       - name: Check contents
-        run: ls -ltr
+        run: ls -R map/pipeline_monitor
 
-      - name: Install Packages
+    # 👇 Build from the nested pyproject.toml in map/pipeline_monitor
+      - name: Install Packages from map/pipeline_monitor
+        working-directory: ./map/pipeline_monitor
         run: |
           python -m pip install --upgrade pip
-          pip install build
-          python -m build
+          pip install build hatchling
+          python -m build  # builds using pyproject.toml in this directory
           pip install dist/*.whl
 
       - name: Get current version
         id: get_current_release_version
+        working-directory: ./map/pipeline_monitor
         run: |
           CURRENT_VERSION=$(hatch version)
           echo "Current version is : $CURRENT_VERSION"
-          echo "::set-output name=current_release_version::$CURRENT_VERSION"
+          echo "current_release_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
 
-#      - name: Execute map test cases
-#        working-directory: ./map/pipeline_monitor/tests
-#        run: python -m pytest -vvv
+      # 👇 Run pytest using the installed package + local tests
+      - name: Run pytest
+        working-directory: ./map/pipeline_monitor
+        run: |
+          python -m pytest tests -vvv --tb=long
 
-      - name: 'Run pytest'
-        run: python -m pytest map/pipeline_monitor/tests -vvv --tb=long
+#      - name: Check contents
+#        run: ls -ltr
+#
+#      - name: Install Packages
+#        run: |
+#          python -m pip install --upgrade pip
+#          pip install build
+#          python -m build
+#          pip install dist/*.whl
+#
+#      - name: Get current version
+#        id: get_current_release_version
+#        run: |
+#          CURRENT_VERSION=$(hatch version)
+#          echo "Current version is : $CURRENT_VERSION"
+#          echo "::set-output name=current_release_version::$CURRENT_VERSION"
+#
+##      - name: Execute map test cases
+##        working-directory: ./map/pipeline_monitor/tests
+##        run: python -m pytest -vvv
+#
+#      - name: 'Run pytest'
+#        run: python -m pytest map/pipeline_monitor/tests -vvv --tb=long
 
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks pipeline deployment'
