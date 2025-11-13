@@ -79,12 +79,16 @@ jobs:
       - name: Check contents
         run: ls -ltr
 
-      - name: Install Packages
+      - name: Install dependencies from map folder
         run: |
-          python -m pip install --upgrade pip
-          pip install build
-          python -m build
-          pip install dist/*.whl
+          pip install -r map/requirements.txt
+
+#      - name: Install Packages
+#        run: |
+#          python -m pip install --upgrade pip
+#          pip install build
+#          python -m build
+#          pip install dist/*.whl
 
       - name: Get current version
         id: get_current_release_version
