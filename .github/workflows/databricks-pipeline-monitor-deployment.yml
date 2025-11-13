@@ -32,7 +32,6 @@ on:
     paths:
       - 'map/pipeline_monitor/**'
 
-# Multiple jobs are executed in parallel per default
 jobs:
   Run-test-cases-for-map:
     runs-on: [ raas-internal-small ]
@@ -58,7 +57,7 @@ jobs:
         - 443:443
 
     steps:
-      - name: Check Python setup
+      - name: check python setup
         run: |
           python --version
           pip --version
@@ -69,38 +68,33 @@ jobs:
           app-id: ${{ secrets.DE_BUILD_AUTOMATION_APP_ID }}
           private-key: ${{ secrets.DE_BUILD_AUTOMATION_APP_PK }}
 
-      - name: Checkout project
+      - name: checkout Project
         uses: actions/checkout@v3
         with:
           fetch-tags: true
+          set-safe-directory: true
           token: ${{ steps.de-build-automation-token.outputs.token }}
           fetch-depth: 0
 
       - name: Check contents
-        run: ls -R map/
+        run: ls -ltr
 
-      - name: Install packages from map/pipeline_monitor
-        working-directory: map/
+      - name: Install Packages
         run: |
           python -m pip install --upgrade pip
-          pip install build hatch hatchling
-          rm -rf dist/
+          pip install build
           python -m build
           pip install dist/*.whl
 
       - name: Get current version
         id: get_current_release_version
-        working-directory: map/
         run: |
           CURRENT_VERSION=$(hatch version)
           echo "Current version is : $CURRENT_VERSION"
-          echo "current_release_version=$CURRENT_VERSION" >> $GITHUB_OUTPUT
+          echo "::set-output name=current_release_version::$CURRENT_VERSION"
 
       - name: Run pytest
-        working-directory: map/pipeline_monitor
-        run: |
-          python -m pytest tests -vvv --tb=long
-
+        run: python -m pytest map/pipeline_monitor/tests -vvv --tb=long
 
 
   prepare-databricks-pipeline-deployment:
