@@ -23,6 +23,13 @@
             "--restart",
             "--no-wait"
           ]
+        },
+        "table-size-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
         }
       },
       "cleanup_jobs": {},
@@ -50,6 +57,13 @@
             "--restart",
             "--no-wait"
           ]
+        },
+        "table-size-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
         }
       },
       "cleanup_jobs": {},
@@ -72,6 +86,13 @@
           ]
         },
         "kafka-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "table-size-monitor-setup": {
           "run_flags": [
             "--refresh-all",
             "--restart",
