@@ -1,0 +1,107 @@
+{
+  "bundle_name": "pipeline-monitor",
+  "bundle_targets": {
+    "development": {
+      "deployment_matrix": {
+        "include": [
+          {
+            "environment": "dbw-map-emea-ops-d4s-d"
+          }
+        ]
+      },
+      "process_jobs": {
+        "pipeline-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "kafka-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "table-size-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        }
+      },
+      "cleanup_jobs": {},
+      "cleanup_volume_paths": []
+    },
+    "quality-assurance": {
+      "deployment_matrix": {
+        "include": [
+          {
+            "environment": "dbw-map-emea-ops-d4s-q"
+          }
+        ]
+      },
+      "process_jobs": {
+        "pipeline-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "kafka-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "table-size-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        }
+      },
+      "cleanup_jobs": {},
+      "cleanup_volume_paths": []
+    },
+    "production": {
+      "deployment_matrix": {
+        "include": [
+          {
+            "environment": "dbw-map-emea-ops-d4s-p"
+          }
+        ]
+      },
+      "process_jobs": {
+        "pipeline-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "kafka-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "table-size-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        }
+      },
+      "cleanup_jobs": {},
+      "cleanup_volume_paths": []
+    }
+  }
+}
