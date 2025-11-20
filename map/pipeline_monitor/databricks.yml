@@ -27,6 +27,9 @@ variables:
   databricks_pause_status:
     description: The Databricks pause status for job triggers
     default: UNPAUSED
+  teams_notification_channel_id:
+    description: The identifier of the MS Teams channel for observability specific notifications.
+    default: a232
 
 # These are the default workspace settings
 workspace:
@@ -69,6 +72,7 @@ targets:
         github_reference: ${var.GITHUB_REF}
     variables:
       databricks_pause_status: PAUSED
+      teams_notification_channel_id: d38fd3c0-65f8-48cc-b757-14f790ed287a
   # The target for quality assessment and testing purposes.
   quality-assurance:
     run_as:
@@ -83,6 +87,8 @@ targets:
         bundle_target: ${bundle.target}
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
+    variables:
+      teams_notification_channel_id: 1c60b21f-3a33-40dc-97af-1d7fc78a47f2
   # The target for production deployment.
   production:
     mode: production
