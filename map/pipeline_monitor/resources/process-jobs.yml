@@ -22,23 +22,8 @@ resources:
         pause_status: ${var.databricks_pause_status}
       tasks:
         - task_key: run_notebook
-          webhook_notifications:
-            on_failure:
-              - id: ${var.teams_notification_channel_id}
-            on_success:
-              - id: ${var.teams_notification_channel_id}
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
-            source: WORKSPACE
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
-        - task_key: run_kafka
-          webhook_notifications:
-            on_failure:
-              - id: ${var.teams_notification_channel_id}
-            on_success:
-              - id: ${var.teams_notification_channel_id}
-          spark_python_task:
-            python_file: ${workspace.file_path}/pipeline_monitor_scripts/kafka_monitoring_job.py
             source: WORKSPACE
           job_cluster_key: dbw-jc-dbr-32-8lts-sn
       job_clusters:

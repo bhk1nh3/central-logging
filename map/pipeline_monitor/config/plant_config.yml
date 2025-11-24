@@ -145,6 +145,7 @@ pipelines:
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_programs"
         exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_traces"
         exclude_plants: ["CaP"]
@@ -158,6 +159,55 @@ pipelines:
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
         exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
+        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_machineevents"
+        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_lineparameters"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim1001"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim520"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim590"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim570"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim571"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.sji_mirtec_machineinspectionresults"
+        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.sja_mirtec_analysisstationresults"
+        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_changeover"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_operationmodechanged"
+        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.ict_tests"
+        exclude_plants: [ "CaP", "AnP", "BrgP", "CjlP", "HtvP", "MdP", "NhP", "PgP", "RtP", "SzhP", "WujP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections_image_references"
+        exclude_plants: [ "CaP" ]
 
   Curvedata_generic:
     tables:
