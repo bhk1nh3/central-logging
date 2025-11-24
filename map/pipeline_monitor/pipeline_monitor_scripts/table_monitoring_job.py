@@ -12,6 +12,7 @@ from pyspark.sql import functions as F
 from datetime import datetime, timedelta
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType, IntegerType
 from logging_setup import setup_logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 logger = setup_logging()
 
@@ -106,19 +107,26 @@ def fetch_latest_modification_times(
         return spark.createDataFrame([], empty_schema)
 
 
-def process_single_table(task_data: dict) -> dict:
+def process_single_table(
+        pipeline_name: str,
+        table_info: dict,
+        plants: dict,
+        plant_mapping_df: DataFrame,
+        plant_id_column: str,
+        pipeline_threshold: int,
+        output_table: str
+) -> None:
     """
     Process a single table for monitoring data collection.
-    This function will be executed in parallel by Spark across executors.
 
-    @param task_data: Dictionary containing all task parameters.
-    @return: Dictionary with status information.
+    @param pipeline_name: Name of the pipeline.
+    @param table_info: Dictionary containing table configuration.
+    @param plants: Dictionary of all plants.
+    @param plant_mapping_df: DataFrame mapping plant IDs to names.
+    @param plant_id_column: Column name for plant ID.
+    @param pipeline_threshold: Default threshold for the pipeline.
+    @param output_table: Output Delta table name.
     """
-    pipeline_name, table_info, plants, plant_id_column, pipeline_threshold, output_table = (
-        task_data["pipeline_name"], task_data["table_info"], task_data["plants"],
-        task_data["plant_id_column"], task_data["pipeline_threshold"], task_data["output_table"]
-    )
-
     input_table = table_info["name"]
     excluded_plants = set(table_info.get("exclude_plants", []))
     table_threshold = table_info.get("threshold_minutes", pipeline_threshold)
@@ -130,7 +138,7 @@ def process_single_table(task_data: dict) -> dict:
 
     if not included_plants:
         logger.info(f"Skipping table {input_table}, all plants excluded: {excluded_plants}")
-        return {"status": "skipped", "table": input_table, "reason": "all_plants_excluded"}
+        return
 
     plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
     logger.info(
@@ -139,10 +147,6 @@ def process_single_table(task_data: dict) -> dict:
         f"plant overrides: {plant_thresholds}, "
         f"{len(included_plants)} included plants"
     )
-
-    # Create plant mapping DataFrame
-    plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
-    plant_mapping_df = spark.createDataFrame(plant_mapping_data, ["sap_plant_id", "plant_name"])
 
     modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column)
 
@@ -175,78 +179,69 @@ def process_single_table(task_data: dict) -> dict:
         f"Plants processed: {len(included_plants)}"
     )
 
-    return {"status": "success", "table": input_table, "plants_count": len(included_plants)}
 
-
-def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
+def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
     """
-    Process monitoring data for all pipelines using Spark RDD parallelism.
-    Uses RDD.map() to distribute tasks across Spark executors.
+    Process monitoring data for all pipelines in parallel using multithreading.
 
-    This approach:
-    1. Creates a list of all tasks (one per table)
-    2. Parallelizes tasks using Spark RDD
-    3. Each task runs independently on a Spark executor
-    4. Utilizes all 8 cores automatically
-    5. No Python threading or GIL limitations
+    Uses ThreadPoolExecutor to process multiple tables concurrently. This is efficient
+    because Spark operations are I/O-bound (waiting for reads/writes), allowing threads
+    to work while others are waiting.
 
     @param config: Configuration dictionary containing pipeline and plant details.
     @param output_table: Name of the Delta table to store monitoring results.
+    @param max_workers: Maximum number of parallel threads (default: 8 for 8-core setup).
     """
     plants = config["plants"]
+    plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
+    plant_mapping_df = spark.createDataFrame(plant_mapping_data, ["sap_plant_id", "plant_name"])
 
-    tasks = []
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = []
 
-    for pipeline_name, pipeline_info in config["pipelines"].items():
-        tables = pipeline_info.get("tables", [])
-        plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
-        pipeline_threshold = pipeline_info.get("threshold_minutes", 60)
+        for pipeline_name, pipeline_info in config["pipelines"].items():
+            tables = pipeline_info.get("tables", [])
+            plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
+            pipeline_threshold = pipeline_info.get("threshold_minutes", 60)
 
-        logger.info(
-            f"Preparing pipeline: {pipeline_name} with {len(tables)} tables "
-            f"and default threshold: {pipeline_threshold} minutes"
-        )
+            logger.info(
+                f"Processing pipeline: {pipeline_name} with {len(tables)} tables "
+                f"and default threshold: {pipeline_threshold} minutes"
+            )
 
-        for table_info in tables:
-            task_data = {
-                "pipeline_name": pipeline_name,
-                "table_info": table_info,
-                "plants": plants,
-                "plant_id_column": plant_id_column,
-                "pipeline_threshold": pipeline_threshold,
-                "output_table": output_table
-            }
-            tasks.append(task_data)
+            for table_info in tables:
+                future = executor.submit(
+                    process_single_table,
+                    pipeline_name,
+                    table_info,
+                    plants,
+                    plant_mapping_df,
+                    plant_id_column,
+                    pipeline_threshold,
+                    output_table
+                )
+                futures.append(future)
 
-    logger.info(f"Total tasks to process: {len(tasks)}")
-
-    num_partitions = min(len(tasks), 16)
-
-    tasks_rdd = spark.sparkContext.parallelize(tasks, numSlices=num_partitions)
-
-    results = tasks_rdd.map(process_single_table).collect()
-
-    # Log summary of results
-    success_count = sum(1 for r in results if r["status"] == "success")
-    skipped_count = sum(1 for r in results if r["status"] == "skipped")
-
-    logger.info(
-        f"Processing complete. Success: {success_count}, "
-        f"Skipped: {skipped_count}, Total: {len(results)}"
-    )
+        for future in as_completed(futures):
+            try:
+                future.result()
+            except Exception as e:
+                logger.error(f"Error in thread execution: {e}")
 
 
 def main() -> None:
     """
-    Execute the monitoring workflow using Spark's native RDD parallelism:
+    Execute the monitoring workflow:
     1. Load configuration.
     2. Get the output table name.
     3. Create the monitoring table if it doesn't exist.
-    4. Process all tables in parallel using Spark RDD.
-    5. Each task writes independently to Delta table.
+    4. Collect latest modification data for plants in parallel using threads.
+    5. Each thread processes a table and writes results to the Delta table.
 
-    Note: This uses Spark's distributed computing instead of Python threading,
-    which is more efficient and utilizes all available cores (8 cores in this setup).
+    Threading is optimal here because:
+    - Spark queries are I/O-bound (disk reads, network, Delta writes)
+    - While one thread waits for Spark operations, others can work
+    - All 8 cores are utilized by Spark for each query's internal operations
     """
     config = load_pipeline_config()
     output_table = get_output_table_name(config)
