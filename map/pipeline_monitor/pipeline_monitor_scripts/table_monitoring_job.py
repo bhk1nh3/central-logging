@@ -1,3 +1,11 @@
+"""
+Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 import os
 import yaml
 from pyspark.sql import DataFrame
@@ -179,7 +187,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
 
     @param config: Configuration dictionary containing pipeline and plant details.
     @param output_table: Name of the Delta table to store monitoring results.
-    @param max_workers: Maximum number of parallel threads (default: 10).
+    @param max_workers: Maximum number of parallel threads (default: 8).
     """
     plants = config["plants"]
     plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
