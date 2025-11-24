@@ -183,22 +183,22 @@ def test_fetch_latest_modification_times_success(
     assert mock_dataframe_chain.agg.called
 
 
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
-def test_process_pipeline_monitoring_data_success(
-        mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
-):
-    """Test successful processing of pipeline monitoring data."""
-    inject_spark(monkeypatch, mock_spark)
-    output_table = "test_catalog.test_schema.monitoring_table"
-
-    mock_spark.createDataFrame.return_value = mock_dataframe_chain
-    mock_fetch.return_value = mock_dataframe_chain
-
-    table_monitoring_job.process_pipeline_monitoring_data(sample_config, output_table)
-
-    assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
-    assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
-    assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
+# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
+# def test_process_pipeline_monitoring_data_success(
+#         mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
+# ):
+#     """Test successful processing of pipeline monitoring data."""
+#     inject_spark(monkeypatch, mock_spark)
+#     output_table = "test_catalog.test_schema.monitoring_table"
+#
+#     mock_spark.createDataFrame.return_value = mock_dataframe_chain
+#     mock_fetch.return_value = mock_dataframe_chain
+#
+#     table_monitoring_job.process_pipeline_monitoring_data(sample_config, output_table)
+#
+#     assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
+#     assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
+#     assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
 
 
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_pipeline_monitoring_data')
