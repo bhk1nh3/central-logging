@@ -1,10 +1,3 @@
-"""
-Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
-This program and the accompanying materials are made available under
-the terms of the Bosch Internal Open Source License v4
-which accompanies this distribution, and is available at
-http://bios.intranet.bosch.com/bioslv4.txt
-"""
 import os
 import yaml
 from pyspark.sql import DataFrame
@@ -180,17 +173,13 @@ def process_single_table(
     )
 
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
+def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 10) -> None:
     """
     Process monitoring data for all pipelines in parallel using multithreading.
 
-    Uses ThreadPoolExecutor to process multiple tables concurrently. This is efficient
-    because Spark operations are I/O-bound (waiting for reads/writes), allowing threads
-    to work while others are waiting.
-
     @param config: Configuration dictionary containing pipeline and plant details.
     @param output_table: Name of the Delta table to store monitoring results.
-    @param max_workers: Maximum number of parallel threads (default: 8 for 8-core setup).
+    @param max_workers: Maximum number of parallel threads (default: 10).
     """
     plants = config["plants"]
     plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
@@ -235,13 +224,8 @@ def main() -> None:
     1. Load configuration.
     2. Get the output table name.
     3. Create the monitoring table if it doesn't exist.
-    4. Collect latest modification data for plants in parallel using threads.
-    5. Each thread processes a table and writes results to the Delta table.
-
-    Threading is optimal here because:
-    - Spark queries are I/O-bound (disk reads, network, Delta writes)
-    - While one thread waits for Spark operations, others can work
-    - All 8 cores are utilized by Spark for each query's internal operations
+    4. Collect latest modification data for plants in parallel.
+    5. Save results to the Delta table.
     """
     config = load_pipeline_config()
     output_table = get_output_table_name(config)
