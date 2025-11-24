@@ -10,4 +10,7 @@ DataVolumeFetcher:
     - bmlpdp_x_me_emea_q
     - bmlpdp_x_me_emea_d
     - bmlpdp_x_me_emea_p
+    - bmlpdp_me_emea_d
+    - bmlpdp_me_emea_q
+    - bmlpdp_me_emea_p
   output_table: x_ops_raw_structured.table_size_info
