@@ -27,14 +27,14 @@ resources:
             source: WORKSPACE
           job_cluster_key: dbw-jc-dbr-16-4lts-xs
       job_clusters:
-        - job_cluster_key: dbw-jc-dbr-16-4lts-xs
+        - job_cluster_key: dbw-jc-dbr-32-8lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-            node_type_id: Standard_E4d_v4
+            node_type_id: Standard_D8d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
@@ -42,9 +42,6 @@ resources:
             single_user_name: ${workspace.current_user.userName}
             is_single_node: false
             num_workers: 2
-            autoscale:
-              min_workers: 2
-              max_workers: 2
     kafka-monitor-setup:
       name: Kafka Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
