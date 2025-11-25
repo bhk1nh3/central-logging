@@ -10,14 +10,7 @@
         ]
       },
       "process_jobs": {
-        "pipeline-monitor-setup": {
-          "run_flags": [
-            "--refresh-all",
-            "--restart",
-            "--no-wait"
-          ]
-        },
-        "kafka-monitor-setup": {
+        "pipeline-monitoring-orchestrator": {
           "run_flags": [
             "--refresh-all",
             "--restart",
@@ -44,14 +37,7 @@
         ]
       },
       "process_jobs": {
-        "pipeline-monitor-setup": {
-          "run_flags": [
-            "--refresh-all",
-            "--restart",
-            "--no-wait"
-          ]
-        },
-        "kafka-monitor-setup": {
+        "pipeline-monitoring-orchestrator": {
           "run_flags": [
             "--refresh-all",
             "--restart",
@@ -78,14 +64,7 @@
         ]
       },
       "process_jobs": {
-        "pipeline-monitor-setup": {
-          "run_flags": [
-            "--refresh-all",
-            "--restart",
-            "--no-wait"
-          ]
-        },
-        "kafka-monitor-setup": {
+        "pipeline-monitoring-orchestrator": {
           "run_flags": [
             "--refresh-all",
             "--restart",

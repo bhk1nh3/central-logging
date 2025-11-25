@@ -1,0 +1,81 @@
+
+output_table: bmlpdp_x_me_emea_d.x_ops_raw_unstructured.pipeline_kafka_mapping
+
+source_tables:
+  pipeline_monitoring: bmlpdp_x_me_emea_p.x_ops_raw_structured.shared_pipeline_monitoring
+  kafka_metrics: bmlpdp_x_me_emea_p.x_ops_raw_structured.kafka_metrics
+
+# Regex patterns to match tables with topics
+# The script will read pipelines/tables/topics from plant_config.yml and topics.yml
+patterns:
+  - table_pattern: "mws_test_steps$"
+    topic_pattern: "sftp2mb-mws-xml"
+
+  - table_pattern: "mes_mat_data$"
+    topic_pattern: "matdb-matdata"
+
+  - table_pattern: "mes_job_control$"
+    topic_pattern: "matdb-jobcontrol"
+
+  - table_pattern: "mes_mat_blocks$"
+    topic_pattern: "matdb-matblocks"
+
+  - table_pattern: "mes_mat_params$"
+    topic_pattern: "matdb-matparams"
+
+  - table_pattern: "mes_mat_history$"
+    topic_pattern: "matdb-mathistory"
+
+  - table_pattern: "mes_msd_history$"
+    topic_pattern: "matdb-msdhistory"
+
+  - table_pattern: "mes_msl_definition$"
+    topic_pattern: "matdb-msldefinition"
+
+  - table_pattern: "mes_setup_history$"
+    topic_pattern: "matdb-setuphistory"
+
+  - table_pattern: "inspections$"
+    topic_pattern: "inspections-part-processed"
+
+  - table_pattern: "lmp_markings$"
+    topic_pattern: "lmp-part-processed"
+
+  - table_pattern: "mae_telegrams$"
+    topic_pattern: "maetelegram"
+
+  - table_pattern: "panacim521$"
+    topic_pattern: "panacim521"
+
+  - table_pattern: "panacim591$"
+    topic_pattern: "panacim591"
+
+  - table_pattern: "parts_processing_started$"
+    topic_pattern: "partprocessingstarted"
+
+  - table_pattern: "parts_received$"
+    topic_pattern: "partreceived"
+
+  - table_pattern: "plc_errors$"
+    topic_pattern: "plcerror"
+
+  - table_pattern: "rfl_solderings$"
+    topic_pattern: "rfl-part-processed"
+
+  - table_pattern: "smd_asm_programs$"
+    topic_pattern: "smd-asm-programdataevent"
+
+  - table_pattern: "smd_asm_traces$"
+    topic_pattern: "smd-asm-tracedataevent"
+
+  - table_pattern: "smd_programs$"
+    topic_pattern: "smd-panasonic-programdataevent"
+
+  - table_pattern: "smd_traces$"
+    topic_pattern: "smd-panasonic-tracedataevent"
+
+  - table_pattern: "spp_prints$"
+    topic_pattern: "spp-ekra-part-processed"
+
+  - table_pattern: "curvedata_generic$"
+    topic_pattern: "machine-conn-generic"
