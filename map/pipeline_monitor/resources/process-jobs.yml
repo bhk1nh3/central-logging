@@ -25,7 +25,7 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
-          job_cluster_key: dbw-jc-dbr-16-4lts-xs
+          job_cluster_key: dbw-jc-dbr-32-8lts-sn
       job_clusters:
         - job_cluster_key: dbw-jc-dbr-32-8lts-sn
           new_cluster:
