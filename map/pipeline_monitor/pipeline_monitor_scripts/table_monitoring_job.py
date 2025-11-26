@@ -1,52 +1,47 @@
-"""
-Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
-This program and the accompanying materials are made available under
-the terms of the Bosch Internal Open Source License v4
-which accompanies this distribution, and is available at
-http://bios.intranet.bosch.com/bioslv4.txt
-"""
-
 import os
+import re
 import yaml
-from pyspark.sql import DataFrame
-from pyspark.sql import functions as F
-from datetime import datetime, timedelta
-from pyspark.sql.types import StructType, StructField, StringType, TimestampType, IntegerType
+from pyspark.sql import DataFrame, functions as F
+from pyspark.sql.window import Window
+from typing import Dict, List, Tuple
 from logging_setup import setup_logging
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 logger = setup_logging()
 
 
-def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
+def load_configs() -> Tuple[Dict, Dict, Dict]:
     """
-    Load the pipeline configuration from a YAML file.
+    Load all configuration files from the config directory.
 
-    @param filename: Name of the YAML configuration file (default: 'plant_config.yml').
-    @return: Dictionary containing the pipeline configuration.
+    @return: Tuple of (plant_config, topics_config, mapping_config) dictionaries.
     """
     parent_dir = os.path.dirname(os.getcwd())
-    yaml_path = os.path.join(parent_dir, "config", filename)
-    with open(yaml_path, "r") as f:
-        config = yaml.safe_load(f)
-    return config
+    config_path = os.path.join(parent_dir, "config")
+
+    config_files = ["plant_config", "topics", "table_topic_mapping"]
+    configs = {}
+
+    for name in config_files:
+        with open(os.path.join(config_path, f"{name}.yml"), "r") as f:
+            configs[name] = yaml.safe_load(f)
+
+    logger.info("Loaded all configuration files")
+    return configs["plant_config"], configs["topics"], configs["table_topic_mapping"]
 
 
-def get_output_table_name(config: dict) -> str:
+def get_output_table_name(mapping_cfg: Dict) -> str:
     """
     Build the fully qualified output table name using the catalog and config.
 
-    @param config: Dictionary containing the configuration with 'OUTPUT_TABLE' key.
+    @param mapping_cfg: Dictionary containing the configuration with 'output_table' key.
     @return: Fully qualified Delta table name as a string.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    if catalog:
-        logger.info(f"Catalog used from env: {catalog}")
-    else:
-        logger.error("DATABRICKS_CATALOG_NAME not set.")
+    if not catalog:
+        raise ValueError("DATABRICKS_CATALOG_NAME environment variable not set")
 
-    output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
-    return output_table
+    logger.info(f"Using catalog: {catalog}")
+    return f"{catalog}.{mapping_cfg['output_table']}"
 
 
 def create_monitoring_table(output_table: str) -> None:
@@ -56,189 +51,312 @@ def create_monitoring_table(output_table: str) -> None:
     @param output_table: Fully qualified name of the Delta table.
     """
     spark.sql(f"""
-    CREATE TABLE IF NOT EXISTS {output_table} (
-        pipeline STRING,
-        plant_name STRING,
-        sap_plant_id STRING,
-        table_name STRING,
-        last_modified TIMESTAMP,
-        current_timestamp TIMESTAMP,
-        threshold_minutes INT,
-        date DATE
-    )
-    USING DELTA
+        CREATE TABLE IF NOT EXISTS {output_table} (
+            pipeline STRING,
+            plant_name STRING,
+            table_name STRING,
+            topic STRING,
+            table_last_modified TIMESTAMP,
+            latency_threshold INT,
+            age_minutes DOUBLE,
+            status STRING,
+            kafka_incoming_rate_mb DOUBLE,
+            kafka_active INT,
+            kafka_window_start TIMESTAMP,
+            kafka_window_end TIMESTAMP,
+            total_incoming_mb DOUBLE,
+            max_incoming_mb DOUBLE,
+            avg_incoming_mb DOUBLE,
+            activity_count BIGINT,
+            pipeline_timestamp TIMESTAMP,
+            kafka_timestamp TIMESTAMP,
+            mapped_at TIMESTAMP,
+            date DATE
+        ) USING DELTA
     """)
-    logger.info(f"Monitoring table created or already exists: {output_table}")
+    logger.info(f"Monitoring table ready: {output_table}")
 
 
-def fetch_latest_modification_times(
-        table_name: str, plant_id_list: list, plant_id_column: str
+def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str) -> DataFrame:
+    """
+    Get the latest record per partition based on ordering column.
+
+    @param df: Input DataFrame.
+    @param partition_cols: List of columns to partition by.
+    @param order_col: Column to order by (descending).
+    @return: DataFrame with only the latest record per partition.
+    """
+    return (
+        df.withColumn(
+            "rn",
+            F.row_number().over(
+                Window.partitionBy(*partition_cols).orderBy(F.desc(order_col))
+            )
+        )
+        .filter(F.col("rn") == 1)
+        .drop("rn")
+    )
+
+
+def build_table_topic_mappings(
+    plant_config: Dict,
+    topics_config: Dict,
+    patterns: List[Dict]
+) -> List[Dict]:
+    """
+    Build table-topic mappings using regex pattern matching.
+
+    @param plant_config: Plant configuration with pipelines and tables.
+    @param topics_config: Topics configuration with pipeline topics and plants.
+    @param patterns: List of pattern dictionaries with 'table' and 'topic' keys.
+    @return: List of mapping dictionaries with pipeline, plant_name, table_name, topic.
+    """
+    mappings = []
+
+    for pipeline, plant_data in plant_config["pipelines"].items():
+        if pipeline not in topics_config["pipelines"]:
+            continue
+
+        tables = plant_data.get("tables", [])
+        topics = topics_config["pipelines"][pipeline].get("topics", [])
+
+        for table_info in tables:
+            table_name = table_info["name"]
+            table_exclusions = set(table_info.get("exclude_plants", []))
+
+            for topic_info in topics:
+                # Check if table and topic match any pattern
+                if not _matches_pattern(table_name, topic_info["name"], patterns):
+                    continue
+
+                topic_exclusions = set(topic_info.get("exclude_plants", []))
+
+                # Generate mappings for each plant
+                for plant_key, plant_value in topics_config["plants"].items():
+                    if plant_key in table_exclusions or plant_key in topic_exclusions:
+                        continue
+
+                    topic_name = (
+                        topic_info.get("plant_specific", {}).get(plant_key) or
+                        topic_info["name"].format(plant=plant_value)
+                    )
+
+                    mappings.append({
+                        "pipeline": pipeline,
+                        "plant_name": plant_key,
+                        "table_name": table_name,
+                        "topic": topic_name
+                    })
+                break
+
+    logger.info(f"Generated {len(mappings)} table-topic mappings")
+    return mappings
+
+
+def _matches_pattern(table: str, topic: str, patterns: List[Dict]) -> bool:
+    """
+    Check if table and topic match any of the defined patterns.
+
+    @param table: Table name to match.
+    @param topic: Topic name to match.
+    @param patterns: List of pattern dictionaries with 'table' and 'topic' regex patterns.
+    @return: True if any pattern matches, False otherwise.
+    """
+    return any(
+        re.search(p["table"], table, re.I) and re.search(p["topic"], topic, re.I)
+        for p in patterns
+    )
+
+
+def calculate_kafka_activity(
+    kafka_df: DataFrame,
+    joined_df: DataFrame
 ) -> DataFrame:
     """
-    Fetch the latest file modification times for given plants from the specified table.
+    Calculate Kafka activity metrics within the threshold window.
 
-    @param table_name: Name of the source Delta table.
-    @param plant_id_list: List of plant IDs to filter.
-    @param plant_id_column: Column name in the table representing plant IDs.
-    @return: Spark DataFrame with sap_plant_id and last_modified columns.
+    @param kafka_df: Raw Kafka metrics DataFrame.
+    @param joined_df: DataFrame with mappings and thresholds.
+    @return: DataFrame with aggregated Kafka activity metrics per pipeline/plant/topic.
     """
-    try:
-        df = spark.read.table(table_name).filter(F.col(plant_id_column).isin(plant_id_list))
-
-        last_24h_time = datetime.now() - timedelta(days=1)
-        df = df.filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
-
-        df = (
-            df.select(
-                F.col(plant_id_column).alias("sap_plant_id"),
-                F.col("_metadata.file_modification_time").alias("last_modified")
-            )
-            .groupBy("sap_plant_id")
-            .agg(F.max("last_modified").alias("last_modified"))
+    return (
+        kafka_df
+        .join(
+            joined_df.select("pipeline", "plant_name", "topic", "threshold_minutes").distinct(),
+            ["pipeline", "plant_name", "topic"],
+            "inner"
         )
+        .withColumn("window_end", F.current_timestamp())
+        .withColumn(
+            "window_start",
+            F.expr("window_end - MAKE_INTERVAL(0,0,0,0,0,threshold_minutes,0)")
+        )
+        .filter(
+            (F.col("incoming_rate") > 0) &
+            (F.col("processed_at") >= F.col("window_start"))
+        )
+        .groupBy("pipeline", "plant_name", "topic")
+        .agg(
+            F.lit(1).alias("kafka_active"),
+            F.min("window_start").alias("window_start"),
+            F.max("window_end").alias("window_end"),
+            F.sum("incoming_rate").alias("total_incoming_mb"),
+            F.max("incoming_rate").alias("max_incoming_mb"),
+            F.avg("incoming_rate").alias("avg_incoming_mb"),
+            F.count("*").alias("activity_count")
+        )
+    )
 
-        return df
 
-    except Exception as e:
-        logger.error(f"Error fetching data from table '{table_name}': {e}")
-        empty_schema = StructType([
-            StructField("sap_plant_id", StringType(), True),
-            StructField("last_modified", TimestampType(), True)
-        ])
-        return spark.createDataFrame([], empty_schema)
+def calculate_health_status(df: DataFrame) -> DataFrame:
+    """
+    Calculate health status based on table age and Kafka activity.
+
+    Status Logic:
+        GREEN:  Table fresh (≤ threshold) + Kafka has incoming data
+        YELLOW: Table fresh (≤ threshold) + No Kafka incoming data
+        RED:    Table stale (> threshold) + Kafka has incoming data (ALERT!)
+        ORANGE: Table stale (> threshold) + No Kafka incoming data
+
+    @param df: DataFrame with age_minutes, latency_threshold, and kafka_active columns.
+    @return: DataFrame with added 'status' column.
+    """
+    return df.withColumn(
+        "status",
+        F.when(
+            (F.col("age_minutes") <= F.col("latency_threshold")) &
+            (F.col("kafka_active") == 1),
+            "GREEN"
+        )
+        .when(
+            (F.col("age_minutes") <= F.col("latency_threshold")) &
+            (F.col("kafka_active") == 0),
+            "YELLOW"
+        )
+        .when(
+            (F.col("age_minutes") > F.col("latency_threshold")) &
+            (F.col("kafka_active") == 1),
+            "RED"
+        )
+        .when(
+            (F.col("age_minutes") > F.col("latency_threshold")) &
+            (F.col("kafka_active") == 0),
+            "ORANGE"
+        )
+        .otherwise("UNKNOWN")
+    )
 
 
-def process_single_table(
-        pipeline_name: str,
-        table_info: dict,
-        plants: dict,
-        plant_mapping_df: DataFrame,
-        plant_id_column: str,
-        pipeline_threshold: int,
-        output_table: str
+def process_and_write_mappings(
+    plant_config: Dict,
+    topics_config: Dict,
+    mapping_config: Dict,
+    output_table: str
 ) -> None:
     """
-    Process a single table for monitoring data collection.
+    Process table-topic mappings with health status and write to output table.
 
-    @param pipeline_name: Name of the pipeline.
-    @param table_info: Dictionary containing table configuration.
-    @param plants: Dictionary of all plants.
-    @param plant_mapping_df: DataFrame mapping plant IDs to names.
-    @param plant_id_column: Column name for plant ID.
-    @param pipeline_threshold: Default threshold for the pipeline.
-    @param output_table: Output Delta table name.
+    @param plant_config: Plant configuration dictionary.
+    @param topics_config: Topics configuration dictionary.
+    @param mapping_config: Mapping configuration with patterns and source tables.
+    @param output_table: Fully qualified output table name.
     """
-    input_table = table_info["name"]
-    excluded_plants = set(table_info.get("exclude_plants", []))
-    table_threshold = table_info.get("threshold_minutes", pipeline_threshold)
-    plant_thresholds = table_info.get("plant_thresholds", {})
-
-    included_plants = {
-        name: p for name, p in plants.items() if name not in excluded_plants
-    }
-
-    if not included_plants:
-        logger.info(f"Skipping table {input_table}, all plants excluded: {excluded_plants}")
-        return
-
-    plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
-    logger.info(
-        f"Processing table: {input_table} with column '{plant_id_column}', "
-        f"table threshold: {table_threshold} min, "
-        f"plant overrides: {plant_thresholds}, "
-        f"{len(included_plants)} included plants"
+    # Load source data and get latest records
+    pipeline_df = get_latest_records(
+        spark.read.table(mapping_config["source_tables"]["pipeline_monitoring"]),
+        ["pipeline", "plant_name", "table_name"],
+        "current_timestamp"
     )
 
-    modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column)
+    kafka_df = spark.read.table(mapping_config["source_tables"]["kafka_metrics"])
+    kafka_latest = get_latest_records(
+        kafka_df,
+        ["pipeline", "plant_name", "topic"],
+        "processed_at"
+    )
 
-    threshold_expr = F.lit(table_threshold)
-    for plant_name, threshold_value in plant_thresholds.items():
-        threshold_expr = F.when(
-            F.col("plant_name") == plant_name, threshold_value
-        ).otherwise(threshold_expr)
+    # Build mappings and join with pipeline data
+    mapping_df = spark.createDataFrame(
+        build_table_topic_mappings(plant_config, topics_config, mapping_config["patterns"])
+    )
 
-    result_df = (
-        modification_df
-        .join(plant_mapping_df, "sap_plant_id", "inner")
-        .filter(~F.col("plant_name").isin(excluded_plants))
-        .select(
-            F.lit(pipeline_name).alias("pipeline"),
-            "plant_name",
-            "sap_plant_id",
-            F.lit(input_table).alias("table_name"),
-            "last_modified",
-            F.current_timestamp().alias("current_timestamp"),
-            threshold_expr.alias("threshold_minutes"),
-            F.to_date(F.current_timestamp()).alias("date")
+    joined = (
+        mapping_df
+        .join(pipeline_df, ["pipeline", "plant_name", "table_name"], "left")
+        .join(kafka_latest, ["pipeline", "plant_name", "topic"], "left")
+    )
+
+    # Calculate Kafka activity metrics
+    kafka_activity = calculate_kafka_activity(kafka_df, joined)
+
+    # Join with activity metrics and calculate derived fields
+    result = (
+        joined
+        .join(kafka_activity, ["pipeline", "plant_name", "topic"], "left")
+        .withColumn(
+            "age_minutes",
+            (F.unix_timestamp("current_timestamp") - F.unix_timestamp("last_modified")) / 60
         )
+        .withColumn("kafka_active", F.coalesce("kafka_active", F.lit(0)))
+        .withColumn("latency_threshold", F.col("threshold_minutes"))
     )
 
-    result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+    # Calculate health status
+    result = calculate_health_status(result)
 
-    logger.info(
-        f"Pipeline {pipeline_name}, Table {input_table} done. "
-        f"Plants processed: {len(included_plants)}"
+    # Select and rename final columns
+    result = result.select(
+        "pipeline",
+        "plant_name",
+        "table_name",
+        "topic",
+        F.col("last_modified").alias("table_last_modified"),
+        "latency_threshold",
+        "age_minutes",
+        "status",
+        F.col("incoming_rate").alias("kafka_incoming_rate_mb"),
+        "kafka_active",
+        F.col("window_start").alias("kafka_window_start"),
+        F.col("window_end").alias("kafka_window_end"),
+        "total_incoming_mb",
+        "max_incoming_mb",
+        "avg_incoming_mb",
+        "activity_count",
+        F.col("current_timestamp").alias("pipeline_timestamp"),
+        F.col("processed_at").alias("kafka_timestamp"),
+        F.current_timestamp().alias("mapped_at"),
+        F.to_date(F.current_timestamp()).alias("date")
     )
 
+    # Write to output table
+    result.write.mode("append").option("mergeSchema", "true").saveAsTable(output_table)
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
-    """
-    Process monitoring data for all pipelines in parallel using multithreading.
-
-    @param config: Configuration dictionary containing pipeline and plant details.
-    @param output_table: Name of the Delta table to store monitoring results.
-    @param max_workers: Maximum number of parallel threads (default: 8).
-    """
-    plants = config["plants"]
-    plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
-    plant_mapping_df = spark.createDataFrame(plant_mapping_data, ["sap_plant_id", "plant_name"])
-
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = []
-
-        for pipeline_name, pipeline_info in config["pipelines"].items():
-            tables = pipeline_info.get("tables", [])
-            plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
-            pipeline_threshold = pipeline_info.get("threshold_minutes", 60)
-
-            logger.info(
-                f"Processing pipeline: {pipeline_name} with {len(tables)} tables "
-                f"and default threshold: {pipeline_threshold} minutes"
-            )
-
-            for table_info in tables:
-                future = executor.submit(
-                    process_single_table,
-                    pipeline_name,
-                    table_info,
-                    plants,
-                    plant_mapping_df,
-                    plant_id_column,
-                    pipeline_threshold,
-                    output_table
-                )
-                futures.append(future)
-
-        for future in as_completed(futures):
-            try:
-                future.result()
-            except Exception as e:
-                logger.error(f"Error in thread execution: {e}")
+    record_count = result.count()
+    logger.info(f"Successfully wrote {record_count} records to {output_table}")
 
 
 def main() -> None:
     """
-    Execute the monitoring workflow:
-    1. Load configuration.
-    2. Get the output table name.
-    3. Create the monitoring table if it doesn't exist.
-    4. Collect latest modification data for plants in parallel.
-    5. Save results to the Delta table.
+    Main entry point for pipeline-kafka mapping process.
     """
-    config = load_pipeline_config()
-    output_table = get_output_table_name(config)
-    create_monitoring_table(output_table)
-    process_pipeline_monitoring_data(config, output_table)
+    try:
+        # Load configurations
+        plant_cfg, topics_cfg, mapping_cfg = load_configs()
+
+        # Get output table name
+        output_table = get_output_table_name(mapping_cfg)
+
+        # Create monitoring table if needed
+        create_monitoring_table(output_table)
+
+        # Process and write mappings
+        process_and_write_mappings(plant_cfg, topics_cfg, mapping_cfg, output_table)
+
+        logger.info("Pipeline-Kafka mapping completed successfully")
+
+    except Exception as e:
+        logger.error(f"Pipeline-Kafka mapping failed: {str(e)}", exc_info=True)
+        raise
 
 
 if __name__ == "__main__":

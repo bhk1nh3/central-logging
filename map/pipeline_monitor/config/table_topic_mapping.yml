@@ -1,81 +1,50 @@
-
-output_table: bmlpdp_x_me_emea_d.x_ops_raw_unstructured.pipeline_kafka_mapping
+output_table: x_ops_raw_unstructured.pipeline_kafka_mapping
 
 source_tables:
   pipeline_monitoring: bmlpdp_x_me_emea_p.x_ops_raw_structured.shared_pipeline_monitoring
   kafka_metrics: bmlpdp_x_me_emea_p.x_ops_raw_structured.kafka_metrics
 
-# Regex patterns to match tables with topics
-# The script will read pipelines/tables/topics from plant_config.yml and topics.yml
+# Pattern mappings: table_pattern -> topic_pattern
 patterns:
-  - table_pattern: "mws_test_steps$"
-    topic_pattern: "sftp2mb-mws-xml"
-
-  - table_pattern: "mes_mat_data$"
-    topic_pattern: "matdb-matdata"
-
-  - table_pattern: "mes_job_control$"
-    topic_pattern: "matdb-jobcontrol"
-
-  - table_pattern: "mes_mat_blocks$"
-    topic_pattern: "matdb-matblocks"
-
-  - table_pattern: "mes_mat_params$"
-    topic_pattern: "matdb-matparams"
-
-  - table_pattern: "mes_mat_history$"
-    topic_pattern: "matdb-mathistory"
-
-  - table_pattern: "mes_msd_history$"
-    topic_pattern: "matdb-msdhistory"
-
-  - table_pattern: "mes_msl_definition$"
-    topic_pattern: "matdb-msldefinition"
-
-  - table_pattern: "mes_setup_history$"
-    topic_pattern: "matdb-setuphistory"
-
-  - table_pattern: "inspections$"
-    topic_pattern: "inspections-part-processed"
-
-  - table_pattern: "lmp_markings$"
-    topic_pattern: "lmp-part-processed"
-
-  - table_pattern: "mae_telegrams$"
-    topic_pattern: "maetelegram"
-
-  - table_pattern: "panacim521$"
-    topic_pattern: "panacim521"
-
-  - table_pattern: "panacim591$"
-    topic_pattern: "panacim591"
-
-  - table_pattern: "parts_processing_started$"
-    topic_pattern: "partprocessingstarted"
-
-  - table_pattern: "parts_received$"
-    topic_pattern: "partreceived"
-
-  - table_pattern: "plc_errors$"
-    topic_pattern: "plcerror"
-
-  - table_pattern: "rfl_solderings$"
-    topic_pattern: "rfl-part-processed"
-
-  - table_pattern: "smd_asm_programs$"
-    topic_pattern: "smd-asm-programdataevent"
-
-  - table_pattern: "smd_asm_traces$"
-    topic_pattern: "smd-asm-tracedataevent"
-
-  - table_pattern: "smd_programs$"
-    topic_pattern: "smd-panasonic-programdataevent"
-
-  - table_pattern: "smd_traces$"
-    topic_pattern: "smd-panasonic-tracedataevent"
-
-  - table_pattern: "spp_prints$"
-    topic_pattern: "spp-ekra-part-processed"
-
-  - table_pattern: "curvedata_generic$"
-    topic_pattern: "machine-conn-generic"
+  - { table: "mws_test_steps$", topic: "sftp2mb-mws-xml" }
+  - { table: "mes_mat_data$", topic: "matdb-matdata" }
+  - { table: "mes_job_control$", topic: "matdb-jobcontrol" }
+  - { table: "mes_mat_blocks$", topic: "matdb-matblocks" }
+  - { table: "mes_mat_params$", topic: "matdb-matparams" }
+  - { table: "mes_mat_history$", topic: "matdb-mathistory" }
+  - { table: "mes_msd_history$", topic: "matdb-msdhistory" }
+  - { table: "mes_msl_definition$", topic: "matdb-msldefinition" }
+  - { table: "mes_setup_history$", topic: "matdb-setuphistory" }
+  - { table: "inspections$", topic: "inspections-part-processed" }
+  - { table: "lmp_markings$", topic: "lmp-part-processed" }
+  - { table: "mae_telegrams$", topic: "maetelegram" }
+  - { table: "panacim521$", topic: "panacim521" }
+  - { table: "panacim591$", topic: "panacim591" }
+  - { table: "parts_processing_started$", topic: "partprocessingstarted" }
+  - { table: "parts_received$", topic: "partreceived" }
+  - { table: "plc_errors$", topic: "plcerror" }
+  - { table: "rfl_solderings$", topic: "rfl-part-processed" }
+  - { table: "smd_asm_programs$", topic: "smd-asm-programdataevent" }
+  - { table: "smd_asm_traces$", topic: "smd-asm-tracedataevent" }
+  - { table: "smd_programs$", topic: "smd-panasonic-programdataevent" }
+  - { table: "smd_traces$", topic: "smd-panasonic-tracedataevent" }
+  - { table: "spp_prints$", topic: "spp-ekra-part-processed" }
+  - { table: "spi_tests$", topic: "spi-kohyoung-spievent" }
+  - { table: "smd_pana_machineevents$", topic: "smd-panasonic-machineevent" }
+  - { table: "smd_pana_lineparameters$", topic: "smd-panasonic-lineparameterevent" }
+  - { table: "panacim1001$", topic: "smd-panasonic-panacim1001" }
+  - { table: "panacim520$", topic: "smd-panasonic-panacim520" }
+  - { table: "panacim590$", topic: "smd-panasonic-panacim590" }
+  - { table: "panacim570$", topic: "smd-panasonic-panacim570" }
+  - { table: "panacim571$", topic: "smd-panasonic-panacim571" }
+  - { table: "sji_mirtec_machineinspectionresults$", topic: "sji-mirtec-machineinspectionresults" }
+  - { table: "sja_mirtec_analysisstationresults$", topic: "sja-mirtec-analysisstationresults" }
+  - { table: "plc_changeover$", topic: "plcchangeover" }
+  - { table: "plc_operationmodechanged$", topic: "plcoperationmodechanged" }
+  - { table: "ict_tests$", topic: "ict-part-processed" }
+  - { table: "inspections_image_references$", topic: "imagepipeline-part-processed" }
+  - { table: "curvedata_generic$", topic: "machine-conn-generic" }
+  - { table: "mes_tool_info$", topic: "tooldb-toolinfo" }
+  - { table: "mes_tool_family$", topic: "tooldb-toolfamily" }
+  - { table: "mes_tool_history$", topic: "tooldb-toolhistory" }
+  - { table: "mes_tool_current_location$", topic: "tooldb-toolcurrentlocation" }
