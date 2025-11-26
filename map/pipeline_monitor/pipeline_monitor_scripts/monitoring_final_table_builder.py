@@ -17,7 +17,6 @@ def load_configs() -> Tuple[Dict, Dict, Dict]:
     """
     parent_dir = os.path.dirname(os.getcwd())
     config_path = os.path.join(parent_dir, "config")
-
     config_files = ["plant_config", "topics", "table_topic_mapping"]
     configs = {}
 
@@ -53,26 +52,11 @@ def create_monitoring_table(output_table: str) -> None:
     """
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {output_table} (
-            pipeline STRING,
-            plant_name STRING,
-            table_name STRING,
-            topic STRING,
-            table_last_modified TIMESTAMP,
-            latency_threshold INT,
-            age_minutes DOUBLE,
-            status STRING,
-            kafka_incoming_rate_mb DOUBLE,
-            kafka_active INT,
-            kafka_window_start TIMESTAMP,
-            kafka_window_end TIMESTAMP,
-            total_incoming_mb DOUBLE,
-            max_incoming_mb DOUBLE,
-            avg_incoming_mb DOUBLE,
-            activity_count BIGINT,
-            pipeline_timestamp TIMESTAMP,
-            kafka_timestamp TIMESTAMP,
-            mapped_at TIMESTAMP,
-            date DATE
+            pipeline STRING, plant_name STRING, table_name STRING, topic STRING,
+            table_last_modified TIMESTAMP, latency_threshold INT, age_minutes DOUBLE, status STRING,
+            kafka_incoming_rate_mb DOUBLE, kafka_active INT, kafka_window_start TIMESTAMP, kafka_window_end TIMESTAMP,
+            total_incoming_mb DOUBLE, max_incoming_mb DOUBLE, avg_incoming_mb DOUBLE, activity_count BIGINT,
+            pipeline_timestamp TIMESTAMP, kafka_timestamp TIMESTAMP, mapped_at TIMESTAMP, date DATE
         ) USING DELTA
     """)
     logger.info(f"Monitoring table ready: {output_table}")
@@ -99,11 +83,7 @@ def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str)
     )
 
 
-def build_table_topic_mappings(
-        plant_config: Dict,
-        topics_config: Dict,
-        patterns: List[Dict]
-) -> List[Dict]:
+def build_table_topic_mappings(plant_config: Dict, topics_config: Dict, patterns: List[Dict]) -> List[Dict]:
     """
     Build table-topic mappings using regex pattern matching.
 
@@ -126,22 +106,16 @@ def build_table_topic_mappings(
             table_exclusions = set(table_info.get("exclude_plants", []))
 
             for topic_info in topics:
-                # Check if table and topic match any pattern
-                if not _matches_pattern(table_name, topic_info["name"], patterns):
+                if not matches_pattern(table_name, topic_info["name"], patterns):
                     continue
-
                 topic_exclusions = set(topic_info.get("exclude_plants", []))
-
-                # Generate mappings for each plant
                 for plant_key, plant_value in topics_config["plants"].items():
                     if plant_key in table_exclusions or plant_key in topic_exclusions:
                         continue
-
                     topic_name = (
                             topic_info.get("plant_specific", {}).get(plant_key) or
                             topic_info["name"].format(plant=plant_value)
                     )
-
                     mappings.append({
                         "pipeline": pipeline,
                         "plant_name": plant_key,
@@ -149,12 +123,11 @@ def build_table_topic_mappings(
                         "topic": topic_name
                     })
                 break
-
     logger.info(f"Generated {len(mappings)} table-topic mappings")
     return mappings
 
 
-def _matches_pattern(table: str, topic: str, patterns: List[Dict]) -> bool:
+def matches_pattern(table: str, topic: str, patterns: List[Dict]) -> bool:
     """
     Check if table and topic match any of the defined patterns.
 
@@ -169,10 +142,7 @@ def _matches_pattern(table: str, topic: str, patterns: List[Dict]) -> bool:
     )
 
 
-def calculate_kafka_activity(
-        kafka_df: DataFrame,
-        joined_df: DataFrame
-) -> DataFrame:
+def calculate_kafka_activity(kafka_df: DataFrame, joined_df: DataFrame) -> DataFrame:
     """
     Calculate Kafka activity metrics within the threshold window.
 
@@ -212,7 +182,6 @@ def calculate_kafka_activity(
 def calculate_health_status(df: DataFrame) -> DataFrame:
     """
     Calculate health status based on table age and Kafka activity.
-
     Status Logic:
         GREEN:  Table fresh (≤ threshold) + Kafka has incoming data
         YELLOW: Table fresh (≤ threshold) + No Kafka incoming data
@@ -222,38 +191,19 @@ def calculate_health_status(df: DataFrame) -> DataFrame:
     @param df: DataFrame with age_minutes, latency_threshold, and kafka_active columns.
     @return: DataFrame with added 'status' column.
     """
-    return df.withColumn(
-        "status",
-        F.when(
-            (F.col("age_minutes") <= F.col("latency_threshold")) &
-            (F.col("kafka_active") == 1),
-            "GREEN"
-        )
-        .when(
-            (F.col("age_minutes") <= F.col("latency_threshold")) &
-            (F.col("kafka_active") == 0),
-            "YELLOW"
-        )
-        .when(
-            (F.col("age_minutes") > F.col("latency_threshold")) &
-            (F.col("kafka_active") == 1),
-            "RED"
-        )
-        .when(
-            (F.col("age_minutes") > F.col("latency_threshold")) &
-            (F.col("kafka_active") == 0),
-            "ORANGE"
-        )
-        .otherwise("UNKNOWN")
-    )
+    return df.withColumn("status",
+                         F.when((F.col("age_minutes") <= F.col("latency_threshold")) & (F.col("kafka_active") == 1),
+                                "GREEN")
+                         .when((F.col("age_minutes") <= F.col("latency_threshold")) & (F.col("kafka_active") == 0),
+                               "YELLOW")
+                         .when((F.col("age_minutes") > F.col("latency_threshold")) & (F.col("kafka_active") == 1),
+                               "RED")
+                         .when((F.col("age_minutes") > F.col("latency_threshold")) & (F.col("kafka_active") == 0),
+                               "ORANGE")
+                         .otherwise("UNKNOWN"))
 
 
-def process_and_write_mappings(
-        plant_config: Dict,
-        topics_config: Dict,
-        mapping_config: Dict,
-        output_table: str
-) -> None:
+def process_and_write_mappings(plant_config: Dict, topics_config: Dict, mapping_config: Dict, output_table: str) -> None:
     """
     Process table-topic mappings with health status and write to output table.
 
@@ -278,7 +228,6 @@ def process_and_write_mappings(
         "processed_at"
     )
 
-    # Build mappings and join with pipeline data
     mapping_df = spark.createDataFrame(
         build_table_topic_mappings(plant_config, topics_config, mapping_config["patterns"])
     )
@@ -289,10 +238,8 @@ def process_and_write_mappings(
         .join(kafka_latest, ["pipeline", "plant_name", "topic"], "left")
     )
 
-    # Calculate Kafka activity metrics
     kafka_activity = calculate_kafka_activity(kafka_df, joined)
 
-    # Join with activity metrics and calculate derived fields
     result = (
         joined
         .join(kafka_activity, ["pipeline", "plant_name", "topic"], "left")
@@ -303,11 +250,7 @@ def process_and_write_mappings(
         .withColumn("kafka_active", F.coalesce("kafka_active", F.lit(0)))
         .withColumn("latency_threshold", F.col("threshold_minutes"))
     )
-
-    # Calculate health status
     result = calculate_health_status(result)
-
-    # Select and rename final columns
     result = result.select(
         "pipeline",
         "plant_name",
@@ -330,10 +273,7 @@ def process_and_write_mappings(
         F.current_timestamp().alias("mapped_at"),
         F.to_date(F.current_timestamp()).alias("date")
     )
-
-    # Write to output table
     result.write.mode("append").option("mergeSchema", "true").saveAsTable(output_table)
-
     record_count = result.count()
     logger.info(f"Successfully wrote {record_count} records to {output_table}")
 
@@ -342,24 +282,11 @@ def main() -> None:
     """
     Main entry point for pipeline-kafka mapping process.
     """
-    try:
-        # Load configurations
-        plant_config, topics_config, mapping_config = load_configs()
-
-        # Get output table name
-        output_table = get_table_name(mapping_config["output_table"])
-
-        # Create monitoring table if needed
-        create_monitoring_table(output_table)
-
-        # Process and write mappings
-        process_and_write_mappings(plant_config, topics_config, mapping_config, output_table)
-
-        logger.info("Pipeline-Kafka mapping completed successfully")
-
-    except Exception as e:
-        logger.error(f"Pipeline-Kafka mapping failed: {str(e)}", exc_info=True)
-        raise
+    plant_config, topics_config, mapping_config = load_configs()
+    output_table = get_table_name(mapping_config["output_table"])
+    create_monitoring_table(output_table)
+    process_and_write_mappings(plant_config, topics_config, mapping_config, output_table)
+    logger.info("Pipeline-Kafka mapping completed successfully")
 
 
 if __name__ == "__main__":
