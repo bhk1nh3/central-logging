@@ -1,8 +1,8 @@
 output_table: x_ops_raw_unstructured.pipeline_kafka_mapping
 
 source_tables:
-  pipeline_monitoring: bmlpdp_x_me_emea_d.x_ops_raw_structured.shared_pipeline_monitoring
-  kafka_metrics: bmlpdp_x_me_emea_d.x_ops_raw_structured.kafka_metrics
+  pipeline_monitoring: .x_ops_raw_structured.shared_pipeline_monitoring
+  kafka_metrics: .x_ops_raw_structured.kafka_metrics
 
 # Pattern mappings: table_pattern -> topic_pattern
 patterns:
