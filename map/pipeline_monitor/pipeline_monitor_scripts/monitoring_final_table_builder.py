@@ -10,7 +10,11 @@ logger = setup_logging()
 
 
 def load_configs() -> Tuple[Dict, Dict, Dict]:
-    """Load all configuration files from the config directory."""
+    """
+    Load all configuration files from the config directory.
+
+    @return: Tuple of (plant_config, topics_config, mapping_config) dictionaries.
+    """
     parent_dir = os.path.dirname(os.getcwd())
     config_path = os.path.join(parent_dir, "config")
 
@@ -27,19 +31,12 @@ def load_configs() -> Tuple[Dict, Dict, Dict]:
 
 def get_output_table_name(mapping_cfg: Dict) -> str:
     """
-    Build the fully qualified output table name.
+    Build the fully qualified output table name using the catalog and config.
 
-    Args:
-        mapping_cfg: Configuration dictionary containing 'output_table' key
-
-    Returns:
-        Fully qualified Delta table name
-
-    Raises:
-        ValueError: If DATABRICKS_CATALOG_NAME environment variable is not set
+    @param mapping_cfg: Dictionary containing the configuration with 'output_table' key.
+    @return: Fully qualified Delta table name as a string.
     """
-    catalog = "bmlpdp_x_me_emea_d"
-    # catalog = os.getenv("DATABRICKS_CATALOG_NAME")
+    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if not catalog:
         raise ValueError("DATABRICKS_CATALOG_NAME environment variable not set")
 
@@ -48,7 +45,11 @@ def get_output_table_name(mapping_cfg: Dict) -> str:
 
 
 def create_monitoring_table(output_table: str) -> None:
-    """Create the Delta monitoring table if it does not exist."""
+    """
+    Create the Delta monitoring table if it does not exist.
+
+    @param output_table: Fully qualified name of the Delta table.
+    """
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {output_table} (
             pipeline STRING,
@@ -80,13 +81,10 @@ def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str)
     """
     Get the latest record per partition based on ordering column.
 
-    Args:
-        df: Input DataFrame
-        partition_cols: Columns to partition by
-        order_col: Column to order by (descending)
-
-    Returns:
-        DataFrame with only the latest record per partition
+    @param df: Input DataFrame.
+    @param partition_cols: List of columns to partition by.
+    @param order_col: Column to order by (descending).
+    @return: DataFrame with only the latest record per partition.
     """
     return (
         df.withColumn(
@@ -101,20 +99,17 @@ def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str)
 
 
 def build_table_topic_mappings(
-        plant_config: Dict,
-        topics_config: Dict,
-        patterns: List[Dict]
+    plant_config: Dict,
+    topics_config: Dict,
+    patterns: List[Dict]
 ) -> List[Dict]:
     """
     Build table-topic mappings using regex pattern matching.
 
-    Args:
-        plant_config: Plant configuration with pipelines and tables
-        topics_config: Topics configuration with pipeline topics and plants
-        patterns: List of pattern dictionaries with 'table' and 'topic' keys
-
-    Returns:
-        List of mapping dictionaries with pipeline, plant_name, table_name, topic
+    @param plant_config: Plant configuration with pipelines and tables.
+    @param topics_config: Topics configuration with pipeline topics and plants.
+    @param patterns: List of pattern dictionaries with 'table' and 'topic' keys.
+    @return: List of mapping dictionaries with pipeline, plant_name, table_name, topic.
     """
     mappings = []
 
@@ -142,8 +137,8 @@ def build_table_topic_mappings(
                         continue
 
                     topic_name = (
-                            topic_info.get("plant_specific", {}).get(plant_key) or
-                            topic_info["name"].format(plant=plant_value)
+                        topic_info.get("plant_specific", {}).get(plant_key) or
+                        topic_info["name"].format(plant=plant_value)
                     )
 
                     mappings.append({
@@ -159,7 +154,14 @@ def build_table_topic_mappings(
 
 
 def _matches_pattern(table: str, topic: str, patterns: List[Dict]) -> bool:
-    """Check if table and topic match any of the defined patterns."""
+    """
+    Check if table and topic match any of the defined patterns.
+
+    @param table: Table name to match.
+    @param topic: Topic name to match.
+    @param patterns: List of pattern dictionaries with 'table' and 'topic' regex patterns.
+    @return: True if any pattern matches, False otherwise.
+    """
     return any(
         re.search(p["table"], table, re.I) and re.search(p["topic"], topic, re.I)
         for p in patterns
@@ -167,18 +169,15 @@ def _matches_pattern(table: str, topic: str, patterns: List[Dict]) -> bool:
 
 
 def calculate_kafka_activity(
-        kafka_df: DataFrame,
-        joined_df: DataFrame
+    kafka_df: DataFrame,
+    joined_df: DataFrame
 ) -> DataFrame:
     """
     Calculate Kafka activity metrics within the threshold window.
 
-    Args:
-        kafka_df: Raw Kafka metrics DataFrame
-        joined_df: DataFrame with mappings and thresholds
-
-    Returns:
-        DataFrame with aggregated Kafka activity metrics per pipeline/plant/topic
+    @param kafka_df: Raw Kafka metrics DataFrame.
+    @param joined_df: DataFrame with mappings and thresholds.
+    @return: DataFrame with aggregated Kafka activity metrics per pipeline/plant/topic.
     """
     return (
         kafka_df
@@ -219,11 +218,8 @@ def calculate_health_status(df: DataFrame) -> DataFrame:
         RED:    Table stale (> threshold) + Kafka has incoming data (ALERT!)
         ORANGE: Table stale (> threshold) + No Kafka incoming data
 
-    Args:
-        df: DataFrame with age_minutes, latency_threshold, and kafka_active columns
-
-    Returns:
-        DataFrame with added 'status' column
+    @param df: DataFrame with age_minutes, latency_threshold, and kafka_active columns.
+    @return: DataFrame with added 'status' column.
     """
     return df.withColumn(
         "status",
@@ -252,19 +248,18 @@ def calculate_health_status(df: DataFrame) -> DataFrame:
 
 
 def process_and_write_mappings(
-        plant_config: Dict,
-        topics_config: Dict,
-        mapping_config: Dict,
-        output_table: str
+    plant_config: Dict,
+    topics_config: Dict,
+    mapping_config: Dict,
+    output_table: str
 ) -> None:
     """
     Process table-topic mappings with health status and write to output table.
 
-    Args:
-        plant_config: Plant configuration
-        topics_config: Topics configuration
-        mapping_config: Mapping configuration with patterns and source tables
-        output_table: Fully qualified output table name
+    @param plant_config: Plant configuration dictionary.
+    @param topics_config: Topics configuration dictionary.
+    @param mapping_config: Mapping configuration with patterns and source tables.
+    @param output_table: Fully qualified output table name.
     """
     # Load source data and get latest records
     pipeline_df = get_latest_records(
@@ -341,7 +336,9 @@ def process_and_write_mappings(
 
 
 def main() -> None:
-    """Main entry point for pipeline-kafka mapping process."""
+    """
+    Main entry point for pipeline-kafka mapping process.
+    """
     try:
         # Load configurations
         plant_cfg, topics_cfg, mapping_cfg = load_configs()
