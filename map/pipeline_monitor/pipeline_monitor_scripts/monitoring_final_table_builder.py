@@ -36,7 +36,8 @@ def get_output_table_name(mapping_cfg: Dict) -> str:
     @param mapping_cfg: Dictionary containing the configuration with 'output_table' key.
     @return: Fully qualified Delta table name as a string.
     """
-    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
+    catalog = "bmlpdp_x_me_emea_d"
+    # catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if not catalog:
         raise ValueError("DATABRICKS_CATALOG_NAME environment variable not set")
 
@@ -99,9 +100,9 @@ def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str)
 
 
 def build_table_topic_mappings(
-    plant_config: Dict,
-    topics_config: Dict,
-    patterns: List[Dict]
+        plant_config: Dict,
+        topics_config: Dict,
+        patterns: List[Dict]
 ) -> List[Dict]:
     """
     Build table-topic mappings using regex pattern matching.
@@ -137,8 +138,8 @@ def build_table_topic_mappings(
                         continue
 
                     topic_name = (
-                        topic_info.get("plant_specific", {}).get(plant_key) or
-                        topic_info["name"].format(plant=plant_value)
+                            topic_info.get("plant_specific", {}).get(plant_key) or
+                            topic_info["name"].format(plant=plant_value)
                     )
 
                     mappings.append({
@@ -169,8 +170,8 @@ def _matches_pattern(table: str, topic: str, patterns: List[Dict]) -> bool:
 
 
 def calculate_kafka_activity(
-    kafka_df: DataFrame,
-    joined_df: DataFrame
+        kafka_df: DataFrame,
+        joined_df: DataFrame
 ) -> DataFrame:
     """
     Calculate Kafka activity metrics within the threshold window.
@@ -248,10 +249,10 @@ def calculate_health_status(df: DataFrame) -> DataFrame:
 
 
 def process_and_write_mappings(
-    plant_config: Dict,
-    topics_config: Dict,
-    mapping_config: Dict,
-    output_table: str
+        plant_config: Dict,
+        topics_config: Dict,
+        mapping_config: Dict,
+        output_table: str
 ) -> None:
     """
     Process table-topic mappings with health status and write to output table.
@@ -262,13 +263,15 @@ def process_and_write_mappings(
     @param output_table: Fully qualified output table name.
     """
     # Load source data and get latest records
+    table_source_data = get_output_table_name(mapping_config["source_tables"]["pipeline_monitoring"])
+    kafka_source_data = get_output_table_name(mapping_config["source_tables"]["kafka_metrics"])
     pipeline_df = get_latest_records(
-        spark.read.table(mapping_config["source_tables"]["pipeline_monitoring"]),
+        spark.read.table(table_source_data),
         ["pipeline", "plant_name", "table_name"],
         "current_timestamp"
     )
 
-    kafka_df = spark.read.table(mapping_config["source_tables"]["kafka_metrics"])
+    kafka_df = spark.read.table(kafka_source_data)
     kafka_latest = get_latest_records(
         kafka_df,
         ["pipeline", "plant_name", "topic"],
@@ -295,7 +298,7 @@ def process_and_write_mappings(
         .join(kafka_activity, ["pipeline", "plant_name", "topic"], "left")
         .withColumn(
             "age_minutes",
-            (F.unix_timestamp("current_timestamp") - F.unix_timestamp("last_modified")) / 60
+            F.round((F.unix_timestamp("current_timestamp") - F.unix_timestamp("last_modified")) / 60, 0)
         )
         .withColumn("kafka_active", F.coalesce("kafka_active", F.lit(0)))
         .withColumn("latency_threshold", F.col("threshold_minutes"))
