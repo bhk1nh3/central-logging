@@ -1,3 +1,11 @@
+"""
+Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 import os
 import re
 import yaml
@@ -30,13 +38,12 @@ def load_configs() -> Tuple[Dict, Dict, Dict]:
 
 def get_table_name(table_str: str) -> str:
     """
-    Build the fully qualified output table name using the catalog and config.
+    Build the fully qualified table name using the catalog and config.
 
-    @param table_str: Dictionary containing the configuration with 'output_table' key.
+    @param table_str: Dictionary containing the configuration with 'table' key.
     @return: Fully qualified Delta table name as a string.
     """
-    catalog = "bmlpdp_x_me_emea_d"
-    # catalog = os.getenv("DATABRICKS_CATALOG_NAME")
+    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if not catalog:
         raise ValueError("DATABRICKS_CATALOG_NAME environment variable not set")
 
@@ -252,22 +259,13 @@ def process_and_write_mappings(plant_config: Dict, topics_config: Dict, mapping_
     )
     result = calculate_health_status(result)
     result = result.select(
-        "pipeline",
-        "plant_name",
-        "table_name",
-        "topic",
+        "pipeline", "plant_name", "table_name", "topic",
         F.col("last_modified").alias("table_last_modified"),
-        "latency_threshold",
-        "age_minutes",
-        "status",
+        "latency_threshold", "age_minutes", "status", "kafka_active",
         F.col("incoming_rate").alias("kafka_incoming_rate_mb"),
-        "kafka_active",
         F.col("window_start").alias("kafka_window_start"),
         F.col("window_end").alias("kafka_window_end"),
-        "total_incoming_mb",
-        "max_incoming_mb",
-        "avg_incoming_mb",
-        "activity_count",
+        "total_incoming_mb", "max_incoming_mb", "avg_incoming_mb", "activity_count",
         F.col("current_timestamp").alias("pipeline_timestamp"),
         F.col("processed_at").alias("kafka_timestamp"),
         F.current_timestamp().alias("mapped_at"),
@@ -280,7 +278,20 @@ def process_and_write_mappings(plant_config: Dict, topics_config: Dict, mapping_
 
 def main() -> None:
     """
-    Main entry point for pipeline-kafka mapping process.
+     Main entry point for pipeline-kafka mapping process.
+
+    Process Flow:
+        1. Load configuration files (plant_config, topics, table_topic_mapping)
+        2. Construct fully qualified output table name with catalog
+        3. Create Delta monitoring table if not exists
+        4. Process mappings: Join pipeline/kafka data, calculate health metrics
+        5. Write results to Delta table with health status (GREEN/YELLOW/RED/ORANGE)
+
+    Health Status Logic:
+        - GREEN: Table fresh + Kafka active (healthy pipeline)
+        - YELLOW: Table fresh + No Kafka activity (warning)
+        - RED: Table stale + Kafka active (critical - data not flowing)
+        - ORANGE: Table stale + No Kafka activity (both inactive)
     """
     plant_config, topics_config, mapping_config = load_configs()
     output_table = get_table_name(mapping_config["output_table"])
