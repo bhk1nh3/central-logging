@@ -29,11 +29,11 @@ def load_configs() -> Tuple[Dict, Dict, Dict]:
     return configs["plant_config"], configs["topics"], configs["table_topic_mapping"]
 
 
-def get_output_table_name(mapping_cfg: Dict) -> str:
+def get_table_name(table_str: str) -> str:
     """
     Build the fully qualified output table name using the catalog and config.
 
-    @param mapping_cfg: Dictionary containing the configuration with 'output_table' key.
+    @param table_str: Dictionary containing the configuration with 'output_table' key.
     @return: Fully qualified Delta table name as a string.
     """
     catalog = "bmlpdp_x_me_emea_d"
@@ -42,7 +42,7 @@ def get_output_table_name(mapping_cfg: Dict) -> str:
         raise ValueError("DATABRICKS_CATALOG_NAME environment variable not set")
 
     logger.info(f"Using catalog: {catalog}")
-    return f"{catalog}.{mapping_cfg['output_table']}"
+    return f"{catalog}.{table_str}"
 
 
 def create_monitoring_table(output_table: str) -> None:
@@ -263,8 +263,8 @@ def process_and_write_mappings(
     @param output_table: Fully qualified output table name.
     """
     # Load source data and get latest records
-    table_source_data = get_output_table_name(mapping_config["source_tables"]["pipeline_monitoring"])
-    kafka_source_data = get_output_table_name(mapping_config["source_tables"]["kafka_metrics"])
+    table_source_data = get_table_name(mapping_config["source_tables"]["pipeline_monitoring"])
+    kafka_source_data = get_table_name(mapping_config["source_tables"]["kafka_metrics"])
     pipeline_df = get_latest_records(
         spark.read.table(table_source_data),
         ["pipeline", "plant_name", "table_name"],
@@ -344,16 +344,16 @@ def main() -> None:
     """
     try:
         # Load configurations
-        plant_cfg, topics_cfg, mapping_cfg = load_configs()
+        plant_config, topics_config, mapping_config = load_configs()
 
         # Get output table name
-        output_table = get_output_table_name(mapping_cfg)
+        output_table = get_table_name(mapping_config["output_table"])
 
         # Create monitoring table if needed
         create_monitoring_table(output_table)
 
         # Process and write mappings
-        process_and_write_mappings(plant_cfg, topics_cfg, mapping_cfg, output_table)
+        process_and_write_mappings(plant_config, topics_config, mapping_config, output_table)
 
         logger.info("Pipeline-Kafka mapping completed successfully")
 
