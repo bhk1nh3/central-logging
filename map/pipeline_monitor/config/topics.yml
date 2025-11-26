@@ -96,6 +96,35 @@ pipelines:
         exclude_plants: [ "CaP" ]
       - name: "kfkhwshared00.{plant}.{plant}.push.spp-ekra-part-processed.json.standardized"
         exclude_plants: [ "CaP"]
+      - name: "kfkhwshared00.{plant}.{plant}.push.spi-kohyoung-spievent.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-machineevent.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-lineparameterevent.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.smd-panasonic-panacim1001.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim520.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim590.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim570.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim571.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.sji-mirtec-machineinspectionresults.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.sja-mirtec-analysisstationresults.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.plcchangeover.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.plcoperationmodechanged.json.standardized"
+        exclude_plants: [ "CaP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.ict-part-processed.json.standardized"
+        exclude_plants: [ "CaP", "AnP", "BrgP", "CjlP", "HtvP", "MdP", "NhP", "PgP", "RtP", "SzhP", "WujP" ]
+      - name: "kfkhwshared00.{plant}.{plant}.push.imagepipeline-part-processed.json.standardized"
+        exclude_plants: [ "CaP" ]
+
 
   Curvedata_generic:
     topics:
