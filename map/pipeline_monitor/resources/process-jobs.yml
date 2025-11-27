@@ -25,23 +25,23 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
-          job_cluster_key: dbw-jc-dbr-16-4lts-sn
+          job_cluster_key: dbw-jc-dbr-32-8lts-sn
       job_clusters:
-        - job_cluster_key: dbw-jc-dbr-16-4lts-sn
+        - job_cluster_key: dbw-jc-dbr-32-8lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-            node_type_id: Standard_D4d_v4
+            node_type_id: Standard_D8d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 1
+            is_single_node: false
+            num_workers: 2
     kafka-monitor-setup:
       name: Kafka Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
