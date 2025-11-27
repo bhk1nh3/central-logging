@@ -59,7 +59,7 @@ def create_monitoring_table(output_table: str) -> None:
     """
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {output_table} (
-            pipeline STRING, plant_name STRING, table_name STRING, topic STRING,
+            pipeline STRING, plant_name STRING, sap_plant_id STRING, table_name STRING, topic STRING,
             table_last_modified TIMESTAMP, latency_threshold INT, age_minutes DOUBLE, status STRING,
             kafka_incoming_rate_mb DOUBLE, kafka_active INT, kafka_window_start TIMESTAMP, kafka_window_end TIMESTAMP,
             total_incoming_mb DOUBLE, max_incoming_mb DOUBLE, avg_incoming_mb DOUBLE, activity_count BIGINT,
@@ -259,7 +259,7 @@ def process_and_write_mappings(plant_config: Dict, topics_config: Dict, mapping_
     )
     result = calculate_health_status(result)
     result = result.select(
-        "pipeline", "plant_name", "table_name", "topic",
+        "pipeline", "plant_name", "sap_plant_id", "table_name", "topic",
         F.col("last_modified").alias("table_last_modified"),
         "latency_threshold", "age_minutes", "status", "kafka_active",
         F.col("incoming_rate").alias("kafka_incoming_rate_mb"),
