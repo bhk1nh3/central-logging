@@ -1,17 +1,10 @@
-"""
-Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
-This program and the accompanying materials are made available under
-the terms of the Bosch Internal Open Source License v4
-which accompanies this distribution, and is available at
-http://bios.intranet.bosch.com/bioslv4.txt
-"""
-
 import os
 import yaml
 import asyncio
 import aiohttp
+import concurrent.futures
 from datetime import datetime, timedelta
-from typing import Dict, List, Tuple, Any
+from typing import Dict, List, Tuple, Any, Coroutine
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, DateType
 from logging_setup import setup_logging
 
@@ -256,14 +249,25 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
                 else:
                     results.append(result)
 
-            logger.info(
-                f"Completed batch {i // batch_size + 1} with {len([r for r in batch_results if not isinstance(r, Exception)])} topics")
+            logger.info(f"Completed batch {i // batch_size + 1} with {len([r for r in batch_results if not isinstance(r, Exception)])} topics")
 
             if i + batch_size < len(tasks):
                 await asyncio.sleep(delay_between_batches)
 
         logger.info(f"Successfully fetched {len(results)} topic metrics")
         return results
+
+
+def run_async(coro: Coroutine) -> Any:
+    """
+    Ensures that the async workflow works in environments with pre-existing event loops.
+    Wraps the coroutine execution to allow synchronous functions to call async code.
+
+    @param coro: Coroutine (async function) to run.
+    @return: Result returned by the coroutine after execution.
+    """
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        return pool.submit(asyncio.run, coro).result()
 
 
 def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) -> None:
@@ -288,7 +292,9 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
 
     # Run async collection - all data gathered in-memory as dictionaries
     logger.info("Starting async metrics collection...")
-    metrics_list: List[Dict[str, Any]] = asyncio.run(fetch_all_metrics(config, current_time, interval, auth))
+
+    # Use run_async wrapper for Databricks compatibility
+    metrics_list: List[Dict[str, Any]] = run_async(fetch_all_metrics(config, current_time, interval, auth))
 
     if not metrics_list:
         logger.warning("No metrics fetched")

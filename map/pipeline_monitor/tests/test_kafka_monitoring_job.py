@@ -25,6 +25,7 @@ from map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job import (
     fetch_single_metric,
     fetch_topic_metrics,
     fetch_all_metrics,
+    run_async,
     process_kafka_metrics_monitoring
 )
 
@@ -191,13 +192,13 @@ async def test_fetch_all_metrics_success():
         assert all(r["pipeline"] == "Pipeline1" for r in results)
 
 
-# def test_run_async_success():
-#     """Test run_async wrapper."""
-#     async def sample_coro():
-#         await asyncio.sleep(0.01)
-#         return "success"
-#     result = run_async(sample_coro())
-#     assert result == "success"
+def test_run_async_success():
+    """Test run_async wrapper."""
+    async def sample_coro():
+        await asyncio.sleep(0.01)
+        return "success"
+    result = run_async(sample_coro())
+    assert result == "success"
 
 
 def test_process_kafka_metrics_monitoring_success(mock_spark, mock_dataframe_chain, monkeypatch):
