@@ -61,8 +61,8 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 1
+            is_single_node: false
+            num_workers: 2
     table-size-monitor-setup:
       name: Table Size Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
