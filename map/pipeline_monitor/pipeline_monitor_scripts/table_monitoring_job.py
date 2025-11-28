@@ -13,7 +13,6 @@ from pyspark.sql import functions as F
 from datetime import datetime, timedelta
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType, IntegerType
 from logging_setup import setup_logging
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 logger = setup_logging()
 
@@ -108,25 +107,23 @@ def fetch_latest_modification_times(
         return spark.createDataFrame([], empty_schema)
 
 
-def process_single_table(
+def collect_table_data(
         pipeline_name: str,
         table_info: dict,
         plants: dict,
-        plant_mapping_df: DataFrame,
         plant_id_column: str,
-        pipeline_threshold: int,
-        output_table: str
-) -> None:
+        pipeline_threshold: int
+) -> list:
     """
-    Process a single table for monitoring data collection.
+    Process a single table and return raw data as Python list.
+    No Spark DataFrames created here - just data collection.
 
     @param pipeline_name: Name of the pipeline.
     @param table_info: Dictionary containing table configuration.
     @param plants: Dictionary of all plants.
-    @param plant_mapping_df: DataFrame mapping plant IDs to names.
     @param plant_id_column: Column name for plant ID.
     @param pipeline_threshold: Default threshold for the pipeline.
-    @param output_table: Output Delta table name.
+    @return: List of tuples with monitoring data, or empty list if skipped.
     """
     input_table = table_info["name"]
     excluded_plants = set(table_info.get("exclude_plants", []))
@@ -139,7 +136,7 @@ def process_single_table(
 
     if not included_plants:
         logger.info(f"Skipping table {input_table}, all plants excluded: {excluded_plants}")
-        return
+        return []
 
     plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
     logger.info(
@@ -151,79 +148,109 @@ def process_single_table(
 
     modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column)
 
-    threshold_expr = F.lit(table_threshold)
-    for plant_name, threshold_value in plant_thresholds.items():
-        threshold_expr = F.when(
-            F.col("plant_name") == plant_name, threshold_value
-        ).otherwise(threshold_expr)
+    # Collect to Python - this is small data (one row per plant)
+    modification_data = modification_df.collect()
 
-    result_df = (
-        modification_df
-        .join(plant_mapping_df, "sap_plant_id", "inner")
-        .filter(~F.col("plant_name").isin(excluded_plants))
-        .select(
-            F.lit(pipeline_name).alias("pipeline"),
-            "plant_name",
-            "sap_plant_id",
-            F.lit(input_table).alias("table_name"),
-            "last_modified",
-            F.current_timestamp().alias("current_timestamp"),
-            threshold_expr.alias("threshold_minutes"),
-            F.to_date(F.current_timestamp()).alias("date")
-        )
-    )
+    # Build plant_id to plant_name mapping
+    plant_id_to_name = {p["sap_plant_id"]: name for name, p in plants.items()}
 
-    result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+    # Process in Python
+    current_ts = datetime.now()
+    current_date = current_ts.date()
+    results = []
+
+    for row in modification_data:
+        sap_plant_id = row["sap_plant_id"]
+        plant_name = plant_id_to_name.get(sap_plant_id)
+
+        # Skip excluded plants
+        if plant_name in excluded_plants:
+            continue
+
+        # Get threshold for this plant
+        threshold = plant_thresholds.get(plant_name, table_threshold)
+
+        results.append((
+            pipeline_name,
+            plant_name,
+            sap_plant_id,
+            input_table,
+            row["last_modified"],
+            current_ts,
+            threshold,
+            current_date
+        ))
 
     logger.info(
         f"Pipeline {pipeline_name}, Table {input_table} done. "
-        f"Plants processed: {len(included_plants)}"
+        f"Collected {len(results)} records"
     )
 
+    return results
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
+
+def process_pipeline_monitoring_data(config: dict, output_table: str) -> None:
     """
-    Process monitoring data for all pipelines in parallel using multithreading.
+    Process monitoring data for all pipelines and write once from collected data.
+    Optimized for single-node: no unions, just one DataFrame from Python list.
 
     @param config: Configuration dictionary containing pipeline and plant details.
     @param output_table: Name of the Delta table to store monitoring results.
-    @param max_workers: Maximum number of parallel threads (default: 8).
     """
     plants = config["plants"]
-    plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
-    plant_mapping_df = spark.createDataFrame(plant_mapping_data, ["sap_plant_id", "plant_name"])
+    all_records = []
 
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = []
+    for pipeline_name, pipeline_info in config["pipelines"].items():
+        tables = pipeline_info.get("tables", [])
+        plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
+        pipeline_threshold = pipeline_info.get("threshold_minutes", 60)
 
-        for pipeline_name, pipeline_info in config["pipelines"].items():
-            tables = pipeline_info.get("tables", [])
-            plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
-            pipeline_threshold = pipeline_info.get("threshold_minutes", 60)
+        logger.info(
+            f"Processing pipeline: {pipeline_name} with {len(tables)} tables "
+            f"and default threshold: {pipeline_threshold} minutes"
+        )
 
-            logger.info(
-                f"Processing pipeline: {pipeline_name} with {len(tables)} tables "
-                f"and default threshold: {pipeline_threshold} minutes"
-            )
-
-            for table_info in tables:
-                future = executor.submit(
-                    process_single_table,
+        for table_info in tables:
+            try:
+                records = collect_table_data(
                     pipeline_name,
                     table_info,
                     plants,
-                    plant_mapping_df,
                     plant_id_column,
-                    pipeline_threshold,
-                    output_table
+                    pipeline_threshold
                 )
-                futures.append(future)
 
-        for future in as_completed(futures):
-            try:
-                future.result()
+                all_records.extend(records)
+
             except Exception as e:
-                logger.error(f"Error in thread execution: {e}")
+                logger.error(f"Error processing table {table_info.get('name', 'unknown')}: {e}")
+
+    # Single DataFrame creation from all collected data
+    if all_records:
+        logger.info(f"Creating DataFrame from {len(all_records)} total records...")
+
+        schema = StructType([
+            StructField("pipeline", StringType(), True),
+            StructField("plant_name", StringType(), True),
+            StructField("sap_plant_id", StringType(), True),
+            StructField("table_name", StringType(), True),
+            StructField("last_modified", TimestampType(), True),
+            StructField("current_timestamp", TimestampType(), True),
+            StructField("threshold_minutes", IntegerType(), True),
+            StructField("date", StringType(), True)
+        ])
+
+        final_df = spark.createDataFrame(all_records, schema)
+
+        # Optimize for single node
+        final_df = final_df.coalesce(1)
+
+        logger.info(f"Writing {len(all_records)} records to {output_table}...")
+        final_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+
+        logger.info(f"Successfully written data from {len(all_records)} records in a single operation")
+    else:
+        logger.warning("No results to write")
 
 
 def main() -> None:
@@ -232,8 +259,8 @@ def main() -> None:
     1. Load configuration.
     2. Get the output table name.
     3. Create the monitoring table if it doesn't exist.
-    4. Collect latest modification data for plants in parallel.
-    5. Save results to the Delta table.
+    4. Collect latest modification data for plants sequentially.
+    5. Save results to the Delta table in a single write.
     """
     config = load_pipeline_config()
     output_table = get_output_table_name(config)
