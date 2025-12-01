@@ -37,7 +37,7 @@ plants:
   RtP: "prodrtpae"
   SzhP: "prodszhpae"
   SzP: "prodszpae"
-  WujP: "prodwujpae"
+  WujP: "prodszhpae"
 
 pipelines:
   MWS:
@@ -71,157 +71,131 @@ pipelines:
       - name: "kfkhwshared00.{plant}.{plant}.push.inspections-part-processed.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.inspections-part-processed.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.inspections-part-processed.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.lmp-part-processed.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.lmp-part-processed.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.lmp-part-processed.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.maetelegram.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.maetelegram.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.maetelegram.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim521.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-panacim521.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-panacim521.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim591.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-panacim591.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-panacim591.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.partprocessingstarted.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.partprocessingstarted.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.partprocessingstarted.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.partreceived.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.partreceived.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.partreceived.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.plcerror.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.plcerror.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.plcerror.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.rfl-part-processed.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.rfl-part-processed.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.rfl-part-processed.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-asm-programdataevent.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-asm-programdataevent.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-asm-programdataevent.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-asm-tracedataevent.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-asm-tracedataevent.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-asm-tracedataevent.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-programdataevent.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-programdataevent.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-programdataevent.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-tracedataevent.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-tracedataevent.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-tracedataevent.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.spp-ekra-part-processed.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.spp-ekra-part-processed.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.spp-ekra-part-processed.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.spi-kohyoung-spievent.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.spi-kohyoung-spievent.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.spi-kohyoung-spievent.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-machineevent.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-machineevent.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-machineevent.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-lineparameterevent.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-lineparameterevent.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-lineparameterevent.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.smd-panasonic-panacim1001.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.smd-panasonic-panacim1001.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.smd-panasonic-panacim1001.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim520.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-panacim520.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-panacim520.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim590.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-panacim590.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-panacim590.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim570.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-panacim570.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-panacim570.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim571.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.smd-panasonic-panacim571.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.smd-panasonic-panacim571.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.sji-mirtec-machineinspectionresults.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.sji-mirtec-machineinspectionresults.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.sji-mirtec-machineinspectionresults.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.sja-mirtec-analysisstationresults.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.sja-mirtec-analysisstationresults.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.sja-mirtec-analysisstationresults.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.plcchangeover.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.plcchangeover.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.plcchangeover.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.plcoperationmodechanged.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.plcoperationmodechanged.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.plcoperationmodechanged.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.ict-part-processed.json.standardized"
@@ -232,7 +206,6 @@ pipelines:
       - name: "kfkhwshared00.{plant}.{plant}.push.imagepipeline-part-processed.json.standardized"
         exclude_plants: [ "CaP" ]
         plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.imagepipeline-part-processed.json.standardized"
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.imagepipeline-part-processed.json.standardized"
 
 
