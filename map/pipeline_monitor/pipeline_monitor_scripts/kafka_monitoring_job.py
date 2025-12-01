@@ -187,7 +187,6 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
         "date": current_time.date(),
     }
 
-    # Update with fetched metrics
     record.update({k: v for k, v in results})
 
     return record
@@ -290,10 +289,8 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
         dbutils.secrets.get(scope="byox-scope-ops", key="byox-ops-kafka-api-secret"),
     )
 
-    # Run async collection - all data gathered in-memory as dictionaries
-    logger.info("Starting async metrics collection...")
+    logger.info("Starting async metrics collection")
 
-    # Use run_async wrapper for Databricks compatibility
     metrics_list: List[Dict[str, Any]] = run_async(fetch_all_metrics(config, current_time, interval, auth))
 
     if not metrics_list:
