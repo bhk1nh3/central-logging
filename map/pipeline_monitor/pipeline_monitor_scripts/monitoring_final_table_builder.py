@@ -16,7 +16,7 @@ from logging_setup import setup_logging
 logger = setup_logging()
 
 
-def load_config(filename: str = "topics.yml") -> Dict:
+def load_config(filename: str = "table_topic_config.yml") -> Dict:
     """
     Load the pipeline configuration from a YAML file.
 
@@ -342,7 +342,7 @@ def main() -> None:
         - RED: Table stale + Kafka active (critical - data not flowing)
         - ORANGE: Table stale + No Kafka activity (both inactive)
     """
-    config = load_config("topics.yml")
+    config = load_config("table_topic_config.yml")
     output_table = get_table_name(config, "mapping_output_table")
     create_consolidated_table(output_table)
     process_consolidated_mapping(config, output_table)
