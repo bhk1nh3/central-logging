@@ -51,38 +51,22 @@ def get_table_name(config: Dict, key: str) -> str:
     return f"{catalog}.{table_str}"
 
 
-def create_consolidated_table(output_table: str) -> None:
+def create_monitoring_table(output_table: str) -> None:
     """
-    Create the consolidated Delta monitoring table if it does not exist.
+    Create the Delta monitoring table if it does not exist.
 
     @param output_table: Fully qualified name of the Delta table.
     """
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {output_table} (
-            pipeline STRING,
-            plant_name STRING,
-            sap_plant_id STRING,
-            table_name STRING,
-            topic STRING,
-            table_last_modified TIMESTAMP,
-            latency_threshold INT,
-            age_minutes DOUBLE,
-            status STRING,
-            kafka_incoming_rate_mb DOUBLE,
-            kafka_active INT,
-            kafka_window_start TIMESTAMP,
-            kafka_window_end TIMESTAMP,
-            total_incoming_mb DOUBLE,
-            max_incoming_mb DOUBLE,
-            avg_incoming_mb DOUBLE,
-            activity_count BIGINT,
-            pipeline_timestamp TIMESTAMP,
-            kafka_timestamp TIMESTAMP,
-            mapped_at TIMESTAMP,
-            date DATE
+            pipeline STRING, plant_name STRING, sap_plant_id STRING, table_name STRING, topic STRING,
+            table_last_modified TIMESTAMP, latency_threshold INT, age_minutes DOUBLE, status STRING,
+            kafka_incoming_rate_mb DOUBLE, kafka_active INT, kafka_window_start TIMESTAMP, kafka_window_end TIMESTAMP,
+            total_incoming_mb DOUBLE, max_incoming_mb DOUBLE, avg_incoming_mb DOUBLE, activity_count BIGINT,
+            pipeline_timestamp TIMESTAMP, kafka_timestamp TIMESTAMP, mapped_at TIMESTAMP, date DATE
         ) USING DELTA
     """)
-    logger.info(f"Consolidated monitoring table ready: {output_table}")
+    logger.info(f"Monitoring table ready: {output_table}")
 
 
 def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str) -> DataFrame:
@@ -154,7 +138,6 @@ def build_mappings_from_config(config: Dict) -> List[Dict]:
                 if plant_key in excluded_plants:
                     continue
 
-                # Get actual topic name
                 if plant_key in plant_specific:
                     topic_name = plant_specific[plant_key]
                 else:
@@ -295,7 +278,7 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
     result = result.select(
         "pipeline",
         "plant_name",
-        "sap_plant_id",
+        F.col("sap_plant_id"),
         "table_name",
         "topic",
         F.col("last_modified").alias("table_last_modified"),
@@ -344,7 +327,7 @@ def main() -> None:
     """
     config = load_config("table_topic_config.yml")
     output_table = get_table_name(config, "mapping_output_table")
-    create_consolidated_table(output_table)
+    create_monitoring_table(output_table)
     process_consolidated_mapping(config, output_table)
     logger.info("Consolidated pipeline-Kafka mapping completed successfully")
 
