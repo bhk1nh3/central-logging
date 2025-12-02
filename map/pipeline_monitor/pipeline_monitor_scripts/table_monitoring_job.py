@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 logger = setup_logging()
 
 
-def load_pipeline_config(filename: str = "topics.yml") -> dict:
+def load_pipeline_config(filename: str = "table_topic_config.yml") -> dict:
     """
     Load the pipeline configuration from a YAML file.
 
@@ -276,7 +276,7 @@ def main() -> None:
     4. Collect latest modification data for plants in parallel.
     5. Save results to the Delta table.
     """
-    config = load_pipeline_config("topics.yml")
+    config = load_pipeline_config("table_topic_config.yml")
     output_table = get_output_table_name(config)
     create_monitoring_table(output_table)
     process_pipeline_monitoring_data(config, output_table)

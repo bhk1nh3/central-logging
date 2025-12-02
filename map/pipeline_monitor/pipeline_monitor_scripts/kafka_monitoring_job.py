@@ -19,7 +19,7 @@ from logging_setup import setup_logging
 logger = setup_logging()
 
 
-def load_config(filename: str = "topics.yml") -> Dict[str, Any]:
+def load_config(filename: str = "table_topic_config.yml") -> Dict[str, Any]:
     """
     Load the Kafka metrics pipeline configuration from a YAML file.
 
@@ -360,7 +360,7 @@ def main() -> None:
     """
     Main entry point for Kafka metrics monitoring workflow.
     """
-    config = load_config("topics.yml")
+    config = load_config("table_topic_config.yml")
     output_table = get_output_table_name(config)
     process_kafka_metrics_monitoring(config, output_table)
 
