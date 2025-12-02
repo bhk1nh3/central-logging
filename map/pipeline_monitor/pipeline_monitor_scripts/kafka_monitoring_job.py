@@ -38,7 +38,7 @@ def get_output_table_name(config: Dict[str, Any]) -> str:
     """
     Build the fully qualified output Delta table name using catalog and configuration.
 
-    @param config: Dictionary containing the configuration with 'output_table' key.
+    @param config: Dictionary containing the configuration with 'kafka_monitoring_output' key.
     @return: Fully qualified Delta table name as a string.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
@@ -47,7 +47,7 @@ def get_output_table_name(config: Dict[str, Any]) -> str:
     else:
         logger.error("DATABRICKS_CATALOG_NAME not set.")
 
-    output_table = f"{catalog}.{config['output_table']}"
+    output_table = f"{catalog}.{config['kafka_monitoring_output']}"
     return output_table
 
 
@@ -69,6 +69,31 @@ def get_kafka_metrics_schema() -> StructType:
         StructField("processed_at", TimestampType(), True),
         StructField("date", DateType(), True),
     ])
+
+
+def normalize_pipeline_config(pipeline_data: dict) -> list:
+    """
+    Normalize pipeline configuration to extract table configs.
+    Supports three formats:
+    1. Direct config with 'table'/'topic' key: {table: "...", topic: "...", exclude_plants: [...]}
+    2. Config with 'tables' list: {plant_id_column: "...", tables: [{table: "...", topic: "..."}, ...]}
+    3. Legacy 'items' list: {plant_id_column: "...", items: [{table: "...", topic: "..."}, ...]}
+
+    @param pipeline_data: Pipeline configuration dictionary or list.
+    @return: List of table/topic configuration dictionaries
+    """
+    if isinstance(pipeline_data, list):
+        # Format: Simple list of topic configs
+        return pipeline_data
+    elif isinstance(pipeline_data, dict):
+        # Check if this is a direct table/topic config (has 'table' or 'topic' key at top level)
+        if "table" in pipeline_data or "topic" in pipeline_data:
+            return [pipeline_data]
+        else:
+            # Look for 'tables' or 'items' key
+            return pipeline_data.get("tables", pipeline_data.get("items", []))
+
+    return []
 
 
 async def fetch_single_metric(session: aiohttp.ClientSession, url: str, payload: Dict[str, Any],
@@ -133,7 +158,7 @@ async def fetch_single_metric(session: aiohttp.ClientSession, url: str, payload:
 
 
 async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluster_id: str,
-                              interval: str, url: str, auth: aiohttp.BasicAuth, config: Dict[str, Any],
+                              interval: str, url: str, auth: aiohttp.BasicAuth, kafka_config: Dict[str, Any],
                               pipeline: str, plant: str, current_time: datetime) -> Dict[str, Any]:
     """
     Fetch all metrics for a single Kafka topic concurrently.
@@ -144,17 +169,17 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
     @param interval: time interval string for the metrics query.
     @param url: API endpoint URL.
     @param auth: aiohttp.BasicAuth object with credentials.
-    @param config: Full configuration dictionary.
+    @param kafka_config: Kafka configuration dictionary.
     @param pipeline: Pipeline name associated with the topic.
     @param plant: Plant name for which the topic is being monitored.
     @param current_time: Current datetime for record timestamping.
     @return: Dictionary containing all metrics for the topic with metadata.
     """
     logger.info(f"Fetching metrics for topic '{topic}'")
-    metrics = config.get("metrics", {})
+    metrics = kafka_config.get("metrics", {})
     headers = {"Content-Type": "application/json"}
-    max_retries = config.get('max_retries', 3)
-    metric_delay = config.get('metric_delay', 0.15)
+    max_retries = kafka_config.get('max_retries', 3)
+    metric_delay = kafka_config.get('metric_delay', 1)
 
     base_filter = {
         "op": "AND",
@@ -205,8 +230,6 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
     """
     Fetch metrics for all Kafka topics concurrently across pipelines and plants.
 
-    Returns a list of dictionaries - all data collected in memory.
-
     @param config: Full configuration dictionary.
     @param current_time: Current datetime for record timestamping.
     @param interval: ISO8601 interval string for metrics queries.
@@ -215,36 +238,56 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
     """
     tasks = []
     basic_auth = aiohttp.BasicAuth(auth[0], auth[1])
+    kafka_config = config["kafka_config"]
 
     connector = aiohttp.TCPConnector(limit=15, limit_per_host=10)
     timeout = aiohttp.ClientTimeout(total=60, connect=15, sock_read=20)
 
     async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
-        for pipeline, info in config["pipelines"].items():
-            for topic_info in info.get("topics", []):
-                default_template = topic_info["name"]
-                excluded = set(topic_info.get("exclude_plants", []))
-                custom_templates = topic_info.get("plant_specific", {})
+        # Iterate through pipelines
+        for pipeline_name, pipeline_data in config["pipelines"].items():
+            # Normalize configuration to handle multiple formats
+            table_configs = normalize_pipeline_config(pipeline_data)
 
-                for plant_key, plant_value in config["plants"].items():
-                    if plant_key in excluded:
-                        logger.info(f"Skipping excluded plant '{plant_key}'")
+            # Process each table config
+            for table_config in table_configs:
+                topic_template = table_config.get("topic")
+                if not topic_template:
+                    continue
+
+                excluded_plants = set(table_config.get("exclude_plants", []))
+                plant_specific = table_config.get("plant_specific", {})
+
+                # Iterate through all plants
+                for plant_key, plant_info in config["plants"].items():
+                    if plant_key in excluded_plants:
                         continue
-                    if plant_key in custom_templates:
-                        topic_name = custom_templates[plant_key]
-                    else:
-                        topic_name = default_template.format(plant=plant_value)
 
+                    # Get actual topic name
+                    if plant_key in plant_specific:
+                        topic_name = plant_specific[plant_key]
+                    else:
+                        topic_name = topic_template.replace("{plant}", plant_info["kafka_name"])
+
+                    # Create task
                     tasks.append(fetch_topic_metrics(
-                        session, topic_name, config["kafka_cluster_id"], interval,
-                        config["api_url"], basic_auth, config, pipeline, plant_key, current_time
+                        session,
+                        topic_name,
+                        kafka_config["kafka_cluster_id"],
+                        interval,
+                        kafka_config["api_url"],
+                        basic_auth,
+                        kafka_config,
+                        pipeline_name,
+                        plant_key,
+                        current_time
                     ))
 
         logger.info(f"Fetching metrics for {len(tasks)} topics concurrently (batched execution)")
 
         results = []
-        batch_size = config.get('batch_size', 10)
-        delay_between_batches = config.get('batch_delay', 5)
+        batch_size = kafka_config.get('batch_size', 10)
+        delay_between_batches = kafka_config.get('batch_delay', 5)
 
         for i in range(0, len(tasks), batch_size):
             batch = tasks[i:i + batch_size]
@@ -281,9 +324,6 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
     """
     Main processing function: fetch Kafka metrics, create Spark DataFrame, and write to Delta table.
 
-    This function now collects all data in-memory first, then performs a single
-    Spark operation at the end, minimizing cluster usage.
-
     @param config: Configuration dictionary.
     @param output_table: Fully qualified Delta table name to write metrics to.
     """
@@ -319,16 +359,6 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
 def main() -> None:
     """
     Main entry point for Kafka metrics monitoring workflow.
-
-    Optimized workflow:
-    1. Load configuration from 'topics.yml'
-    2. Execute all HTTP calls asynchronously, collecting results in-memory
-    3. Only spin up Spark at the very end to convert in-memory data to DataFrame
-    4. Write to Delta table in a single operation
-
-    This approach minimizes expensive Spark cluster time by doing lightweight
-    HTTP operations outside of Spark, using the cluster only for the final
-    data write operation.
     """
     config = load_config("topics.yml")
     output_table = get_output_table_name(config)

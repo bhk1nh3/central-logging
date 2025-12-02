@@ -204,7 +204,7 @@ pipelines:
         exclude_plants: [ "CaP" ]
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.ict_tests"
-        exclude_plants: [ "CaP", "AnP", "BrgP", "CjlP", "HtvP", "MdP", "NhP", "PgP", "RtP", "SzhP", "WujP" ]
+        exclude_plants: [ "CaP", "AnP", "BrgP", "CeaP", "MdP", "NhP", "PgP", "RtP", "SzhP", "WujP", "SzP"]
 
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections_image_references"
         exclude_plants: [ "CaP" ]
@@ -212,7 +212,7 @@ pipelines:
   Curvedata_generic:
     tables:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
-        exclude_plants: ["CaP", "JuP", "AnP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP"]
+        exclude_plants: ["CaP", "JuP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP", "RtP"]
         threshold_minutes: 1440
 
   Tooldb:

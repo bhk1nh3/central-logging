@@ -199,7 +199,7 @@ pipelines:
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.plcoperationmodechanged.json.standardized"
 
       - name: "kfkhwshared00.{plant}.{plant}.push.ict-part-processed.json.standardized"
-        exclude_plants: [ "CaP", "AnP", "BrgP", "CjlP", "HtvP", "MdP", "NhP", "PgP", "RtP", "SzhP", "WujP" ]
+        exclude_plants: [ "CaP", "AnP", "BrgP", "CeaP", "MdP", "NhP", "PgP", "RtP", "SzhP", "WujP", "SzP"]
         plant_specific:
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.ict-part-processed.json.standardized"
 
@@ -212,7 +212,7 @@ pipelines:
   Curvedata_generic:
     topics:
       - name: "kfkhwshared00.{plant}.{plant}.stream.machine-conn-generic.json.processed"
-        exclude_plants: ["CaP", "JuP", "AnP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP"]
+        exclude_plants: ["CaP", "JuP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP", "RtP"]
 
   Tooldb:
     topics:

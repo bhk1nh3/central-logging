@@ -7,66 +7,82 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import os
-import re
 import yaml
 from pyspark.sql import DataFrame, functions as F
 from pyspark.sql.window import Window
-from typing import Dict, List, Tuple
+from typing import Dict, List
 from logging_setup import setup_logging
 
 logger = setup_logging()
 
 
-def load_configs() -> Tuple[Dict, Dict, Dict]:
+def load_config(filename: str = "topics.yml") -> Dict:
     """
-    Load all configuration files from the config directory.
+    Load the pipeline configuration from a YAML file.
 
-    @return: Tuple of (plant_config, topics_config, mapping_config) dictionaries.
+    @param filename: Name of the YAML configuration file (default: 'topics.yml').
+    @return: Dictionary containing the pipeline configuration.
     """
+    logger.info(f"Loading configuration from {filename}")
     parent_dir = os.path.dirname(os.getcwd())
-    config_path = os.path.join(parent_dir, "config")
-    config_files = ["plant_config", "topics", "table_topic_mapping"]
-    configs = {}
-
-    for name in config_files:
-        with open(os.path.join(config_path, f"{name}.yml"), "r") as f:
-            configs[name] = yaml.safe_load(f)
-
-    logger.info("Loaded all configuration files")
-    return configs["plant_config"], configs["topics"], configs["table_topic_mapping"]
+    yaml_path = os.path.join(parent_dir, "config", filename)
+    with open(yaml_path, "r") as f:
+        config = yaml.safe_load(f)
+    return config
 
 
-def get_table_name(table_str: str) -> str:
+def get_table_name(config: Dict, key: str) -> str:
     """
     Build the fully qualified table name using the catalog and config.
 
-    @param table_str: Dictionary containing the configuration with 'table' key.
+    @param config: Configuration dictionary.
+    @param key: Key in config to retrieve table name.
     @return: Fully qualified Delta table name as a string.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if not catalog:
         raise ValueError("DATABRICKS_CATALOG_NAME environment variable not set")
 
-    logger.info(f"Using catalog: {catalog}")
+    table_str = config.get(key)
+    if not table_str:
+        raise ValueError(f"Configuration key '{key}' not found")
+
+    logger.info(f"Using catalog: {catalog}, table: {table_str}")
     return f"{catalog}.{table_str}"
 
 
-def create_monitoring_table(output_table: str) -> None:
+def create_consolidated_table(output_table: str) -> None:
     """
-    Create the Delta monitoring table if it does not exist.
+    Create the consolidated Delta monitoring table if it does not exist.
 
     @param output_table: Fully qualified name of the Delta table.
     """
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {output_table} (
-            pipeline STRING, plant_name STRING, sap_plant_id STRING, table_name STRING, topic STRING,
-            table_last_modified TIMESTAMP, latency_threshold INT, age_minutes DOUBLE, status STRING,
-            kafka_incoming_rate_mb DOUBLE, kafka_active INT, kafka_window_start TIMESTAMP, kafka_window_end TIMESTAMP,
-            total_incoming_mb DOUBLE, max_incoming_mb DOUBLE, avg_incoming_mb DOUBLE, activity_count BIGINT,
-            pipeline_timestamp TIMESTAMP, kafka_timestamp TIMESTAMP, mapped_at TIMESTAMP, date DATE
+            pipeline STRING,
+            plant_name STRING,
+            sap_plant_id STRING,
+            table_name STRING,
+            topic STRING,
+            table_last_modified TIMESTAMP,
+            latency_threshold INT,
+            age_minutes DOUBLE,
+            status STRING,
+            kafka_incoming_rate_mb DOUBLE,
+            kafka_active INT,
+            kafka_window_start TIMESTAMP,
+            kafka_window_end TIMESTAMP,
+            total_incoming_mb DOUBLE,
+            max_incoming_mb DOUBLE,
+            avg_incoming_mb DOUBLE,
+            activity_count BIGINT,
+            pipeline_timestamp TIMESTAMP,
+            kafka_timestamp TIMESTAMP,
+            mapped_at TIMESTAMP,
+            date DATE
         ) USING DELTA
     """)
-    logger.info(f"Monitoring table ready: {output_table}")
+    logger.info(f"Consolidated monitoring table ready: {output_table}")
 
 
 def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str) -> DataFrame:
@@ -90,63 +106,70 @@ def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str)
     )
 
 
-def build_table_topic_mappings(plant_config: Dict, topics_config: Dict, patterns: List[Dict]) -> List[Dict]:
+def normalize_pipeline_config(pipeline_data: dict) -> list:
     """
-    Build table-topic mappings using regex pattern matching.
+    Normalize pipeline configuration to extract table configs.
+    Supports three formats:
+    1. Direct config with 'table'/'topic' key
+    2. Config with 'tables' list
+    3. Legacy 'items' list
 
-    @param plant_config: Plant configuration with pipelines and tables.
-    @param topics_config: Topics configuration with pipeline topics and plants.
-    @param patterns: List of pattern dictionaries with 'table' and 'topic' keys.
-    @return: List of mapping dictionaries with pipeline, plant_name, table_name, topic.
+    @param pipeline_data: Pipeline configuration dictionary or list.
+    @return: List of table/topic configuration dictionaries
+    """
+    if isinstance(pipeline_data, list):
+        return pipeline_data
+    elif isinstance(pipeline_data, dict):
+        if "table" in pipeline_data or "topic" in pipeline_data:
+            return [pipeline_data]
+        else:
+            return pipeline_data.get("tables", pipeline_data.get("items", []))
+    return []
+
+
+def build_mappings_from_config(config: Dict) -> List[Dict]:
+    """
+    Build table-topic mappings directly from topics.yml configuration.
+
+    @param config: Full configuration dictionary from topics.yml.
+    @return: List of mapping dictionaries with pipeline, plant_name, sap_plant_id, table_name, topic.
     """
     mappings = []
+    plants = config["plants"]
 
-    for pipeline, plant_data in plant_config["pipelines"].items():
-        if pipeline not in topics_config["pipelines"]:
-            continue
+    for pipeline_name, pipeline_data in config["pipelines"].items():
+        table_configs = normalize_pipeline_config(pipeline_data)
 
-        tables = plant_data.get("tables", [])
-        topics = topics_config["pipelines"][pipeline].get("topics", [])
+        for table_config in table_configs:
+            table_name = table_config.get("table")
+            topic_template = table_config.get("topic")
 
-        for table_info in tables:
-            table_name = table_info["name"]
-            table_exclusions = set(table_info.get("exclude_plants", []))
+            if not table_name or not topic_template:
+                continue
 
-            for topic_info in topics:
-                if not matches_pattern(table_name, topic_info["name"], patterns):
+            excluded_plants = set(table_config.get("exclude_plants", []))
+            plant_specific = table_config.get("plant_specific", {})
+
+            for plant_key, plant_info in plants.items():
+                if plant_key in excluded_plants:
                     continue
-                topic_exclusions = set(topic_info.get("exclude_plants", []))
-                for plant_key, plant_value in topics_config["plants"].items():
-                    if plant_key in table_exclusions or plant_key in topic_exclusions:
-                        continue
-                    topic_name = (
-                            topic_info.get("plant_specific", {}).get(plant_key) or
-                            topic_info["name"].format(plant=plant_value)
-                    )
-                    mappings.append({
-                        "pipeline": pipeline,
-                        "plant_name": plant_key,
-                        "table_name": table_name,
-                        "topic": topic_name
-                    })
-                break
-    logger.info(f"Generated {len(mappings)} table-topic mappings")
+
+                # Get actual topic name
+                if plant_key in plant_specific:
+                    topic_name = plant_specific[plant_key]
+                else:
+                    topic_name = topic_template.replace("{plant}", plant_info["kafka_name"])
+
+                mappings.append({
+                    "pipeline": pipeline_name,
+                    "plant_name": plant_key,
+                    "sap_plant_id": plant_info["sap_plant_id"],
+                    "table_name": table_name,
+                    "topic": topic_name
+                })
+
+    logger.info(f"Generated {len(mappings)} table-topic mappings from config")
     return mappings
-
-
-def matches_pattern(table: str, topic: str, patterns: List[Dict]) -> bool:
-    """
-    Check if table and topic match any of the defined patterns.
-
-    @param table: Table name to match.
-    @param topic: Topic name to match.
-    @param patterns: List of pattern dictionaries with 'table' and 'topic' regex patterns.
-    @return: True if any pattern matches, False otherwise.
-    """
-    return any(
-        re.search(p["table"], table, re.I) and re.search(p["topic"], topic, re.I)
-        for p in patterns
-    )
 
 
 def calculate_kafka_activity(kafka_df: DataFrame, joined_df: DataFrame) -> DataFrame:
@@ -210,43 +233,51 @@ def calculate_health_status(df: DataFrame) -> DataFrame:
                          .otherwise("UNKNOWN"))
 
 
-def process_and_write_mappings(plant_config: Dict, topics_config: Dict, mapping_config: Dict, output_table: str) -> None:
+def process_consolidated_mapping(config: Dict, output_table: str) -> None:
     """
-    Process table-topic mappings with health status and write to output table.
+    Process consolidated table-topic mappings with health status and write to output table.
 
-    @param plant_config: Plant configuration dictionary.
-    @param topics_config: Topics configuration dictionary.
-    @param mapping_config: Mapping configuration with patterns and source tables.
+    @param config: Full configuration dictionary from topics.yml.
     @param output_table: Fully qualified output table name.
     """
+    # Get source table names
+    pipeline_table = get_table_name(config, "table_monitoring_output")
+    kafka_table = get_table_name(config, "kafka_monitoring_output")
+
     # Load source data and get latest records
-    table_source_data = get_table_name(mapping_config["source_tables"]["pipeline_monitoring"])
-    kafka_source_data = get_table_name(mapping_config["source_tables"]["kafka_metrics"])
+    logger.info(f"Reading pipeline monitoring data from: {pipeline_table}")
     pipeline_df = get_latest_records(
-        spark.read.table(table_source_data),
+        spark.read.table(pipeline_table),
         ["pipeline", "plant_name", "table_name"],
         "current_timestamp"
     )
 
-    kafka_df = spark.read.table(kafka_source_data)
+    logger.info(f"Reading Kafka metrics data from: {kafka_table}")
+    kafka_df = spark.read.table(kafka_table)
     kafka_latest = get_latest_records(
         kafka_df,
         ["pipeline", "plant_name", "topic"],
         "processed_at"
     )
 
-    mapping_df = spark.createDataFrame(
-        build_table_topic_mappings(plant_config, topics_config, mapping_config["patterns"])
-    )
+    # Build mappings from config
+    logger.info("Building table-topic mappings from configuration")
+    mapping_df = spark.createDataFrame(build_mappings_from_config(config))
 
+    # Join mappings with pipeline and Kafka data
+    logger.info("Joining mappings with pipeline and Kafka data")
     joined = (
         mapping_df
         .join(pipeline_df, ["pipeline", "plant_name", "table_name"], "left")
         .join(kafka_latest, ["pipeline", "plant_name", "topic"], "left")
     )
 
+    # Calculate Kafka activity within threshold window
+    logger.info("Calculating Kafka activity metrics")
     kafka_activity = calculate_kafka_activity(kafka_df, joined)
 
+    # Calculate age and health status
+    logger.info("Calculating health status")
     result = (
         joined
         .join(kafka_activity, ["pipeline", "plant_name", "topic"], "left")
@@ -257,20 +288,36 @@ def process_and_write_mappings(plant_config: Dict, topics_config: Dict, mapping_
         .withColumn("kafka_active", F.coalesce("kafka_active", F.lit(0)))
         .withColumn("latency_threshold", F.col("threshold_minutes"))
     )
+
     result = calculate_health_status(result)
+
+    # Select final columns
     result = result.select(
-        "pipeline", "plant_name", "sap_plant_id", "table_name", "topic",
+        "pipeline",
+        "plant_name",
+        "sap_plant_id",
+        "table_name",
+        "topic",
         F.col("last_modified").alias("table_last_modified"),
-        "latency_threshold", "age_minutes", "status", "kafka_active",
+        "latency_threshold",
+        "age_minutes",
+        "status",
         F.col("incoming_rate").alias("kafka_incoming_rate_mb"),
+        "kafka_active",
         F.col("window_start").alias("kafka_window_start"),
         F.col("window_end").alias("kafka_window_end"),
-        "total_incoming_mb", "max_incoming_mb", "avg_incoming_mb", "activity_count",
+        "total_incoming_mb",
+        "max_incoming_mb",
+        "avg_incoming_mb",
+        "activity_count",
         F.col("current_timestamp").alias("pipeline_timestamp"),
         F.col("processed_at").alias("kafka_timestamp"),
         F.current_timestamp().alias("mapped_at"),
         F.to_date(F.current_timestamp()).alias("date")
     )
+
+    # Write to output table
+    logger.info(f"Writing results to: {output_table}")
     result.write.mode("append").option("mergeSchema", "true").saveAsTable(output_table)
     record_count = result.count()
     logger.info(f"Successfully wrote {record_count} records to {output_table}")
@@ -278,14 +325,16 @@ def process_and_write_mappings(plant_config: Dict, topics_config: Dict, mapping_
 
 def main() -> None:
     """
-     Main entry point for pipeline-kafka mapping process.
+    Main entry point for consolidated pipeline-Kafka mapping process.
 
     Process Flow:
-        1. Load configuration files (plant_config, topics, table_topic_mapping)
+        1. Load configuration from topics.yml (single config file)
         2. Construct fully qualified output table name with catalog
-        3. Create Delta monitoring table if not exists
-        4. Process mappings: Join pipeline/kafka data, calculate health metrics
-        5. Write results to Delta table with health status (GREEN/YELLOW/RED/ORANGE)
+        3. Create Delta consolidated table if not exists
+        4. Build mappings directly from topics.yml
+        5. Join with latest pipeline monitoring and Kafka metrics data
+        6. Calculate health metrics and status
+        7. Write consolidated results to Delta table
 
     Health Status Logic:
         - GREEN: Table fresh + Kafka active (healthy pipeline)
@@ -293,11 +342,11 @@ def main() -> None:
         - RED: Table stale + Kafka active (critical - data not flowing)
         - ORANGE: Table stale + No Kafka activity (both inactive)
     """
-    plant_config, topics_config, mapping_config = load_configs()
-    output_table = get_table_name(mapping_config["output_table"])
-    create_monitoring_table(output_table)
-    process_and_write_mappings(plant_config, topics_config, mapping_config, output_table)
-    logger.info("Pipeline-Kafka mapping completed successfully")
+    config = load_config("topics.yml")
+    output_table = get_table_name(config, "mapping_output_table")
+    create_consolidated_table(output_table)
+    process_consolidated_mapping(config, output_table)
+    logger.info("Consolidated pipeline-Kafka mapping completed successfully")
 
 
 if __name__ == "__main__":

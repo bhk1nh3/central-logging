@@ -18,11 +18,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 logger = setup_logging()
 
 
-def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
+def load_pipeline_config(filename: str = "topics.yml") -> dict:
     """
     Load the pipeline configuration from a YAML file.
 
-    @param filename: Name of the YAML configuration file (default: 'plant_config.yml').
+    @param filename: Name of the YAML configuration file (default: 'topics.yml').
     @return: Dictionary containing the pipeline configuration.
     """
     parent_dir = os.path.dirname(os.getcwd())
@@ -36,7 +36,7 @@ def get_output_table_name(config: dict) -> str:
     """
     Build the fully qualified output table name using the catalog and config.
 
-    @param config: Dictionary containing the configuration with 'OUTPUT_TABLE' key.
+    @param config: Dictionary containing the configuration with 'table_monitoring_output' key.
     @return: Fully qualified Delta table name as a string.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
@@ -45,7 +45,7 @@ def get_output_table_name(config: dict) -> str:
     else:
         logger.error("DATABRICKS_CATALOG_NAME not set.")
 
-    output_table = f"{catalog}.{config['OUTPUT_TABLE']}"
+    output_table = f"{catalog}.{config['table_monitoring_output']}"
     return output_table
 
 
@@ -110,28 +110,35 @@ def fetch_latest_modification_times(
 
 def process_single_table(
         pipeline_name: str,
-        table_info: dict,
+        table_config: dict,
         plants: dict,
         plant_mapping_df: DataFrame,
-        plant_id_column: str,
-        pipeline_threshold: int,
-        output_table: str
+        output_table: str,
+        pipeline_plant_id_column: str = "sap_plant_id",
+        pipeline_threshold: int = 60
 ) -> None:
     """
     Process a single table for monitoring data collection.
 
     @param pipeline_name: Name of the pipeline.
-    @param table_info: Dictionary containing table configuration.
+    @param table_config: Dictionary containing table configuration.
     @param plants: Dictionary of all plants.
     @param plant_mapping_df: DataFrame mapping plant IDs to names.
-    @param plant_id_column: Column name for plant ID.
-    @param pipeline_threshold: Default threshold for the pipeline.
     @param output_table: Output Delta table name.
+    @param pipeline_plant_id_column: Plant ID column from pipeline config (default: "sap_plant_id").
+    @param pipeline_threshold: Default threshold from pipeline config (default: 60 minutes).
     """
-    input_table = table_info["name"]
-    excluded_plants = set(table_info.get("exclude_plants", []))
-    table_threshold = table_info.get("threshold_minutes", pipeline_threshold)
-    plant_thresholds = table_info.get("plant_thresholds", {})
+    input_table = table_config["table"]
+    excluded_plants = set(table_config.get("exclude_plants", []))
+
+    # Table-level overrides pipeline-level threshold
+    table_threshold = table_config.get("threshold_minutes", pipeline_threshold)
+
+    # Plant-level thresholds (highest priority)
+    plant_thresholds = table_config.get("plant_thresholds", {})
+
+    # Table-level overrides pipeline-level plant_id_column
+    plant_id_column = table_config.get("plant_id_column") or pipeline_plant_id_column
 
     included_plants = {
         name: p for name, p in plants.items() if name not in excluded_plants
@@ -181,6 +188,40 @@ def process_single_table(
     )
 
 
+def normalize_pipeline_config(pipeline_data: dict) -> tuple:
+    """
+    Normalize pipeline configuration to extract settings and table configs.
+    Supports three formats:
+    1. Direct config with 'table'/'topic' key: {table: "...", topic: "...", exclude_plants: [...]}
+    2. Config with 'tables' list: {plant_id_column: "...", tables: [{table: "...", topic: "..."}, ...]}
+    3. Legacy 'items' list: {plant_id_column: "...", items: [{table: "...", topic: "..."}, ...]}
+
+    @param pipeline_data: Pipeline configuration dictionary or list.
+    @return: Tuple of (plant_id_column, threshold_minutes, table_configs_list)
+    """
+    # Default values
+    plant_id_column = "sap_plant_id"
+    threshold_minutes = 60
+    table_configs = []
+
+    if isinstance(pipeline_data, list):
+        # Format: Simple list of table configs
+        table_configs = pipeline_data
+    elif isinstance(pipeline_data, dict):
+        # Extract pipeline-level settings
+        plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
+        threshold_minutes = pipeline_data.get("threshold_minutes", 60)
+
+        # Check if this is a direct table/topic config (has 'table' or 'topic' key at top level)
+        if "table" in pipeline_data or "topic" in pipeline_data:
+            table_configs = [pipeline_data]
+        else:
+            # Look for 'tables' or 'items' key
+            table_configs = pipeline_data.get("tables", pipeline_data.get("items", []))
+
+    return plant_id_column, threshold_minutes, table_configs
+
+
 def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
     """
     Process monitoring data for all pipelines in parallel using multithreading.
@@ -196,29 +237,29 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = []
 
-        for pipeline_name, pipeline_info in config["pipelines"].items():
-            tables = pipeline_info.get("tables", [])
-            plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
-            pipeline_threshold = pipeline_info.get("threshold_minutes", 60)
+        for pipeline_name, pipeline_data in config["pipelines"].items():
+            # Normalize configuration to handle multiple formats
+            pipeline_plant_id_column, pipeline_threshold, table_configs = normalize_pipeline_config(pipeline_data)
 
-            logger.info(
-                f"Processing pipeline: {pipeline_name} with {len(tables)} tables "
-                f"and default threshold: {pipeline_threshold} minutes"
-            )
+            # Submit each table for parallel processing
+            for table_config in table_configs:
+                if "table" not in table_config:
+                    logger.warning(f"Skipping invalid config in pipeline {pipeline_name}: missing 'table' key")
+                    continue
 
-            for table_info in tables:
                 future = executor.submit(
                     process_single_table,
                     pipeline_name,
-                    table_info,
+                    table_config,
                     plants,
                     plant_mapping_df,
-                    plant_id_column,
-                    pipeline_threshold,
-                    output_table
+                    output_table,
+                    pipeline_plant_id_column,
+                    pipeline_threshold
                 )
                 futures.append(future)
 
+        # Wait for all tasks to complete and handle errors
         for future in as_completed(futures):
             try:
                 future.result()
@@ -229,13 +270,13 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
 def main() -> None:
     """
     Execute the monitoring workflow:
-    1. Load configuration.
+    1. Load configuration from topics.yml.
     2. Get the output table name.
     3. Create the monitoring table if it doesn't exist.
     4. Collect latest modification data for plants in parallel.
     5. Save results to the Delta table.
     """
-    config = load_pipeline_config()
+    config = load_pipeline_config("topics.yml")
     output_table = get_output_table_name(config)
     create_monitoring_table(output_table)
     process_pipeline_monitoring_data(config, output_table)
