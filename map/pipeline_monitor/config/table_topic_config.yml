@@ -273,9 +273,12 @@ pipelines:
         plant_specific:
           CeaP: "kfkhwshared00.prodjupae.prodjupae.push.imagepipeline-part-processed.json.standardized"
 
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.curvedata_generic"
+  Curvedata_generic:
+    tables:
+      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
         topic: "kfkhwshared00.{plant}.{plant}.stream.machine-conn-generic.json.processed"
         exclude_plants: ["CaP", "JuP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP", "RtP"]
+        threshold_minutes: 1440
 
   Tooldb:
     tables:
