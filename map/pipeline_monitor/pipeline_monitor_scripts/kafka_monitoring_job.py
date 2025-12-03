@@ -83,14 +83,11 @@ def normalize_pipeline_config(pipeline_data: dict) -> list:
     @return: List of table/topic configuration dictionaries
     """
     if isinstance(pipeline_data, list):
-        # Format: Simple list of topic configs
         return pipeline_data
-    elif isinstance(pipeline_data, dict):
-        # Check if this is a direct table/topic config (has 'table' or 'topic' key at top level)
+    if isinstance(pipeline_data, dict):
         if "table" in pipeline_data or "topic" in pipeline_data:
             return [pipeline_data]
         else:
-            # Look for 'tables' or 'items' key
             return pipeline_data.get("tables", pipeline_data.get("items", []))
 
     return []
@@ -206,7 +203,6 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
         results.append(result)
         await asyncio.sleep(metric_delay)
 
-    # Build record as dictionary
     record = {
         "pipeline": pipeline,
         "plant_name": plant,
@@ -244,32 +240,27 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
     timeout = aiohttp.ClientTimeout(total=60, connect=15, sock_read=20)
 
     async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
-        # Iterate through pipelines
         for pipeline_name, pipeline_data in config["pipelines"].items():
-            # Normalize configuration to handle multiple formats
             table_configs = normalize_pipeline_config(pipeline_data)
 
-            # Process each table config
             for table_config in table_configs:
                 topic_template = table_config.get("topic")
                 if not topic_template:
                     continue
 
-                excluded_plants = set(table_config.get("exclude_plants", []))
+                excluded_plants = {p.lower() for p in table_config.get("exclude_plants", [])}
                 plant_specific = table_config.get("plant_specific", {})
 
-                # Iterate through all plants
-                for plant_key, plant_info in config["plants"].items():
-                    if plant_key in excluded_plants:
-                        continue
+                included_plants = {
+                    name: p for name, p in config["plants"].items() if name.lower() not in excluded_plants
+                }
 
-                    # Get actual topic name
+                for plant_key, plant_info in included_plants.items():
                     if plant_key in plant_specific:
                         topic_name = plant_specific[plant_key]
                     else:
                         topic_name = topic_template.replace("{plant}", plant_info["kafka_name"])
 
-                    # Create task
                     tasks.append(fetch_topic_metrics(
                         session,
                         topic_name,
@@ -347,7 +338,6 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
 
     logger.info(f"Collected {len(metrics_list)} metrics in-memory. Converting to Spark DataFrame...")
 
-    # Convert list of dictionaries directly to Spark DataFrame
     df = spark.createDataFrame(metrics_list, get_kafka_metrics_schema())
 
     logger.info(f"Writing {len(metrics_list)} records to Delta table '{output_table}'...")

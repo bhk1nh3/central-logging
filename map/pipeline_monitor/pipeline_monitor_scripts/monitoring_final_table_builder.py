@@ -131,13 +131,14 @@ def build_mappings_from_config(config: Dict) -> List[Dict]:
             if not table_name or not topic_template:
                 continue
 
-            excluded_plants = set(table_config.get("exclude_plants", []))
+            excluded_plants = {p.lower() for p in table_config.get("exclude_plants", [])}
             plant_specific = table_config.get("plant_specific", {})
 
-            for plant_key, plant_info in plants.items():
-                if plant_key in excluded_plants:
-                    continue
+            included_plants = {
+                name: p for name, p in plants.items() if name.lower() not in excluded_plants
+            }
 
+            for plant_key, plant_info in included_plants.items():
                 if plant_key in plant_specific:
                     topic_name = plant_specific[plant_key]
                 else:
@@ -146,7 +147,6 @@ def build_mappings_from_config(config: Dict) -> List[Dict]:
                 mappings.append({
                     "pipeline": pipeline_name,
                     "plant_name": plant_key,
-                    "sap_plant_id": plant_info["sap_plant_id"],
                     "table_name": table_name,
                     "topic": topic_name
                 })
@@ -223,11 +223,9 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
     @param config: Full configuration dictionary from topics.yml.
     @param output_table: Fully qualified output table name.
     """
-    # Get source table names
     pipeline_table = get_table_name(config, "table_monitoring_output")
     kafka_table = get_table_name(config, "kafka_monitoring_output")
 
-    # Load source data and get latest records
     logger.info(f"Reading pipeline monitoring data from: {pipeline_table}")
     pipeline_df = get_latest_records(
         spark.read.table(pipeline_table),
@@ -243,11 +241,9 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
         "processed_at"
     )
 
-    # Build mappings from config
     logger.info("Building table-topic mappings from configuration")
     mapping_df = spark.createDataFrame(build_mappings_from_config(config))
 
-    # Join mappings with pipeline and Kafka data
     logger.info("Joining mappings with pipeline and Kafka data")
     joined = (
         mapping_df
@@ -255,11 +251,9 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
         .join(kafka_latest, ["pipeline", "plant_name", "topic"], "left")
     )
 
-    # Calculate Kafka activity within threshold window
     logger.info("Calculating Kafka activity metrics")
     kafka_activity = calculate_kafka_activity(kafka_df, joined)
 
-    # Calculate age and health status
     logger.info("Calculating health status")
     result = (
         joined
@@ -274,32 +268,23 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
 
     result = calculate_health_status(result)
 
-    # Select final columns
     result = result.select(
-        "pipeline",
-        "plant_name",
-        F.col("sap_plant_id"),
-        "table_name",
-        "topic",
+        "pipeline", "plant_name",
+        F.col("sap_plant_id").alias("sap_plant_id"),
+        "table_name", "topic",
         F.col("last_modified").alias("table_last_modified"),
-        "latency_threshold",
-        "age_minutes",
-        "status",
+        "latency_threshold", "age_minutes", "status",
         F.col("incoming_rate").alias("kafka_incoming_rate_mb"),
         "kafka_active",
         F.col("window_start").alias("kafka_window_start"),
         F.col("window_end").alias("kafka_window_end"),
-        "total_incoming_mb",
-        "max_incoming_mb",
-        "avg_incoming_mb",
-        "activity_count",
+        "total_incoming_mb", "max_incoming_mb", "avg_incoming_mb", "activity_count",
         F.col("current_timestamp").alias("pipeline_timestamp"),
         F.col("processed_at").alias("kafka_timestamp"),
         F.current_timestamp().alias("mapped_at"),
         F.to_date(F.current_timestamp()).alias("date")
     )
 
-    # Write to output table
     logger.info(f"Writing results to: {output_table}")
     result.write.mode("append").option("mergeSchema", "true").saveAsTable(output_table)
     record_count = result.count()

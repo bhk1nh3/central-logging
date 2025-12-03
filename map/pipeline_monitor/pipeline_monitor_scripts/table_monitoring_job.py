@@ -130,14 +130,8 @@ def process_single_table(
     """
     input_table = table_config["table"]
     excluded_plants = set(table_config.get("exclude_plants", []))
-
-    # Table-level overrides pipeline-level threshold
     table_threshold = table_config.get("threshold_minutes", pipeline_threshold)
-
-    # Plant-level thresholds (highest priority)
     plant_thresholds = table_config.get("plant_thresholds", {})
-
-    # Table-level overrides pipeline-level plant_id_column
     plant_id_column = table_config.get("plant_id_column") or pipeline_plant_id_column
 
     included_plants = {
@@ -199,7 +193,6 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     @param pipeline_data: Pipeline configuration dictionary or list.
     @return: Tuple of (plant_id_column, threshold_minutes, table_configs_list)
     """
-    # Default values
     plant_id_column = "sap_plant_id"
     threshold_minutes = 60
     table_configs = []
@@ -238,10 +231,8 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
         futures = []
 
         for pipeline_name, pipeline_data in config["pipelines"].items():
-            # Normalize configuration to handle multiple formats
             pipeline_plant_id_column, pipeline_threshold, table_configs = normalize_pipeline_config(pipeline_data)
 
-            # Submit each table for parallel processing
             for table_config in table_configs:
                 if "table" not in table_config:
                     logger.warning(f"Skipping invalid config in pipeline {pipeline_name}: missing 'table' key")
@@ -259,7 +250,6 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                 )
                 futures.append(future)
 
-        # Wait for all tasks to complete and handle errors
         for future in as_completed(futures):
             try:
                 future.result()

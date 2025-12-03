@@ -28,14 +28,19 @@ def sample_config():
         "pipelines": {
             "MWS": {
                 "threshold_minutes": 60,
-                "tables": [{"name": "test_table_1", "exclude_plants": []}]
+                "tables": [
+                    {
+                        "table": "test_table_1",
+                        "exclude_plants": []
+                    }
+                ]
             },
             "MATDB": {
                 "threshold_minutes": 120,
                 "plant_id_column": "sap_plant_id",
                 "tables": [
                     {
-                        "name": "test_table_2",
+                        "table": "test_table_2",
                         "exclude_plants": [],
                         "threshold_minutes": 90,
                         "plant_thresholds": {"MdP": 1440}
@@ -44,7 +49,6 @@ def sample_config():
             }
         }
     }
-
 
 @pytest.fixture
 def mock_spark():
@@ -182,23 +186,22 @@ def test_fetch_latest_modification_times_success(
     assert mock_dataframe_chain.groupBy.called
     assert mock_dataframe_chain.agg.called
 
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
+def test_process_pipeline_monitoring_data_success(
+        mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
+):
+    """Test successful processing of pipeline monitoring data."""
+    inject_spark(monkeypatch, mock_spark)
+    table_monitoring_output = "test_catalog.test_schema.monitoring_table"
 
-# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
-# def test_process_pipeline_monitoring_data_success(
-#         mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
-# ):
-#     """Test successful processing of pipeline monitoring data."""
-#     inject_spark(monkeypatch, mock_spark)
-#     table_monitoring_output = "test_catalog.test_schema.monitoring_table"
-#
-#     mock_spark.createDataFrame.return_value = mock_dataframe_chain
-#     mock_fetch.return_value = mock_dataframe_chain
-#
-#     table_monitoring_job.process_pipeline_monitoring_data(sample_config, table_monitoring_output)
-#
-#     assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
-#     assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
-#     assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
+    mock_spark.createDataFrame.return_value = mock_dataframe_chain
+    mock_fetch.return_value = mock_dataframe_chain
+
+    table_monitoring_job.process_pipeline_monitoring_data(sample_config, table_monitoring_output, max_workers=1)
+
+    assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
+    assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
+    assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
 
 
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_pipeline_monitoring_data')
