@@ -77,61 +77,67 @@ resources:
             single_user_name: ${workspace.current_user.userName}
             is_single_node: true
             num_workers: 1
-<<<<<<< HEAD:map/pipeline-monitor/resources/process-jobs.yml
-    data-completeness-setup:
-      name: Data Completeness Setup
-      description: Initial setup of tables, views and others for the all pipeline monitor.
-=======
     table-size-monitor-setup:
       name: Table Size Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
->>>>>>> develop:map/pipeline_monitor/resources/process-jobs.yml
       queue:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-<<<<<<< HEAD:map/pipeline-monitor/resources/process-jobs.yml
-        quartz_cron_expression: "0 0 2 ? * * *"   # Every day at 2 AM
-=======
         quartz_cron_expression: "0 0 1 ? * * *"   # Every day at 1 AM
->>>>>>> develop:map/pipeline_monitor/resources/process-jobs.yml
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
         - task_key: run_notebook
           spark_python_task:
-<<<<<<< HEAD:map/pipeline-monitor/resources/process-jobs.yml
-            python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
-            source: WORKSPACE
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
-      job_clusters:
-        - job_cluster_key: dbw-jc-dbr-32-8lts-sn
-=======
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_size_collector.py
             source: WORKSPACE
           job_cluster_key: dbw-jc-dbr-16-4lts-sn
       job_clusters:
         - job_cluster_key: dbw-jc-dbr-16-4lts-sn
->>>>>>> develop:map/pipeline_monitor/resources/process-jobs.yml
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-<<<<<<< HEAD:map/pipeline-monitor/resources/process-jobs.yml
-            node_type_id: Standard_D8ds_v5
-=======
             node_type_id: Standard_D4d_v4
->>>>>>> develop:map/pipeline_monitor/resources/process-jobs.yml
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
             is_single_node: true
-<<<<<<< HEAD:map/pipeline-monitor/resources/process-jobs.yml
-            num_workers: 2
-=======
             num_workers: 1
->>>>>>> develop:map/pipeline_monitor/resources/process-jobs.yml
+    data-completeness-setup:
+      name: Data Completeness Setup
+      description: Initial setup of tables, views and others for the all pipeline monitor.
+      queue:
+        enabled: true
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0 2 ? * * *"   # Every day at 2 AM
+        timezone_id: UTC
+        pause_status: ${var.databricks_pause_status}
+      tasks:
+        - task_key: run_notebook
+          spark_python_task:
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
+            source: WORKSPACE
+          job_cluster_key: dbw-jc-dbr-16-4lts-sn
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-16-4lts-sn
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            azure_attributes:
+              availability: ON_DEMAND_AZURE
+            spark_env_vars:
+              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+            node_type_id: Standard_D4d_v4
+            runtime_engine: STANDARD
+            enable_elastic_disk: true
+            kind: CLASSIC_PREVIEW
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
+            single_user_name: ${workspace.current_user.userName}
+            is_single_node: true
+            num_workers: 1
