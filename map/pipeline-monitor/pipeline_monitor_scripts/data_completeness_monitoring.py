@@ -8,7 +8,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import os
 import yaml
 from pyspark.sql import DataFrame, Window, functions as F
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from logging_setup import setup_logging
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType, DateType, IntegerType, DoubleType
 from delta.tables import DeltaTable
