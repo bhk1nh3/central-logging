@@ -446,7 +446,7 @@ def calculate_completeness_for_tables(pipeline_name : str, input_table : str, pl
             "kafka_partition",
             "gap_type",
             F.col("actual_offsets_count").alias("actual_kafka_offsets_count"),
-            F.col("missing_count").alias("missing_kafka_offsets_count"),
+            F.col("missing_offsets_count").alias("missing_kafka_offsets_count"),
             "missing_percentage"
         )
     )
