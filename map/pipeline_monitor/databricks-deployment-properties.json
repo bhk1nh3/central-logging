@@ -24,7 +24,11 @@
             "--no-wait"
           ]
         },
+<<<<<<< HEAD:map/pipeline-monitor/databricks-deployment-properties.json
         "data-completeness-setup": {
+=======
+        "table-size-monitor-setup": {
+>>>>>>> develop:map/pipeline_monitor/databricks-deployment-properties.json
           "run_flags": [
             "--refresh-all",
             "--restart",
@@ -58,7 +62,11 @@
             "--no-wait"
           ]
         },
+<<<<<<< HEAD:map/pipeline-monitor/databricks-deployment-properties.json
         "data-completeness-setup": {
+=======
+        "table-size-monitor-setup": {
+>>>>>>> develop:map/pipeline_monitor/databricks-deployment-properties.json
           "run_flags": [
             "--refresh-all",
             "--restart",
@@ -92,7 +100,11 @@
             "--no-wait"
           ]
         },
+<<<<<<< HEAD:map/pipeline-monitor/databricks-deployment-properties.json
         "data-completeness-setup": {
+=======
+        "table-size-monitor-setup": {
+>>>>>>> develop:map/pipeline_monitor/databricks-deployment-properties.json
           "run_flags": [
             "--refresh-all",
             "--restart",
