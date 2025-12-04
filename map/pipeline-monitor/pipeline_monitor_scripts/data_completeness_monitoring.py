@@ -61,9 +61,11 @@ def get_schemas() -> tuple[StructType, StructType] :
         StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
         StructField("table_name", StringType(), True, {"comment": "Table name"}),
         StructField("pipeline_process_date", DateType(), True, {"comment": "Date when records were processed by the pipeline"}),
-        StructField("total_kafka_offsets_count", IntegerType(), True, {"comment": "Expected count of Kafka offsets"}),
+        StructField("kafka_partition",IntegerType(),True,{"comment": "Kafka partition"}),
+        StructField("gap_type", StringType(), True, {"comment": "Distinguish between internal and boundary Kafka offsets"}),
+        StructField("actual_kafka_offsets_count",IntegerType(),True,{"comment": "Expected count of Kafka offsets"}),
         StructField("missing_kafka_offsets_count", IntegerType(), True, {"comment": "Count of missing Kafka offsets"}),
-        StructField("completeness_percentage", DoubleType(), True, {"comment": "Data completeness percentage"}),
+        StructField("missing_percentage",DoubleType(),True,{"comment": "Data missing percentage"}),
         StructField("insert_timestamp", TimestampType(), True, {"comment": "Record insertion timestamp"})
     ])
 
@@ -73,6 +75,8 @@ def get_schemas() -> tuple[StructType, StructType] :
         StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
         StructField("table_name", StringType(), True, {"comment": "Table name"}),
         StructField("pipeline_process_date", DateType(), True, {"comment": "Date when records were processed by the pipeline"}),
+        StructField("kafka_partition",IntegerType(),True,{"comment": "Kafka partition"}),
+        StructField("gap_type", StringType(), True, {"comment": "Distinguish between internal and boundary Kafka offsets"}),
         StructField("missing_kafka_offsets", IntegerType(), True, {"comment": "Missing Kafka offsets count"}),
         StructField("insert_timestamp", TimestampType(), True, {"comment": "Record insertion timestamp"})
     ])
@@ -138,19 +142,22 @@ def create_monitoring_tables(config : dict, aggregated_output_table : str, detai
 
     logger.info(f"Monitoring table created or already exists: {details_output_table}")
 
-def get_missing_kafka_offset(pipeline : str,input_table : str, plant_id_list : list[str], plant_id_column : str, process_pipeline_date : str, kafka_offset :str) -> DataFrame:
+def get_grouped_offsets(pipeline: str,input_table: str, plant_id_list: list[str], plant_id_column: str,
+                        pipeline_process_date: str, kafka_offset: str, kafka_partition: str,
+                        ) -> DataFrame:
     """
-    Kafka offset completeness calculator.
-    Uses array-based missing offset detection.
+    Fetches min and max kafka_offset
 
     @param pipeline: Pipeline name
     @param input_table: Source table name
     @param plant_id_list: List of plant IDs to include
     @param plant_id_column: Column name for plant ID
-    @param process_pipeline_date: Timestamp/date column for pipeline processing
+    @param pipeline_process_date: Timestamp/date column for pipeline processing
     @param kafka_offset: Kafka offset column name
+    @param kafka_partition : Kafka partition column name
+    
+    @return: DataFrame with completeness metrics and missing offsets array, start_date and end_date
 
-    @return: DataFrame with completeness metrics and missing offsets array
     """
 
     spark.conf.set("spark.sql.adaptive.enabled", "true")
@@ -158,7 +165,7 @@ def get_missing_kafka_offset(pipeline : str,input_table : str, plant_id_list : l
     spark.conf.set("spark.sql.shuffle.partitions", 200)
 
     end_date = datetime.now().date() - timedelta(days=1)
-    start_date = end_date - timedelta(days=2)
+    start_date = end_date - timedelta(days=7)
 
     # merge_map is used to map SMT plant IDs to their corresponding normalized values
     merge_map = {
@@ -175,19 +182,28 @@ def get_missing_kafka_offset(pipeline : str,input_table : str, plant_id_list : l
     normalizes plant IDs (for SMT pipelines) using predefined mappings, and aggregates
     Kafka offsets per plant and processing date.
     """
+
+    input_table_df = spark.table(input_table)
+
+    # handling tables without kafka_partition
+    if kafka_partition not in input_table_df.columns:
+        logger.info(f"Column {kafka_partition} not found in {input_table}. Creating with 0 value.")
+        input_table_df = input_table_df.withColumn(kafka_partition, F.lit(0))
+
     # using to_date() to maintain "pipeline_process_date" in date format for all pipelines
     grouped_df = (
-        spark.table(input_table)
+        input_table_df
         .select(
             F.col(plant_id_column).alias("sap_plant_id"),
-            F.to_date(F.col(process_pipeline_date)).alias("pipeline_process_date"),
+            F.to_date(F.col(pipeline_process_date)).alias("pipeline_process_date"),
+            F.col(kafka_partition).cast("int").alias("kafka_partition"),
             F.col(kafka_offset).cast("int").alias("kafka_offset")
         )
         .filter(
             (F.col("sap_plant_id").isin(plant_id_list)) &
             (F.col("pipeline_process_date").between(F.lit(start_date), F.lit(end_date)))
         )
-        .dropDuplicates(["sap_plant_id", "pipeline_process_date", "kafka_offset"])
+        .dropDuplicates(["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"])
         .withColumn(
             "normalized_sap_plant_id",
             F.when(
@@ -197,52 +213,214 @@ def get_missing_kafka_offset(pipeline : str,input_table : str, plant_id_list : l
         )
         .groupBy(
             F.when(F.lit(pipeline == "SMT"), F.col("normalized_sap_plant_id"))
-            .otherwise(F.col("sap_plant_id"))
-            .alias("sap_plant_id"),
-            F.col("pipeline_process_date")
+            .otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
+            "pipeline_process_date",
+            "kafka_partition"
         )
         .agg(
             F.collect_set("kafka_offset").alias("actual_offsets"),
             F.min("kafka_offset").alias("min_offset"),
             F.max("kafka_offset").alias("max_offset")
         )
+    ).cache()
+
+    return grouped_df,start_date,end_date
+
+def compute_internal_gaps(grouped_df: DataFrame) -> DataFrame:
+    """
+    Computes the missing kafka_offsets within a day
+    @param grouped_df: provides min and max kafka_offset
+
+    @return: DataFrame containing missing kafka_offsets between min and max
+    """
+    return (
+        grouped_df
+        .withColumn("expected", F.expr("sequence(min_offset, max_offset)"))
+        .withColumn("missing_offsets", F.array_except("expected", "actual_offsets"))
+        .filter(F.size("missing_offsets") > 0)
+        .withColumn("gap_type", F.lit("internal"))
+        .withColumn("actual_offsets_count", F.size("actual_offsets"))
+        .select("sap_plant_id", "pipeline_process_date", "kafka_partition",
+                "actual_offsets_count", "gap_type", "missing_offsets")
     )
 
-    # Calculate missing offsets using array operations
-    completeness_df = (
+def compute_boundary_gaps(grouped_df: DataFrame) -> DataFrame:
+    """
+    Computes the missing kafka_offsets between days [ yesterday-1 & yesterday ]
+    @param grouped_df: provides min and max kafka_offset
+
+    @return: DataFrame containing missing kafka_offsets between max+1 and min-1
+    """
+
+    #Compute prev_max_offset
+    w = Window.partitionBy("sap_plant_id", "kafka_partition").orderBy("pipeline_process_date")
+
+    return (
         grouped_df
-        .withColumn("expected_offsets", F.expr("sequence(min_offset, max_offset)"))
-        .withColumn("missing_offsets", F.array_except(F.col("expected_offsets"), F.col("actual_offsets")))
-        .withColumn("total_kafka_offsets_count", F.size(F.col("actual_offsets")))
-        .withColumn("missing_count", F.size(F.col("missing_offsets")))
+        .withColumn("prev_max_offset", F.lag("max_offset").over(w))
+        .filter(
+            (F.col("prev_max_offset").isNotNull()) &
+            (F.col("prev_max_offset") + 1 != F.col("min_offset"))
+        )
+        .withColumn("missing_offsets", F.expr("sequence(prev_max_offset + 1, min_offset - 1)"))
+        .filter(F.size("missing_offsets") > 0)
+        .withColumn("gap_type", F.lit("boundary"))
+        .withColumn("actual_offsets_count", F.size("actual_offsets"))
+        .select("sap_plant_id", "pipeline_process_date", "kafka_partition",
+                "actual_offsets_count", "gap_type", "missing_offsets")
+    )
+
+def compute_full_missing_gaps(grouped_df: DataFrame, calendar_df: DataFrame) -> DataFrame:
+    """
+    Fetch the dates where the entire day is missing [ 100% missing condition ]
+    @param grouped_df: provides min and max kafka_offset
+    @param calendar_df : contains all the dates between start_date and end_date
+
+    @return: DataFrame containing missing dates
+    """
+    cols = ["sap_plant_id","pipeline_process_date","kafka_partition","actual_offsets_count","gap_type","missing_offsets"]
+
+    return (
+        calendar_df.join(
+            grouped_df,
+            ["sap_plant_id", "pipeline_process_date", "kafka_partition"],
+            "left"
+        )
+        .filter(F.col("actual_offsets").isNull())
+        .withColumn("gap_type", F.lit("full_day"))
+        .withColumn("actual_offsets_count", F.lit(0))
+        .withColumn("missing_offsets", F.array())
+        .select(*cols)
+    )
+
+def compute_no_missing_gaps(grouped_df: DataFrame, combined_gaps_df: DataFrame) -> DataFrame:
+    """
+    Computes no missing kafka_offsets on days [ 0% missing condition ]
+    @param grouped_df: provides min and max kafka_offset
+    @param combined_gaps_df : contains all the dates, partition with internal and boundary gaps
+
+    @return: DataFrame containing no missing kafka_offsets
+
+    """
+    cols = ["sap_plant_id","pipeline_process_date","kafka_partition","actual_offsets_count","gap_type","missing_offsets"]
+
+    grouped_df = grouped_df.withColumn(
+        "expected_offsets_count",F.col("max_offset") - F.col("min_offset") + F.lit(1)
+    ).filter(
+        F.col("expected_offsets_count") == F.size("actual_offsets")
+    )
+
+    return (
+        grouped_df.join(
+            combined_gaps_df.select("sap_plant_id","pipeline_process_date","kafka_partition"),
+            ["sap_plant_id","pipeline_process_date","kafka_partition"],
+            "left_anti"
+        )
+        .withColumn("gap_type", F.lit("no_missing"))
+        .withColumn("missing_offsets", F.array())
+        .withColumn("actual_offsets_count", F.size("actual_offsets"))
+        .select(*cols)
+    )
+
+def get_missing_kafka_offset(
+        pipeline: str,
+        input_table: str,
+        plant_id_list: list[str],
+        plant_id_column: str,
+        pipeline_process_date: str,
+        kafka_partition: str,
+        kafka_offset: str
+) -> DataFrame:
+    """
+    Kafka offset missing calculator.
+    Uses array-based missing offset detection.
+
+    @param pipeline: Pipeline name
+    @param input_table: Source table name
+    @param plant_id_list: List of plant IDs to include
+    @param plant_id_column: Column name for plant ID
+    @param pipeline_process_date: Timestamp/date column for pipeline processing
+    @param kafka_offset: Kafka offset column name
+
+    @return: DataFrame with missing metrics and missing offsets array
+    """
+
+    # 1. grouped offsets
+    grouped_df,start_date,end_date = get_grouped_offsets(
+        pipeline,input_table, plant_id_list, plant_id_column,
+        pipeline_process_date, kafka_offset, kafka_partition
+    )
+
+    # 2. gap types
+    internal_df = compute_internal_gaps(grouped_df)
+    boundary_df = compute_boundary_gaps(grouped_df)
+
+    combined_gaps_df = internal_df.unionByName(boundary_df)
+
+    cols = ["sap_plant_id","pipeline_process_date","kafka_partition","actual_offsets_count","gap_type","missing_offsets"]
+
+    date_df = (
+        spark.range(1)
+        .select(F.sequence(F.lit(start_date), F.lit(end_date)).alias("dates"))
+        .withColumn("pipeline_process_date", F.explode("dates"))
+        .drop("dates")
+    )
+
+    plants_df     = grouped_df.select("sap_plant_id").distinct()
+    partitions_df = grouped_df.select("kafka_partition").distinct()
+
+    calendar_df = plants_df.crossJoin(partitions_df).crossJoin(date_df)
+
+    # 4. full day missing
+    df_full_missing = compute_full_missing_gaps(grouped_df,calendar_df)
+
+    # 5. no missing
+    df_no_missing = compute_no_missing_gaps(grouped_df,combined_gaps_df)
+
+    # final union
+    final_df = (
+        combined_gaps_df.select(*cols)
+        .unionByName(df_full_missing)
+        .unionByName(df_no_missing)
+    )
+
+    # 6. Missing offsets count
+    final_df = final_df.withColumn("missing_offsets_count", F.size("missing_offsets"))
+
+    # 7. Missing %
+    final_df = (
+        final_df
         .withColumn(
-            "completeness_percentage",
-            F.when(
-                (F.col("missing_count") + F.col("total_kafka_offsets_count")) == 0,
-                F.lit(0)
-            ).otherwise(
-                F.round(100 -
-                        (F.col("missing_count") * 100.0)/ (F.col("missing_count") + F.col("total_kafka_offsets_count")),
-                        2
-                        )
+            "missing_percentage",
+            F.when(F.col("gap_type") == "no_missing", F.lit(0))
+            .when(F.col("gap_type") == "full_day", F.lit(100))
+            .otherwise(
+                F.round(
+                    (F.col("missing_offsets_count") * 100.0) /
+                    (F.col("missing_offsets_count") + F.col("actual_offsets_count")),
+                    2
+                )
             )
         )
     )
 
-    return completeness_df
+    return final_df
 
 def calculate_completeness_for_tables(pipeline_name : str, input_table : str, plant_id_column : str, included_plants : list[str],
-                  excluded_plants : list[str], process_pipeline_date : str, kafka_offset: str, plant_mapping_df : DataFrame) -> tuple[DataFrame, DataFrame]:
+                  excluded_plants : list[str], pipeline_process_date : str, kafka_partition: str,kafka_offset: str, plant_mapping_df : DataFrame) -> tuple[DataFrame, DataFrame]:
     """
     Process a single table for Kafka offset completeness monitoring.
+
     @param pipeline_name: Name of the pipeline
     @param input_table: Name of the input table
     @param plant_id_column: Name of the plant ID column
     @param included_plants: List of plants to include
     @param excluded_plants: List of plants to exclude
-    @param process_pipeline_date: Name of the pipeline processing date column
+    @param pipeline_process_date: Name of the pipeline processing date column
+    @param kafka_partition : Name of the Kafka partition column
     @param kafka_offset: Name of the Kafka offset column
     @param plant_mapping_df: DataFrame containing plant mappings
+
     @return: Tuple of aggregated and detailed results DataFrames
     """
 
@@ -251,11 +429,10 @@ def calculate_completeness_for_tables(pipeline_name : str, input_table : str, pl
         input_table=input_table,
         plant_id_list=included_plants,
         plant_id_column=plant_id_column,
-        process_pipeline_date=process_pipeline_date,
+        pipeline_process_date=pipeline_process_date,
+        kafka_partition=kafka_partition,
         kafka_offset=kafka_offset
-    )
-
-    completeness_df.cache()
+    ).cache()
 
     agg_result_df = (
         completeness_df.join(F.broadcast(plant_mapping_df), "sap_plant_id", "inner")
@@ -266,9 +443,11 @@ def calculate_completeness_for_tables(pipeline_name : str, input_table : str, pl
             "sap_plant_id",
             F.lit(input_table).alias("table_name"),
             "pipeline_process_date",
-            "total_kafka_offsets_count",
+            "kafka_partition",
+            "gap_type",
+            F.col("actual_offsets_count").alias("actual_kafka_offsets_count"),
             F.col("missing_count").alias("missing_kafka_offsets_count"),
-            "completeness_percentage"
+            "missing_percentage"
         )
     )
 
@@ -283,6 +462,8 @@ def calculate_completeness_for_tables(pipeline_name : str, input_table : str, pl
             "sap_plant_id",
             F.lit(input_table).alias("table_name"),
             "pipeline_process_date",
+            "kafka_partition",
+            "gap_type",
             "missing_kafka_offsets"
         )
     )
@@ -300,6 +481,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
     plant_mapping_df = spark.createDataFrame(plant_mapping_data, ["sap_plant_id", "plant_name"]).cache()
 
     all_agg_results, all_detail_results = [], []
+    AGGREGATED_SCHEMA, DETAILS_SCHEMA = get_schemas()
 
     def job_for_table(pipeline_name : str, table_info : dict, pipeline_info : dict) -> tuple[DataFrame, DataFrame]:
         input_table = table_info["name"]
@@ -309,15 +491,17 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
             return None, None
 
         plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
-        process_pipeline_date = pipeline_info.get("pipeline_process_timestamp_column")
-        kafka_offset = pipeline_info.get("kafka_offset_column")
+        pipeline_process_date = pipeline_info.get("pipeline_process_timestamp_column")
+        kafka_partition = pipeline_info.get("kafka_partition_column","kafka_partition")
+        kafka_offset = pipeline_info.get("kafka_offset_column","kafka_offset")
 
         agg_result_df, detail_result_df = calculate_completeness_for_tables(pipeline_name,
                                                         input_table,
                                                         plant_id_column,
                                                         included_plants,
                                                         excluded_plants,
-                                                        process_pipeline_date,
+                                                        pipeline_process_date,
+                                                        kafka_partition,
                                                         kafka_offset,
                                                         plant_mapping_df)
 
@@ -343,12 +527,12 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
     if all_agg_results:
         final_agg_df = reduce(lambda x, y: x.unionByName(y, allowMissingColumns=True), all_agg_results)
     else:
-        final_agg_df = spark.createDataFrame([], schema="pipeline STRING, plant_name STRING, sap_plant_id STRING, table_name STRING, pipeline_process_date DATE, total_kafka_offsets_count INT, missing_kafka_offsets_count INT, completeness_percentage DOUBLE")
+        final_agg_df = spark.createDataFrame([], schema=AGGREGATED_SCHEMA)
 
     if all_detail_results:
         final_detail_df = reduce(lambda x, y: x.unionByName(y, allowMissingColumns=True), all_detail_results)
     else:
-        final_detail_df = spark.createDataFrame([], schema="pipeline STRING, plant_name STRING, sap_plant_id STRING, table_name STRING, pipeline_process_date DATE, missing_kafka_offsets INT")
+        final_detail_df = spark.createDataFrame([], schema=DETAILS_SCHEMA)
 
     return final_agg_df, final_detail_df
 
@@ -373,9 +557,29 @@ def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table
 
     # Define merge keys
     if output_table == aggregated_output_table:
-        key_cols = ["pipeline", "plant_name", "sap_plant_id", "pipeline_process_date", "table_name"]
+        key_cols = [
+            "pipeline",
+            "plant_name",
+            "sap_plant_id",
+            "pipeline_process_date",
+            "table_name",
+            "kafka_partition",
+            "gap_type",
+            "actual_kafka_offsets_count",
+            "missing_kafka_offsets_count",
+            "missing_percentage",
+        ]
     else:
-        key_cols = ["pipeline", "plant_name", "sap_plant_id", "pipeline_process_date", "table_name", "missing_kafka_offsets"]
+        key_cols = [
+            "pipeline",
+            "plant_name",
+            "sap_plant_id",
+            "pipeline_process_date",
+            "table_name",
+            "kafka_partition",
+            "gap_type",
+            "missing_kafka_offsets",
+        ]
 
     merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])
 
@@ -383,9 +587,13 @@ def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table
 
     (
         delta_table.alias("target")
-        .merge(source=df.alias("source"), condition=merge_condition)
+        .merge(
+            source=df.alias("source"),
+            condition=merge_condition
+        )
         .whenMatchedUpdateAll()
         .whenNotMatchedInsertAll()
+        .whenNotMatchedBySourceDelete()
         .execute()
     )
 
