@@ -10,20 +10,41 @@
 
 resources:
   jobs:
-    pipeline-monitor-setup:
-      name: Pipeline Monitor Setup
-      description: Initial setup of tables, views and others for the MWS pipeline monitor.
+    pipeline-monitoring-orchestrator:
+      name: Pipeline Monitoring Orchestrator
+      description: Orchestrates pipeline monitor, kafka monitor, and table-topic mapping in sequence.
       queue:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 0/1 ? * * *"   # Every hour
+        quartz_cron_expression: "0 0 0/1 ? * * *"
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
-        - task_key: run_notebook
+        # Task 1: Run Pipeline Monitor
+        - task_key: pipeline_monitor_task
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
+            source: WORKSPACE
+          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+
+        # Task 2: Run Kafka Monitor (parallel with Task 1)
+        - task_key: kafka_monitor_task
+          spark_python_task:
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/kafka_monitoring_job.py
+            source: WORKSPACE
+          libraries:
+            - pypi:
+                package: aiohttp==3.12.15
+          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+
+        # Task 3: Run Table-Topic Mapping (depends on Task 1 & 2)
+        - task_key: table_topic_mapping_task
+          depends_on:
+            - task_key: pipeline_monitor_task
+            - task_key: kafka_monitor_task
+          spark_python_task:
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/monitoring_final_table_builder.py
             source: WORKSPACE
           job_cluster_key: dbw-jc-dbr-32-8lts-sn
       job_clusters:
@@ -35,41 +56,6 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
             node_type_id: Standard_D8d_v4
-            runtime_engine: STANDARD
-            enable_elastic_disk: true
-            kind: CLASSIC_PREVIEW
-            data_security_mode: DATA_SECURITY_MODE_DEDICATED
-            single_user_name: ${workspace.current_user.userName}
-            is_single_node: false
-            num_workers: 2
-    kafka-monitor-setup:
-      name: Kafka Monitor Setup
-      description: Initial setup of kafka topics monitoring for the byox pipeline.
-      queue:
-        enabled: true
-      max_concurrent_runs: 1
-      schedule:
-        quartz_cron_expression: "0 0 0/1 ? * * *"   # Every hour
-        timezone_id: UTC
-        pause_status: ${var.databricks_pause_status}
-      tasks:
-        - task_key: run_notebook
-          spark_python_task:
-            python_file: ${workspace.file_path}/pipeline_monitor_scripts/kafka_monitoring_job.py
-            source: WORKSPACE
-          libraries:
-            - pypi:
-                package: aiohttp==3.12.15
-          job_cluster_key: dbw-jc-dbr-16-4lts-sn
-      job_clusters:
-        - job_cluster_key: dbw-jc-dbr-16-4lts-sn
-          new_cluster:
-            spark_version: 16.4.x-scala2.13
-            azure_attributes:
-              availability: ON_DEMAND_AZURE
-            spark_env_vars:
-              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-            node_type_id: Standard_D4d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
