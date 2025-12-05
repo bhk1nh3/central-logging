@@ -165,7 +165,7 @@ def get_grouped_offsets(pipeline: str,input_table: str, plant_id_list: list[str]
     spark.conf.set("spark.sql.shuffle.partitions", 200)
 
     end_date = datetime.now().date() - timedelta(days=1)
-    start_date = end_date - timedelta(days=7)
+    start_date = end_date - timedelta(days=3)
 
     # merge_map is used to map SMT plant IDs to their corresponding normalized values
     merge_map = {
