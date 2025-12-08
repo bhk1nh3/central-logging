@@ -88,7 +88,7 @@ def normalize_pipeline_config(pipeline_data: dict) -> list:
         if "table" in pipeline_data or "topic" in pipeline_data:
             return [pipeline_data]
         else:
-            return pipeline_data.get("tables", pipeline_data.get("items", []))
+            return pipeline_data.get("topics", pipeline_data.get("tables", pipeline_data.get("items", [])))
 
     return []
 
@@ -259,7 +259,7 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
                     if plant_key in plant_specific:
                         topic_name = plant_specific[plant_key]
                     else:
-                        topic_name = topic_template.replace("{plant}", plant_info["kafka_name"])
+                        topic_name = topic_template.replace("{plant}", plant_info["kafka_name"]).replace("{sap_plant_id}", plant_info["sap_plant_id"])
 
                     tasks.append(fetch_topic_metrics(
                         session,
