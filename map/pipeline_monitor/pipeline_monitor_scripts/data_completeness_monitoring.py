@@ -162,7 +162,7 @@ def get_grouped_offsets(pipeline: str,input_table: str, plant_id_list: list[str]
 
     spark.conf.set("spark.sql.adaptive.enabled", "true")
     spark.conf.set("spark.sql.optimizer.dynamicPartitionPruning", "true")
-    spark.conf.set("spark.sql.shuffle.partitions", 50)
+    spark.conf.set("spark.sql.shuffle.partitions", 25)
 
     end_date = datetime.now().date() - timedelta(days=1)
     start_date = end_date - timedelta(days=5)
