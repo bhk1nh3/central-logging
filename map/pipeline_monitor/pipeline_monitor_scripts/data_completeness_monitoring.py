@@ -18,7 +18,7 @@ from pyspark.sql.utils import AnalysisException
 
 logger = setup_logging()
 
-def load_pipeline_config(filename: str = "test_plant_config.yml") -> dict:
+def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     """
     Load the pipeline configuration from a YAML file.
 
@@ -165,7 +165,7 @@ def get_grouped_offsets(pipeline: str,input_table: str, plant_id_list: list[str]
     spark.conf.set("spark.sql.shuffle.partitions", 50)
 
     end_date = datetime.now().date() - timedelta(days=1)
-    start_date = end_date - timedelta(days=2)
+    start_date = end_date - timedelta(days=5)
 
     # merge_map is used to map SMT plant IDs to their corresponding normalized values
     merge_map = {
