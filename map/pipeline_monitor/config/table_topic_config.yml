@@ -276,3 +276,38 @@ pipelines:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.push.tooldb-toolcurrentlocation.json.raw"
         exclude_plants: ["AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP"]
+
+  MES:
+    topics:
+      - topic: "kfkhwshared00.me-datapublisher-p-additionalinfo-v1-{sap_plant_id}"
+        exclude_plants: [ "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-blocks-v1-{sap_plant_id}"
+        exclude_plants: [ "BrgP","JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-changeover-v1-{sap_plant_id}"
+        exclude_plants: [ "BrgP", "WujP", "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-componenttrace-v1-{sap_plant_id}"
+        exclude_plants: [ "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-error-v1-{sap_plant_id}"
+        exclude_plants: [ "BrgP", "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-groups-v1-{sap_plant_id}"
+        exclude_plants: [ "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-jam-v1-{sap_plant_id}"
+        exclude_plants: [ "BrgP", "SzhP", "WujP", "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-modechanged-v1-{sap_plant_id}"
+        exclude_plants: [ "BrgP", "WujP", "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-packaging-v1-{sap_plant_id}"
+        exclude_plants: [ "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-partdetails-v1-{sap_plant_id}"
+        exclude_plants: [ "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-partmissing-v1-{sap_plant_id}"
+        exclude_plants: [ "BrgP", "SzhP", "WujP", "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-processresult-v1-{sap_plant_id}"
+        exclude_plants: [ "BrgP", "WujP", "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-sessions-v1-{sap_plant_id}"
+        exclude_plants: [ "CljP", "MdP", "PgP", "SzP", "NhP", "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-productionlot-v1-{sap_plant_id}"
+        exclude_plants: [ "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" , "RTP2" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-performancedata-v1-{sap_plant_id}"
+        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "PgP", "RTP2", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+      - topic: "kfkhwshared00.me-datapublisher-p-quantities-v1-{sap_plant_id}"
+        exclude_plants: [ "AnP", "BrgP", "RTP2",  "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
