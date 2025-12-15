@@ -142,11 +142,11 @@ def create_monitoring_tables(config : dict, aggregated_output_table : str, detai
 
     logger.info(f"Monitoring table created or already exists: {details_output_table}")
 
-def get_grouped_offsets(pipeline: str,input_table: str, plant_id_list: list[str], plant_id_column: str,
+def compute_kafka_offset_stats(pipeline: str,input_table: str, plant_id_list: list[str], plant_id_column: str,
                         pipeline_process_date: str, kafka_offset: str, kafka_partition: str,
                         ) -> DataFrame:
     """
-    Fetches min and max kafka_offset
+    Compute min,max and actual kafka_offset count per day and partition
 
     @param pipeline: Pipeline name
     @param input_table: Source table name
@@ -156,7 +156,7 @@ def get_grouped_offsets(pipeline: str,input_table: str, plant_id_list: list[str]
     @param kafka_offset: Kafka offset column name
     @param kafka_partition : Kafka partition column name
     
-    @return: DataFrame with completeness metrics and missing offsets array, start_date and end_date
+    @return: DataFrame with stats [min, max, actual_count ], start_date and end_date
 
     """
 
@@ -228,7 +228,7 @@ def get_grouped_offsets(pipeline: str,input_table: str, plant_id_list: list[str]
 
 def compute_internal_gaps(grouped_df: DataFrame) -> DataFrame:
     """
-    Computes the missing kafka_offsets within a day
+    Checks the condition to identify missing Kafka offsets within a day and computes them using the sequence [min, max].
     @param grouped_df: provides min and max kafka_offset
 
     @return: DataFrame containing missing kafka_offsets between min and max
@@ -246,7 +246,7 @@ def compute_internal_gaps(grouped_df: DataFrame) -> DataFrame:
 
 def compute_boundary_gaps(grouped_df: DataFrame) -> DataFrame:
     """
-    Computes the missing kafka_offsets between days [ yesterday-1 & yesterday ]
+    Checks for missing data between dates [yesterday-1,yesterday] and computes missing Kafka offsets using sequence(prev_max_offset + 1 to min_offset − 1).
     @param grouped_df: provides min and max kafka_offset
 
     @return: DataFrame containing missing kafka_offsets between max+1 and min-1
@@ -272,7 +272,7 @@ def compute_boundary_gaps(grouped_df: DataFrame) -> DataFrame:
 
 def compute_full_missing_gaps(grouped_df: DataFrame, calendar_df: DataFrame) -> DataFrame:
     """
-    Fetch the dates where the entire day is missing [ 100% missing condition ]
+    Fetch the dates where the kafka offsets for the entire day and partition is missing [ 100% missing condition ]
     @param grouped_df: provides min and max kafka_offset
     @param calendar_df : contains all the dates between start_date and end_date
 
@@ -295,7 +295,7 @@ def compute_full_missing_gaps(grouped_df: DataFrame, calendar_df: DataFrame) -> 
 
 def compute_no_missing_gaps(grouped_df: DataFrame, combined_gaps_df: DataFrame) -> DataFrame:
     """
-    Computes no missing kafka_offsets on days [ 0% missing condition ]
+    Computes Kafka offsets for dates with complete data [ 0% missing condition ]
     @param grouped_df: provides min and max kafka_offset
     @param combined_gaps_df : contains all the dates, partition with internal and boundary gaps
 
@@ -345,16 +345,17 @@ def get_missing_kafka_offset(
     @return: DataFrame with missing metrics and missing offsets array
     """
 
-    # 1. grouped offsets
-    grouped_df,start_date,end_date = get_grouped_offsets(
+    # 1. Aggregate Kafka offsets to compute min, max, and actual count per plant, date, and partition
+    grouped_df,start_date,end_date = compute_kafka_offset_stats(
         pipeline,input_table, plant_id_list, plant_id_column,
         pipeline_process_date, kafka_offset, kafka_partition
     )
 
-    # 2. gap types
+    # 2. Fetch internal and boundary Kafka offset gaps
     internal_df = compute_internal_gaps(grouped_df)
     boundary_df = compute_boundary_gaps(grouped_df)
 
+    # 3. Combine both detected gap records
     combined_gaps_df = internal_df.unionByName(boundary_df)
 
     cols = ["sap_plant_id","pipeline_process_date","kafka_partition","actual_offsets_count","gap_type","missing_offsets"]
@@ -371,10 +372,10 @@ def get_missing_kafka_offset(
 
     calendar_df = plants_df.crossJoin(partitions_df).crossJoin(date_df)
 
-    # 4. full day missing
+    # 4. Generate full-day missing gaps using a complete plant–partition–date calendar
     df_full_missing = compute_full_missing_gaps(grouped_df,calendar_df)
 
-    # 5. no missing
+    # 5. Identify dates with no missing Kafka offsets
     df_no_missing = compute_no_missing_gaps(grouped_df,combined_gaps_df)
 
     # final union
@@ -384,10 +385,10 @@ def get_missing_kafka_offset(
         .unionByName(df_no_missing)
     )
 
-    # 6. Missing offsets count
+    # 6. Compute the count of missing Kafka offsets
     final_df = final_df.withColumn("missing_offsets_count", F.size("missing_offsets"))
 
-    # 7. Missing %
+    # 7. Calculate missing percentage based on gap type
     final_df = (
         final_df
         .withColumn(
@@ -406,7 +407,7 @@ def get_missing_kafka_offset(
 
     return final_df
 
-def calculate_completeness_for_tables(pipeline_name : str, input_table : str, plant_id_column : str, included_plants : list[str],
+def calculate_missing_metrics_for_tables(pipeline_name : str, input_table : str, plant_id_column : str, included_plants : list[str],
                   excluded_plants : list[str], pipeline_process_date : str, kafka_partition: str,kafka_offset: str, plant_mapping_df : DataFrame) -> tuple[DataFrame, DataFrame]:
     """
     Process a single table for Kafka offset completeness monitoring.
@@ -424,7 +425,8 @@ def calculate_completeness_for_tables(pipeline_name : str, input_table : str, pl
     @return: Tuple of aggregated and detailed results DataFrames
     """
 
-    completeness_df = get_missing_kafka_offset(
+    #cache() is used here to avoid recomputing since missing_metrics_df is reused to produce both aggregated and detailed result DataFrames.
+    missing_metrics_df = get_missing_kafka_offset(
         pipeline=pipeline_name,
         input_table=input_table,
         plant_id_list=included_plants,
@@ -435,7 +437,7 @@ def calculate_completeness_for_tables(pipeline_name : str, input_table : str, pl
     ).cache()
 
     agg_result_df = (
-        completeness_df.join(F.broadcast(plant_mapping_df), "sap_plant_id", "inner")
+        missing_metrics_df.join(F.broadcast(plant_mapping_df), "sap_plant_id", "inner")
         .filter(~F.col("plant_name").isin(excluded_plants))
         .select(
             F.lit(pipeline_name).alias("pipeline"),
@@ -452,7 +454,7 @@ def calculate_completeness_for_tables(pipeline_name : str, input_table : str, pl
     )
 
     detail_result_df = (
-        completeness_df
+        missing_metrics_df
         .withColumn("missing_kafka_offsets", F.explode_outer("missing_offsets"))
         .join(F.broadcast(plant_mapping_df), "sap_plant_id", "inner")
         .filter(~F.col("plant_name").isin(excluded_plants))
@@ -483,7 +485,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
     all_agg_results, all_detail_results = [], []
     AGGREGATED_SCHEMA, DETAILS_SCHEMA = get_schemas()
 
-    def job_for_table(pipeline_name : str, table_info : dict, pipeline_info : dict) -> tuple[DataFrame, DataFrame]:
+    def process_each_table(pipeline_name : str, table_info : dict, pipeline_info : dict) -> tuple[DataFrame, DataFrame]:
         input_table = table_info["name"]
         pipeline_process_date = table_info["pipeline_process_timestamp_column"]
         excluded_plants = set(table_info.get("exclude_plants", []))
@@ -495,7 +497,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
         kafka_partition = pipeline_info.get("kafka_partition_column","kafka_partition")
         kafka_offset = pipeline_info.get("kafka_offset_column","kafka_offset")
 
-        agg_result_df, detail_result_df = calculate_completeness_for_tables(pipeline_name,
+        agg_result_df, detail_result_df = calculate_missing_metrics_for_tables(pipeline_name,
                                                         input_table,
                                                         plant_id_column,
                                                         included_plants,
@@ -514,7 +516,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
         for pipeline_name, pipeline_info in config["pipelines"].items():
             for table_info in pipeline_info.get("tables", []):
                 futures.append(
-                    executor.submit(job_for_table, pipeline_name, table_info, pipeline_info)
+                    executor.submit(process_each_table, pipeline_name, table_info, pipeline_info)
                 )
 
         for future in as_completed(futures):
@@ -564,10 +566,7 @@ def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table
             "pipeline_process_date",
             "table_name",
             "kafka_partition",
-            "gap_type",
-            "actual_kafka_offsets_count",
-            "missing_kafka_offsets_count",
-            "missing_percentage",
+            "gap_type"
         ]
     else:
         key_cols = [
@@ -577,8 +576,7 @@ def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table
             "pipeline_process_date",
             "table_name",
             "kafka_partition",
-            "gap_type",
-            "missing_kafka_offsets",
+            "gap_type"
         ]
 
     merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])

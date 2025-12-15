@@ -110,9 +110,9 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
             source: WORKSPACE
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+          job_cluster_key: dbw-jc-dbr-32-8lts-test
       job_clusters:
-        - job_cluster_key: dbw-jc-dbr-32-8lts-sn
+        - job_cluster_key: dbw-jc-dbr-32-8lts-test
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
