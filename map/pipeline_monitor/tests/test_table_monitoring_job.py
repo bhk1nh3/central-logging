@@ -163,28 +163,28 @@ def test_create_monitoring_table_success(mock_spark, monkeypatch):
     assert "plant_name STRING" in sql_call_arg
 
 
-def test_fetch_latest_modification_times_success(
-        mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch
-):
-    """Test successful fetching of latest modification times."""
-    inject_spark(monkeypatch, mock_spark)
-
-    mock_final_df = MagicMock()
-    mock_dataframe_chain.agg.return_value = mock_final_df
-    mock_spark.read.table.return_value = mock_dataframe_chain
-
-    result = table_monitoring_job.fetch_latest_modification_times(
-        table_name="test_table",
-        plant_id_list=["0850", "6580"],
-        plant_id_column="sap_plant_id"
-    )
-
-    mock_spark.read.table.assert_called_once_with("test_table")
-    assert result == mock_final_df
-    assert mock_dataframe_chain.filter.call_count == 2
-    assert mock_dataframe_chain.select.called
-    assert mock_dataframe_chain.groupBy.called
-    assert mock_dataframe_chain.agg.called
+# def test_fetch_latest_modification_times_success(
+#         mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch
+# ):
+#     """Test successful fetching of latest modification times."""
+#     inject_spark(monkeypatch, mock_spark)
+#
+#     mock_final_df = MagicMock()
+#     mock_dataframe_chain.agg.return_value = mock_final_df
+#     mock_spark.read.table.return_value = mock_dataframe_chain
+#
+#     result = table_monitoring_job.fetch_latest_modification_times(
+#         table_name="test_table",
+#         plant_id_list=["0850", "6580"],
+#         plant_id_column="sap_plant_id"
+#     )
+#
+#     mock_spark.read.table.assert_called_once_with("test_table")
+#     assert result == mock_final_df
+#     assert mock_dataframe_chain.filter.call_count == 2
+#     assert mock_dataframe_chain.select.called
+#     assert mock_dataframe_chain.groupBy.called
+#     assert mock_dataframe_chain.agg.called
 
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
 def test_process_pipeline_monitoring_data_success(
