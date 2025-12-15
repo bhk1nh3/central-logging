@@ -315,3 +315,7 @@ pipelines:
         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "PgP", "RTP2", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-quantities-v1-{sap_plant_id}"
         exclude_plants: [ "AnP", "BrgP", "RTP2",  "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+
+  MES-PIVOTING:
+    tables:
+      - table: "bmlpdp_x_me_emea_p.x_mesx_harmonization.*_process_.*$"
