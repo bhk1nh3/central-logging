@@ -22,7 +22,7 @@ def load_pipeline_config(filename: str = "table_topic_config.yml") -> dict:
     """
     Load the pipeline configuration from a YAML file.
 
-    @param filename: Name of the YAML configuration file (default: 'topics.yml').
+    @param filename: Name of the YAML configuration file (default: 'table_topic_config.yml').
     @return: Dictionary containing the pipeline configuration.
     """
     parent_dir = os.path.dirname(os.getcwd())
@@ -72,22 +72,36 @@ def create_monitoring_table(output_table: str) -> None:
 
 
 def fetch_latest_modification_times(
-        table_name: str, plant_id_list: list, plant_id_column: str
+        table_name: str,
+        plant_id_list: list,
+        plant_id_column: str,
+        pipeline_process_timestamp_column: str = None
 ) -> DataFrame:
     """
     Fetch the latest file modification times for given plants from the specified table.
+    First filters by pipeline_process_timestamp_column (if provided) for last 24 hours,
+    then gets file modification times.
 
     @param table_name: Name of the source Delta table.
     @param plant_id_list: List of plant IDs to filter.
     @param plant_id_column: Column name in the table representing plant IDs.
+    @param pipeline_process_timestamp_column: Column to filter for last 24 hours data (optional).
     @return: Spark DataFrame with sap_plant_id and last_modified columns.
     """
     try:
-        df = spark.read.table(table_name).filter(F.col(plant_id_column).isin(plant_id_list))
+        df = spark.read.table(table_name)
 
-        last_24h_time = datetime.now() - timedelta(days=1)
-        df = df.filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
+        # STEP 1: Filter by pipeline timestamp column for last 24 hours (if provided)
+        if pipeline_process_timestamp_column:
+            logger.info(f"Filtering table {table_name} by {pipeline_process_timestamp_column} for last 24 hours")
+            df = df.filter(
+                F.col(pipeline_process_timestamp_column) >= F.expr("current_timestamp() - INTERVAL 24 HOURS")
+            )
 
+        # STEP 2: Filter by plant IDs
+        df = df.filter(F.col(plant_id_column).isin(plant_id_list))
+
+        # STEP 3: Get file modification times from filtered data
         df = (
             df.select(
                 F.col(plant_id_column).alias("sap_plant_id"),
@@ -115,7 +129,8 @@ def process_single_table(
         plant_mapping_df: DataFrame,
         output_table: str,
         pipeline_plant_id_column: str = "sap_plant_id",
-        pipeline_threshold: int = 60
+        pipeline_threshold: int = 60,
+        pipeline_process_timestamp_column: str = None
 ) -> None:
     """
     Process a single table for monitoring data collection.
@@ -127,6 +142,7 @@ def process_single_table(
     @param output_table: Output Delta table name.
     @param pipeline_plant_id_column: Plant ID column from pipeline config (default: "sap_plant_id").
     @param pipeline_threshold: Default threshold from pipeline config (default: 60 minutes).
+    @param pipeline_process_timestamp_column: Timestamp column to filter last 24 hours (optional).
     """
     input_table = table_config["table"]
     excluded_plants = set(table_config.get("exclude_plants", []))
@@ -145,12 +161,19 @@ def process_single_table(
     plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
     logger.info(
         f"Processing table: {input_table} with column '{plant_id_column}', "
+        f"timestamp column: '{pipeline_process_timestamp_column}', "
         f"table threshold: {table_threshold} min, "
         f"plant overrides: {plant_thresholds}, "
         f"{len(included_plants)} included plants"
     )
 
-    modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column)
+    # Pass the pipeline_process_timestamp_column to fetch function
+    modification_df = fetch_latest_modification_times(
+        input_table,
+        plant_id_list,
+        plant_id_column,
+        pipeline_process_timestamp_column
+    )
 
     threshold_expr = F.lit(table_threshold)
     for plant_name, threshold_value in plant_thresholds.items():
@@ -191,10 +214,11 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     3. Legacy 'items' list: {plant_id_column: "...", items: [{table: "...", topic: "..."}, ...]}
 
     @param pipeline_data: Pipeline configuration dictionary or list.
-    @return: Tuple of (plant_id_column, threshold_minutes, table_configs_list)
+    @return: Tuple of (plant_id_column, threshold_minutes, pipeline_process_timestamp_column, table_configs_list)
     """
     plant_id_column = "sap_plant_id"
     threshold_minutes = 60
+    pipeline_process_timestamp_column = None
     table_configs = []
 
     if isinstance(pipeline_data, list):
@@ -204,6 +228,7 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
         # Extract pipeline-level settings
         plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
         threshold_minutes = pipeline_data.get("threshold_minutes", 60)
+        pipeline_process_timestamp_column = pipeline_data.get("pipeline_process_timestamp_column")
 
         # Check if this is a direct table/topic config (has 'table' or 'topic' key at top level)
         if "table" in pipeline_data or "topic" in pipeline_data:
@@ -212,7 +237,7 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
             # Look for 'tables' or 'items' key
             table_configs = pipeline_data.get("tables", pipeline_data.get("items", []))
 
-    return plant_id_column, threshold_minutes, table_configs
+    return plant_id_column, threshold_minutes, pipeline_process_timestamp_column, table_configs
 
 
 def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
@@ -231,7 +256,8 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
         futures = []
 
         for pipeline_name, pipeline_data in config["pipelines"].items():
-            pipeline_plant_id_column, pipeline_threshold, table_configs = normalize_pipeline_config(pipeline_data)
+            pipeline_plant_id_column, pipeline_threshold, pipeline_process_timestamp_column, table_configs = normalize_pipeline_config(
+                pipeline_data)
 
             for table_config in table_configs:
                 if "table" not in table_config:
@@ -246,7 +272,8 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                     plant_mapping_df,
                     output_table,
                     pipeline_plant_id_column,
-                    pipeline_threshold
+                    pipeline_threshold,
+                    pipeline_process_timestamp_column
                 )
                 futures.append(future)
 
@@ -260,7 +287,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
 def main() -> None:
     """
     Execute the monitoring workflow:
-    1. Load configuration from topics.yml.
+    1. Load configuration from table_topic_config.yml.
     2. Get the output table name.
     3. Create the monitoring table if it doesn't exist.
     4. Collect latest modification data for plants in parallel.

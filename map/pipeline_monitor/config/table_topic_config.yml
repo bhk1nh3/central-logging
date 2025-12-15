@@ -41,6 +41,7 @@ kafka_config:
 pipelines:
 
   MWS:
+    pipeline_process_timestamp_column: "kafka_timestamp"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
         topic: "kfkhwshared00.{plant}.{plant}.push.sftp2mb-mws-xml.binary.raw"
@@ -49,6 +50,7 @@ pipelines:
           WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.sftp2mb-mws-xml.wujp.binary.raw"
 
   MATDB:
+    pipeline_process_timestamp_column: "pipeline_process_ts"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.matdb-matdata.json.raw"
@@ -138,6 +140,7 @@ pipelines:
           RtP: 1440
 
   SMT:
+    pipeline_process_timestamp_column: "eventheader.eventcreatedat"
     plant_id_column: "mesplantid"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
@@ -257,6 +260,7 @@ pipelines:
         exclude_plants: [ "AnP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "NhP", "SzhP", "WujP"]
 
   Curvedata_generic:
+    pipeline_process_timestamp_column: "machine_processed_date"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
         topic: "kfkhwshared00.{plant}.{plant}.stream.machine-conn-generic.json.processed"
@@ -264,6 +268,7 @@ pipelines:
         threshold_minutes: 1440
 
   Tooldb:
+    pipeline_process_timestamp_column: "pipeline_processed_timestamp"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_info"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.push.tooldb-toolinfo.json.raw"
