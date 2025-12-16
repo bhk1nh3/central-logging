@@ -18,7 +18,7 @@ from pyspark.sql.utils import AnalysisException
 
 logger = setup_logging()
 
-def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
+def load_pipeline_config(filename: str = "test_plant_config.yml") -> dict:
     """
     Load the pipeline configuration from a YAML file.
 
@@ -159,10 +159,6 @@ def compute_kafka_offset_stats(pipeline: str,input_table: str, plant_id_list: li
     @return: DataFrame with stats [min, max, actual_count ], start_date and end_date
 
     """
-
-    spark.conf.set("spark.sql.adaptive.enabled", "true")
-    spark.conf.set("spark.sql.optimizer.dynamicPartitionPruning", "true")
-    spark.conf.set("spark.sql.shuffle.partitions", 25)
 
     end_date = datetime.now().date() - timedelta(days=1)
     start_date = end_date - timedelta(days=5)
