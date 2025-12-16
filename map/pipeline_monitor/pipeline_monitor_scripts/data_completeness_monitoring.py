@@ -160,6 +160,10 @@ def compute_kafka_offset_stats(pipeline: str,input_table: str, plant_id_list: li
 
     """
 
+    spark.conf.set("spark.sql.adaptive.enabled", "true")
+    spark.conf.set("spark.sql.optimizer.dynamicPartitionPruning", "true")
+    spark.conf.set("spark.sql.shuffle.partitions", 100)
+
     end_date = datetime.now().date() - timedelta(days=1)
     start_date = end_date - timedelta(days=5)
 
