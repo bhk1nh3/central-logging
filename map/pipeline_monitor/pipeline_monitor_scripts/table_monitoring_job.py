@@ -79,13 +79,20 @@ def fetch_latest_modification_times(
     @param plant_id_column: Column representing plant ID in the source table.
     @return: DataFrame with sap_plant_id and last_modified timestamp.
     """
-    last_24h_time = datetime.now() - timedelta(days=1)
+    last_24h = datetime.now() - timedelta(days=1)
+
+    df = spark.read.table(table_name)
+
+    df = df.filter(
+        F.col("_metadata.file_modification_time") >= F.lit(last_24h)
+    )
+
+    df = df.filter(
+        F.col(plant_id_column).isin(plant_id_list)
+    )
 
     return (
-        spark.read.table(table_name)
-        .filter(F.col(plant_id_column).isin(plant_id_list))
-        .filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
-        .select(
+        df.select(
             F.col(plant_id_column).alias("sap_plant_id"),
             F.col("_metadata.file_modification_time").alias("last_modified")
         )
