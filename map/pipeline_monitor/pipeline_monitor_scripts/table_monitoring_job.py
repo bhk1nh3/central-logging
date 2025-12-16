@@ -101,7 +101,7 @@ def process_single_table(
     plant_mapping_df: DataFrame,
     pipeline_plant_id_column: str = "sap_plant_id",
     pipeline_threshold: int = 60
-) -> DataFrame | None:
+) -> DataFrame:
     """
     Process a single source table and generate monitoring records.
 
