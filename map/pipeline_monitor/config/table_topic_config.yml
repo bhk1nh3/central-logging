@@ -6,7 +6,7 @@
 
 table_monitoring_output: x_ops_raw_structured.shared_pipeline_monitoring
 kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
-mapping_output_table: x_ops_raw_structured.table_kafka_mapping
+mapping_output_table: x_ops_raw_structured.final_topic_tapping
 
 plants:
   AnP: { sap_plant_id: "0850", kafka_name: "prodanpae" }
@@ -41,7 +41,7 @@ kafka_config:
 pipelines:
 
   MWS:
-    partitioned_date _column: "result_date"
+    partitioned_date_column: "result_date"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
         topic: "kfkhwshared00.{plant}.{plant}.push.sftp2mb-mws-xml.binary.raw"
@@ -50,7 +50,7 @@ pipelines:
           WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.sftp2mb-mws-xml.wujp.binary.raw"
 
   MATDB:
-    partitioned_date _column: "pipeline_process_ts"
+    partitioned_date_column: "pipeline_process_ts"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.matdb-matdata.json.raw"
@@ -139,7 +139,7 @@ pipelines:
           RtP: 1440
 
   SMT:
-    partitioned_date _column: "eventheader.eventcreatedat"
+    partitioned_date_column: "eventheader.eventcreatedat"
     plant_id_column: "mesplantid"
     tables:
       # - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
@@ -259,7 +259,7 @@ pipelines:
         exclude_plants: [ "AnP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "NhP", "SzhP", "WujP"]
 
   Curvedata_generic:
-    partitioned_date _column: "machine_processed_date"
+    partitioned_date_column: "machine_processed_date"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
         topic: "kfkhwshared00.{plant}.{plant}.stream.machine-conn-generic.json.processed"
@@ -267,7 +267,7 @@ pipelines:
         threshold_minutes: 1440
 
   Tooldb:
-    partitioned_date _column: "pipeline_processed_timestamp"
+    partitioned_date_column: "pipeline_processed_timestamp"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_info"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.push.tooldb-toolinfo.json.raw"
