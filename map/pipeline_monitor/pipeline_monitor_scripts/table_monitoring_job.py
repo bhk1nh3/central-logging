@@ -8,6 +8,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import os
 import yaml
+from typing import Optional
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from datetime import datetime, timedelta
@@ -144,7 +145,7 @@ def process_single_table(
     output_table: str,
     pipeline_plant_id_column: str = "sap_plant_id",
     pipeline_threshold: int = 60,
-    pipeline_timestamp_column: str | None = None
+    pipeline_timestamp_column: Optional[str] = None
 ) -> None:
     """
     Process a single table for monitoring.
