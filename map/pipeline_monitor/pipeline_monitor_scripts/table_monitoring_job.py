@@ -8,10 +8,11 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import os
 import yaml
+from typing import Optional
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from datetime import datetime, timedelta
-from pyspark.sql.types import StructType, StructField, StringType, TimestampType, IntegerType
+from pyspark.sql.types import StructType, StructField, StringType, TimestampType
 from logging_setup import setup_logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -20,76 +21,94 @@ logger = setup_logging()
 
 def load_pipeline_config(filename: str = "table_topic_config.yml") -> dict:
     """
-    Load the pipeline configuration from a YAML file.
+    Load pipeline configuration from YAML file.
 
-    @param filename: Name of the YAML configuration file (default: 'topics.yml').
-    @return: Dictionary containing the pipeline configuration.
+    @param filename: Name of the YAML configuration file.
+    @return: Parsed configuration dictionary.
     """
     parent_dir = os.path.dirname(os.getcwd())
     yaml_path = os.path.join(parent_dir, "config", filename)
+
+    logger.info(f"Loading pipeline configuration from {yaml_path}")
+
     with open(yaml_path, "r") as f:
-        config = yaml.safe_load(f)
-    return config
+        return yaml.safe_load(f)
 
 
 def get_output_table_name(config: dict) -> str:
     """
-    Build the fully qualified output table name using the catalog and config.
+    Construct fully qualified output Delta table name.
 
-    @param config: Dictionary containing the configuration with 'table_monitoring_output' key.
-    @return: Fully qualified Delta table name as a string.
+    @param config: Pipeline configuration dictionary.
+    @return: Fully qualified table name.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    if catalog:
-        logger.info(f"Catalog used from env: {catalog}")
-    else:
-        logger.error("DATABRICKS_CATALOG_NAME not set.")
+    if not catalog:
+        logger.error("DATABRICKS_CATALOG_NAME environment variable not set")
+        raise EnvironmentError("DATABRICKS_CATALOG_NAME not set")
 
-    output_table = f"{catalog}.{config['table_monitoring_output']}"
-    return output_table
+    logger.info(f"Catalog used from env: {catalog}")
+    return f"{catalog}.{config['table_monitoring_output']}"
 
 
 def create_monitoring_table(output_table: str) -> None:
     """
-    Create the Delta monitoring table if it does not exist.
+    Create the monitoring Delta table if it does not already exist.
 
-    @param output_table: Fully qualified name of the Delta table.
+    @param output_table: Fully qualified Delta table name.
     """
+    logger.info(f"Ensuring monitoring table exists: {output_table}")
+
     spark.sql(f"""
-    CREATE TABLE IF NOT EXISTS {output_table} (
-        pipeline STRING,
-        plant_name STRING,
-        sap_plant_id STRING,
-        table_name STRING,
-        last_modified TIMESTAMP,
-        current_timestamp TIMESTAMP,
-        threshold_minutes INT,
-        date DATE
-    )
-    USING DELTA
+        CREATE TABLE IF NOT EXISTS {output_table} (
+            pipeline STRING,
+            plant_name STRING,
+            sap_plant_id STRING,
+            table_name STRING,
+            last_modified TIMESTAMP,
+            current_timestamp TIMESTAMP,
+            threshold_minutes INT,
+            date DATE
+        )
+        USING DELTA
     """)
-    logger.info(f"Monitoring table created or already exists: {output_table}")
 
 
 def fetch_latest_modification_times(
-        table_name: str, plant_id_list: list, plant_id_column: str
+    table_name: str,
+    plant_id_list: list,
+    plant_id_column: str,
+    timestamp_column: str
 ) -> DataFrame:
     """
     Fetch the latest file modification times for given plants from the specified table.
-
-    @param table_name: Name of the source Delta table.
-    @param plant_id_list: List of plant IDs to filter.
-    @param plant_id_column: Column name in the table representing plant IDs.
-    @return: Spark DataFrame with sap_plant_id and last_modified columns.
+    Optimized for partitioned tables with combined filters for best performance.
     """
     try:
-        df = spark.read.table(table_name).filter(F.col(plant_id_column).isin(plant_id_list))
-
         last_24h_time = datetime.now() - timedelta(days=1)
-        df = df.filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
+        last_2days_date = (datetime.now() - timedelta(days=2)).date()
+        
+        logger.info(
+            f"[{table_name}] Fetching data: partition filter >= {last_2days_date}, "
+            f"file modification filter >= {last_24h_time}, "
+            f"plants={len(plant_id_list)}"
+        )
 
+        if not timestamp_column:
+            logger.error(f"[{table_name}] timestamp_column is REQUIRED")
+            raise ValueError("timestamp_column must be provided to avoid full table scan")
+
+        # Combined filter for partition pruning + plant IDs (OPTIMIZED)
         df = (
-            df.select(
+            spark.read.table(table_name)
+            .filter(
+                (F.to_date(F.col(timestamp_column)) >= F.lit(last_2days_date)) &
+                F.col(plant_id_column).isin(plant_id_list)
+            )
+            # Filter by file modification time
+            .filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
+            # Select and aggregate
+            .select(
                 F.col(plant_id_column).alias("sap_plant_id"),
                 F.col("_metadata.file_modification_time").alias("last_modified")
             )
@@ -97,10 +116,20 @@ def fetch_latest_modification_times(
             .agg(F.max("last_modified").alias("last_modified"))
         )
 
+        logger.info(f"[{table_name}] Found plants with modifications in last 24h")
+        
         return df
 
     except Exception as e:
-        logger.error(f"Error fetching data from table '{table_name}': {e}")
+        logger.error(f"Error fetching data from table '{table_name}': {e}", exc_info=True)
+        empty_schema = StructType([
+            StructField("sap_plant_id", StringType(), True),
+            StructField("last_modified", TimestampType(), True)
+        ])
+        return spark.createDataFrame([], empty_schema)
+
+    except Exception as e:
+        logger.error(f"Error fetching data from table '{table_name}': {e}", exc_info=True)
         empty_schema = StructType([
             StructField("sap_plant_id", StringType(), True),
             StructField("last_modified", TimestampType(), True)
@@ -109,59 +138,72 @@ def fetch_latest_modification_times(
 
 
 def process_single_table(
-        pipeline_name: str,
-        table_config: dict,
-        plants: dict,
-        plant_mapping_df: DataFrame,
-        output_table: str,
-        pipeline_plant_id_column: str = "sap_plant_id",
-        pipeline_threshold: int = 60
+    pipeline_name: str,
+    table_config: dict,
+    plants: dict,
+    plant_mapping_df: DataFrame,
+    output_table: str,
+    pipeline_plant_id_column: str = "sap_plant_id",
+    pipeline_threshold: int = 60,
+    pipeline_timestamp_column: Optional[str] = None
 ) -> None:
     """
-    Process a single table for monitoring data collection.
+    Process a single table for monitoring.
 
     @param pipeline_name: Name of the pipeline.
-    @param table_config: Dictionary containing table configuration.
-    @param plants: Dictionary of all plants.
-    @param plant_mapping_df: DataFrame mapping plant IDs to names.
-    @param output_table: Output Delta table name.
-    @param pipeline_plant_id_column: Plant ID column from pipeline config (default: "sap_plant_id").
-    @param pipeline_threshold: Default threshold from pipeline config (default: 60 minutes).
+    @param table_config: Table-level configuration.
+    @param plants: Plant configuration dictionary.
+    @param plant_mapping_df: DataFrame mapping plant ID to plant name.
+    @param output_table: Output Delta table.
+    @param pipeline_plant_id_column: Default plant ID column.
+    @param pipeline_threshold: Default freshness threshold in minutes.
+    @param pipeline_timestamp_column: Pipeline-level timestamp column.
     """
     input_table = table_config["table"]
+
     excluded_plants = set(table_config.get("exclude_plants", []))
     table_threshold = table_config.get("threshold_minutes", pipeline_threshold)
     plant_thresholds = table_config.get("plant_thresholds", {})
-    plant_id_column = table_config.get("plant_id_column") or pipeline_plant_id_column
+
+    plant_id_column = table_config.get(
+        "plant_id_column", pipeline_plant_id_column
+    )
+
+    timestamp_column = table_config.get(
+        "timestamp_column", pipeline_timestamp_column
+    )
 
     included_plants = {
         name: p for name, p in plants.items() if name not in excluded_plants
     }
 
     if not included_plants:
-        logger.info(f"Skipping table {input_table}, all plants excluded: {excluded_plants}")
+        logger.info(f"[{input_table}] Skipping table – all plants excluded")
         return
 
-    plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
     logger.info(
-        f"Processing table: {input_table} with column '{plant_id_column}', "
-        f"table threshold: {table_threshold} min, "
-        f"plant overrides: {plant_thresholds}, "
-        f"{len(included_plants)} included plants"
+        f"[{input_table}] Processing pipeline={pipeline_name}, "
+        f"plants={len(included_plants)}"
     )
 
-    modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column)
+    plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
+
+    modification_df = fetch_latest_modification_times(
+        input_table,
+        plant_id_list,
+        plant_id_column,
+        timestamp_column
+    )
 
     threshold_expr = F.lit(table_threshold)
-    for plant_name, threshold_value in plant_thresholds.items():
+    for plant_name, threshold in plant_thresholds.items():
         threshold_expr = F.when(
-            F.col("plant_name") == plant_name, threshold_value
+            F.col("plant_name") == plant_name, threshold
         ).otherwise(threshold_expr)
 
     result_df = (
         modification_df
         .join(plant_mapping_df, "sap_plant_id", "inner")
-        .filter(~F.col("plant_name").isin(excluded_plants))
         .select(
             F.lit(pipeline_name).alias("pipeline"),
             "plant_name",
@@ -174,102 +216,97 @@ def process_single_table(
         )
     )
 
-    result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+    result_df.write.format("delta") \
+        .mode("append") \
+        .option("mergeSchema", "true") \
+        .saveAsTable(output_table)
 
-    logger.info(
-        f"Pipeline {pipeline_name}, Table {input_table} done. "
-        f"Plants processed: {len(included_plants)}"
-    )
+    logger.info(f"[{input_table}] Monitoring data written successfully")
 
 
 def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     """
-    Normalize pipeline configuration to extract settings and table configs.
-    Supports three formats:
-    1. Direct config with 'table'/'topic' key: {table: "...", topic: "...", exclude_plants: [...]}
-    2. Config with 'tables' list: {plant_id_column: "...", tables: [{table: "...", topic: "..."}, ...]}
-    3. Legacy 'items' list: {plant_id_column: "...", items: [{table: "...", topic: "..."}, ...]}
+    Normalize pipeline configuration.
 
-    @param pipeline_data: Pipeline configuration dictionary or list.
-    @return: Tuple of (plant_id_column, threshold_minutes, table_configs_list)
+    @param pipeline_data: Pipeline configuration dictionary.
+    @return: Tuple of
+             (plant_id_column, threshold_minutes, timestamp_column, table_configs)
     """
-    plant_id_column = "sap_plant_id"
-    threshold_minutes = 60
-    table_configs = []
+    plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
+    threshold_minutes = pipeline_data.get("threshold_minutes", 60)
+    timestamp_column = pipeline_data.get("partitioned_date _column")
 
-    if isinstance(pipeline_data, list):
-        # Format: Simple list of table configs
-        table_configs = pipeline_data
-    elif isinstance(pipeline_data, dict):
-        # Extract pipeline-level settings
-        plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
-        threshold_minutes = pipeline_data.get("threshold_minutes", 60)
+    if "table" in pipeline_data:
+        table_configs = [pipeline_data]
+    else:
+        table_configs = pipeline_data.get("tables", pipeline_data.get("items", []))
 
-        # Check if this is a direct table/topic config (has 'table' or 'topic' key at top level)
-        if "table" in pipeline_data or "topic" in pipeline_data:
-            table_configs = [pipeline_data]
-        else:
-            # Look for 'tables' or 'items' key
-            table_configs = pipeline_data.get("tables", pipeline_data.get("items", []))
-
-    return plant_id_column, threshold_minutes, table_configs
+    return plant_id_column, threshold_minutes, timestamp_column, table_configs
 
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
+def process_pipeline_monitoring_data(
+    config: dict,
+    output_table: str,
+    max_workers: int = 8
+) -> None:
     """
-    Process monitoring data for all pipelines in parallel using multithreading.
+    Process all pipelines in parallel using threads.
 
-    @param config: Configuration dictionary containing pipeline and plant details.
-    @param output_table: Name of the Delta table to store monitoring results.
-    @param max_workers: Maximum number of parallel threads (default: 8).
+    @param config: Full configuration dictionary.
+    @param output_table: Output Delta table.
+    @param max_workers: Number of worker threads.
     """
     plants = config["plants"]
-    plant_mapping_data = [(p["sap_plant_id"], name) for name, p in plants.items()]
-    plant_mapping_df = spark.createDataFrame(plant_mapping_data, ["sap_plant_id", "plant_name"])
+
+    plant_mapping_df = spark.createDataFrame(
+        [(p["sap_plant_id"], name) for name, p in plants.items()],
+        ["sap_plant_id", "plant_name"]
+    )
+
+    logger.info(f"Starting pipeline processing with {max_workers} threads")
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = []
 
         for pipeline_name, pipeline_data in config["pipelines"].items():
-            pipeline_plant_id_column, pipeline_threshold, table_configs = normalize_pipeline_config(pipeline_data)
+            (
+                pipeline_plant_id_column,
+                pipeline_threshold,
+                pipeline_timestamp_column,
+                table_configs
+            ) = normalize_pipeline_config(pipeline_data)
 
             for table_config in table_configs:
-                if "table" not in table_config:
-                    logger.warning(f"Skipping invalid config in pipeline {pipeline_name}: missing 'table' key")
-                    continue
-
-                future = executor.submit(
-                    process_single_table,
-                    pipeline_name,
-                    table_config,
-                    plants,
-                    plant_mapping_df,
-                    output_table,
-                    pipeline_plant_id_column,
-                    pipeline_threshold
+                futures.append(
+                    executor.submit(
+                        process_single_table,
+                        pipeline_name,
+                        table_config,
+                        plants,
+                        plant_mapping_df,
+                        output_table,
+                        pipeline_plant_id_column,
+                        pipeline_threshold,
+                        pipeline_timestamp_column
+                    )
                 )
-                futures.append(future)
 
         for future in as_completed(futures):
-            try:
-                future.result()
-            except Exception as e:
-                logger.error(f"Error in thread execution: {e}")
+            future.result()
 
 
 def main() -> None:
     """
-    Execute the monitoring workflow:
-    1. Load configuration from topics.yml.
-    2. Get the output table name.
-    3. Create the monitoring table if it doesn't exist.
-    4. Collect latest modification data for plants in parallel.
-    5. Save results to the Delta table.
+    Entry point for table monitoring job.
     """
-    config = load_pipeline_config("table_topic_config.yml")
+    logger.info("Starting table monitoring job")
+
+    config = load_pipeline_config()
     output_table = get_output_table_name(config)
     create_monitoring_table(output_table)
     process_pipeline_monitoring_data(config, output_table)
+
+    logger.info("Table monitoring job completed successfully")
 
 
 if __name__ == "__main__":
