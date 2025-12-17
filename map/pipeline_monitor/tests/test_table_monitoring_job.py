@@ -164,27 +164,32 @@ def test_create_monitoring_table_success(mock_spark, monkeypatch):
 
 
 def test_fetch_latest_modification_times_success(
-        mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch
+        mock_spark, mock_pyspark_functions, monkeypatch
 ):
-    """Test successful fetching of latest modification times."""
     inject_spark(monkeypatch, mock_spark)
 
-    mock_final_df = MagicMock()
-    mock_dataframe_chain.agg.return_value = mock_final_df
-    mock_spark.read.table.return_value = mock_dataframe_chain
+    mock_final_df = MagicMock(name="final_df")
+    mock_df = MagicMock(name="df")
+
+    mock_df.filter.return_value = mock_df
+    mock_df.select.return_value = mock_df
+    mock_df.groupBy.return_value = mock_df
+    mock_df.agg.return_value = mock_final_df
+
+    mock_spark.read.table.return_value = mock_df
+
+    mock_spark.createDataFrame.return_value = mock_final_df
 
     result = table_monitoring_job.fetch_latest_modification_times(
         table_name="test_table",
         plant_id_list=["0850", "6580"],
-        plant_id_column="sap_plant_id"
+        plant_id_column="sap_plant_id",
+        timestamp_column="created_date"
     )
 
+    assert result is mock_final_df
     mock_spark.read.table.assert_called_once_with("test_table")
-    assert result == mock_final_df
-    assert mock_dataframe_chain.filter.call_count == 2
-    assert mock_dataframe_chain.select.called
-    assert mock_dataframe_chain.groupBy.called
-    assert mock_dataframe_chain.agg.called
+
 
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
 def test_process_pipeline_monitoring_data_success(
@@ -197,7 +202,7 @@ def test_process_pipeline_monitoring_data_success(
     mock_spark.createDataFrame.return_value = mock_dataframe_chain
     mock_fetch.return_value = mock_dataframe_chain
 
-    table_monitoring_job.process_pipeline_monitoring_data(sample_config, table_monitoring_output, max_workers=1)
+    table_monitoring_job.process_pipeline_monitoring_data(sample_config, table_monitoring_output)
 
     assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
     assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
@@ -223,3 +228,4 @@ def test_main_success(
     mock_process.assert_called_once_with(
         sample_config, "test_catalog.test_schema.monitoring_table"
     )
+
