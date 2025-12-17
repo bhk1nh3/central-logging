@@ -163,63 +163,69 @@ def test_create_monitoring_table_success(mock_spark, monkeypatch):
     assert "plant_name STRING" in sql_call_arg
 
 
-# def test_fetch_latest_modification_times_success(
-#         mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch
-# ):
-#     """Test successful fetching of latest modification times."""
-#     inject_spark(monkeypatch, mock_spark)
-#
-#     mock_final_df = MagicMock()
-#     mock_dataframe_chain.agg.return_value = mock_final_df
-#     mock_spark.read.table.return_value = mock_dataframe_chain
-#
-#     result = table_monitoring_job.fetch_latest_modification_times(
-#         table_name="test_table",
-#         plant_id_list=["0850", "6580"],
-#         plant_id_column="sap_plant_id"
-#     )
-#
-#     mock_spark.read.table.assert_called_once_with("test_table")
-#     assert result == mock_final_df
-#     assert mock_dataframe_chain.filter.call_count == 2
-#     assert mock_dataframe_chain.select.called
-#     assert mock_dataframe_chain.groupBy.called
-#     assert mock_dataframe_chain.agg.called
+def test_fetch_latest_modification_times_success(
+        mock_spark, mock_pyspark_functions, monkeypatch
+):
+    inject_spark(monkeypatch, mock_spark)
 
-# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
-# def test_process_pipeline_monitoring_data_success(
-#         mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
-# ):
-#     """Test successful processing of pipeline monitoring data."""
-#     inject_spark(monkeypatch, mock_spark)
-#     table_monitoring_output = "test_catalog.test_schema.monitoring_table"
-#
-#     mock_spark.createDataFrame.return_value = mock_dataframe_chain
-#     mock_fetch.return_value = mock_dataframe_chain
-#
-#     table_monitoring_job.process_pipeline_monitoring_data(sample_config, table_monitoring_output)
-#
-#     assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
-#     assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
-#     assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
+    mock_final_df = MagicMock(name="final_df")
+    mock_df = MagicMock(name="df")
+
+    mock_df.filter.return_value = mock_df
+    mock_df.select.return_value = mock_df
+    mock_df.groupBy.return_value = mock_df
+    mock_df.agg.return_value = mock_final_df
+
+    mock_spark.read.table.return_value = mock_df
+
+    mock_spark.createDataFrame.return_value = mock_final_df
+
+    result = table_monitoring_job.fetch_latest_modification_times(
+        table_name="test_table",
+        plant_id_list=["0850", "6580"],
+        plant_id_column="sap_plant_id",
+        timestamp_column="created_date"
+    )
+
+    assert result is mock_final_df
+    mock_spark.read.table.assert_called_once_with("test_table")
 
 
-# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_pipeline_monitoring_data')
-# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.create_monitoring_table')
-# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.get_output_table_name')
-# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.load_pipeline_config')
-# def test_main_success(
-#         mock_load_config, mock_get_table, mock_create, mock_process, sample_config
-# ):
-#     """Test successful execution of main function."""
-#     mock_load_config.return_value = sample_config
-#     mock_get_table.return_value = "test_catalog.test_schema.monitoring_table"
-#
-#     table_monitoring_job.main()
-#
-#     mock_load_config.assert_called_once()
-#     mock_get_table.assert_called_once_with(sample_config)
-#     mock_create.assert_called_once_with("test_catalog.test_schema.monitoring_table")
-#     mock_process.assert_called_once_with(
-#         sample_config, "test_catalog.test_schema.monitoring_table"
-#     )
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
+def test_process_pipeline_monitoring_data_success(
+        mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
+):
+    """Test successful processing of pipeline monitoring data."""
+    inject_spark(monkeypatch, mock_spark)
+    table_monitoring_output = "test_catalog.test_schema.monitoring_table"
+
+    mock_spark.createDataFrame.return_value = mock_dataframe_chain
+    mock_fetch.return_value = mock_dataframe_chain
+
+    table_monitoring_job.process_pipeline_monitoring_data(sample_config, table_monitoring_output)
+
+    assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
+    assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
+    assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
+
+
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_pipeline_monitoring_data')
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.create_monitoring_table')
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.get_output_table_name')
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.load_pipeline_config')
+def test_main_success(
+        mock_load_config, mock_get_table, mock_create, mock_process, sample_config
+):
+    """Test successful execution of main function."""
+    mock_load_config.return_value = sample_config
+    mock_get_table.return_value = "test_catalog.test_schema.monitoring_table"
+
+    table_monitoring_job.main()
+
+    mock_load_config.assert_called_once()
+    mock_get_table.assert_called_once_with(sample_config)
+    mock_create.assert_called_once_with("test_catalog.test_schema.monitoring_table")
+    mock_process.assert_called_once_with(
+        sample_config, "test_catalog.test_schema.monitoring_table"
+    )
+
