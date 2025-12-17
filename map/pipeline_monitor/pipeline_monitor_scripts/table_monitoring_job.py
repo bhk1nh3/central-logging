@@ -234,7 +234,7 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     """
     plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
     threshold_minutes = pipeline_data.get("threshold_minutes", 60)
-    timestamp_column = pipeline_data.get("partitioned_date _column")
+    timestamp_column = pipeline_data.get("partitioned_date_column")
 
     if "table" in pipeline_data:
         table_configs = [pipeline_data]
