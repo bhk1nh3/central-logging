@@ -6,7 +6,7 @@
 
 table_monitoring_output: x_ops_raw_structured.shared_pipeline_monitoring
 kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
-mapping_output_table: x_ops_raw_structured.final_topic_tapping
+mapping_output_table: x_ops_raw_structured.final_topic_mapping
 
 plants:
   AnP: { sap_plant_id: "0850", kafka_name: "prodanpae" }
