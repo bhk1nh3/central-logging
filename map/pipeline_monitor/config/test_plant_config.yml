@@ -11,32 +11,32 @@ DETAILS_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness
 plants:
   AnP:
     sap_plant_id: "0850"
-#  HtvP:
-#    sap_plant_id: "6580"
-#  CljP:
-#    sap_plant_id: "53F0"
-#  MdP:
-#    sap_plant_id: "9650"
-#  BrgP:
-#    sap_plant_id: "8150"
-#  SzP:
-#    sap_plant_id: "8100"
+  HtvP:
+    sap_plant_id: "6580"
+  CljP:
+    sap_plant_id: "53F0"
+  MdP:
+    sap_plant_id: "9650"
+  BrgP:
+    sap_plant_id: "8150"
+  SzP:
+    sap_plant_id: "8100"
   RtP:
     sap_plant_id: "0780"
-#  CeaP:
-#    sap_plant_id: "3020"
-#  CaP:
-#    sap_plant_id: "908A"
-#  PgP:
-#    sap_plant_id: "9050"
-#  JuP:
-#    sap_plant_id: "8640"
-#  NhP:
-#    sap_plant_id: "1760"
-#  SzhP:
-#    sap_plant_id: "369W"
-#  WujP:
-#    sap_plant_id: "369V"
+  CeaP:
+    sap_plant_id: "3020"
+  CaP:
+    sap_plant_id: "908A"
+  PgP:
+    sap_plant_id: "9050"
+  JuP:
+    sap_plant_id: "8640"
+  NhP:
+    sap_plant_id: "1760"
+  SzhP:
+    sap_plant_id: "369W"
+  WujP:
+    sap_plant_id: "369V"
 
 
 # MOCK EXAMPLE FOR REFERENCE
@@ -72,98 +72,98 @@ pipelines:
         exclude_plants: ["CeaP"]
         plant_thresholds:
           MdP: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_job_control"
-#        pipeline_process_timestamp_column: "pipeline_process_ts"
-#        exclude_plants: ["CeaP", "AnP"]
-#        plant_thresholds:
-#          MdP: 1440
-#          AnP: 1440
-#          JuP: 1440
-#          NhP: 1440
-#          SzhP: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_blocks"
-#        pipeline_process_timestamp_column: "pipeline_process_ts"
-#        exclude_plants: ["CeaP"]
-#        plant_thresholds:
-#          RtP: 1440
-#          MdP: 1440
-#          BrgP: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_params"
-#        pipeline_process_timestamp_column: "pipeline_process_ts"
-#        exclude_plants: ["CeaP"]
-#        plant_thresholds:
-#          RtP: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_history"
-#        pipeline_process_timestamp_column: "pipeline_process_ts"
-#        exclude_plants: ["CeaP"]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msd_history"
-#        pipeline_process_timestamp_column: "pipeline_process_ts"
-#        exclude_plants: ["CeaP", "BrgP"]
-#        plant_thresholds:
-#          RtP: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msl_definition"
-#        pipeline_process_timestamp_column: "pipeline_process_ts"
-#        exclude_plants: ["CeaP", "BrgP", "RtP", "PgP", "MdP", "AnP"]
-#        plant_thresholds:
-#          SzhP: 17280
-#          SzP: 21600
-#          JuP: 21600
-#          NhP: 21600
-#          HtvP: 21600
-#          CljP: 21600
-#
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_setup_history"
-#        pipeline_process_timestamp_column: "pipeline_process_ts"
-#        exclude_plants: ["CeaP", "MdP"]
-#        plant_thresholds:
-#          RtP: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_job_control"
+        pipeline_process_timestamp_column: "pipeline_process_ts"
+        exclude_plants: ["CeaP", "AnP"]
+        plant_thresholds:
+          MdP: 1440
+          AnP: 1440
+          JuP: 1440
+          NhP: 1440
+          SzhP: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_blocks"
+        pipeline_process_timestamp_column: "pipeline_process_ts"
+        exclude_plants: ["CeaP"]
+        plant_thresholds:
+          RtP: 1440
+          MdP: 1440
+          BrgP: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_params"
+        pipeline_process_timestamp_column: "pipeline_process_ts"
+        exclude_plants: ["CeaP"]
+        plant_thresholds:
+          RtP: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_history"
+        pipeline_process_timestamp_column: "pipeline_process_ts"
+        exclude_plants: ["CeaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msd_history"
+        pipeline_process_timestamp_column: "pipeline_process_ts"
+        exclude_plants: ["CeaP", "BrgP"]
+        plant_thresholds:
+          RtP: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msl_definition"
+        pipeline_process_timestamp_column: "pipeline_process_ts"
+        exclude_plants: ["CeaP", "BrgP", "RtP", "PgP", "MdP", "AnP"]
+        plant_thresholds:
+          SzhP: 17280
+          SzP: 21600
+          JuP: 21600
+          NhP: 21600
+          HtvP: 21600
+          CljP: 21600
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_setup_history"
+        pipeline_process_timestamp_column: "pipeline_process_ts"
+        exclude_plants: ["CeaP", "MdP"]
+        plant_thresholds:
+          RtP: 1440
 
   SMT:
     kafka_partition_column : sourcepartition
     kafka_offset_column : sourceoffset
     plant_id_column: mesplantid
     tables:
-      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
-        pipeline_process_timestamp_column: "eventcreatedon"
+#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
+#        pipeline_process_timestamp_column: "eventcreatedon"
+#        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.lmp_markings"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
         exclude_plants: ["CaP"]
 
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.lmp_markings"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: ["CaP"]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.mae_telegrams"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: ["CaP"]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim521"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: ["CaP"]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim591"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: ["CaP"]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_processing_started"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: ["CaP"]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_received"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: ["CaP"]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_errors"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: ["CaP"]
-#        threshold_minutes: 1440
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.mae_telegrams"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: ["CaP"]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim521"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: ["CaP"]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim591"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: ["CaP"]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_processing_started"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_received"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_errors"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: ["CaP"]
+        threshold_minutes: 1440
 #
 #      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.rfl_solderings"
 #        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
@@ -186,73 +186,73 @@ pipelines:
 #      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_traces"
 #        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
 #        exclude_plants: ["CaP"]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: ["CaP"]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: ["CaP"]
 #
 #      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
 #        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
 #        exclude_plants: [ "CaP" ]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_machineevents"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_lineparameters"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim1001"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim520"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim590"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim570"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim571"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.sji_mirtec_machineinspectionresults"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.sja_mirtec_analysisstationresults"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_changeover"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#        threshold_minutes: 1440
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_operationmodechanged"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP" ]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.ict_tests"
-#        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
-#        exclude_plants: [ "CaP", "AnP", "BrgP", "CjlP", "HtvP", "MdP", "NhP", "PgP", "RtP", "SzhP", "WujP" ]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections_image_references"
-#        pipeline_process_timestamp_column: "eventcreatedat"
-#        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_machineevents"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_lineparameters"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim1001"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim520"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim590"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim570"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim571"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.sji_mirtec_machineinspectionresults"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.sja_mirtec_analysisstationresults"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_changeover"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+        threshold_minutes: 1440
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_operationmodechanged"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.ict_tests"
+        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
+        exclude_plants: [ "CaP", "AnP", "BrgP", "CjlP", "HtvP", "MdP", "NhP", "PgP", "RtP", "SzhP", "WujP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections_image_references"
+        pipeline_process_timestamp_column: "eventcreatedat"
+        exclude_plants: [ "CaP" ]
 
   Curvedata_generic:
     tables:
@@ -267,14 +267,14 @@ pipelines:
         pipeline_process_timestamp_column: "pipeline_processed_timestamp"
         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
 
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_family"
-#        pipeline_process_timestamp_column: "pipeline_processed_timestamp"
-#        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_history"
-#        pipeline_process_timestamp_column: "pipeline_processed_timestamp"
-#        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
-#
-#      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
-#        pipeline_process_timestamp_column: "pipeline_processed_timestamp"
-#        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_family"
+        pipeline_process_timestamp_column: "pipeline_processed_timestamp"
+        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_history"
+        pipeline_process_timestamp_column: "pipeline_processed_timestamp"
+        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
+        pipeline_process_timestamp_column: "pipeline_processed_timestamp"
+        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
