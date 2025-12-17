@@ -77,7 +77,7 @@ def fetch_latest_modification_times(
     table_name: str,
     plant_id_list: list,
     plant_id_column: str,
-    timestamp_column: str | None = None
+    timestamp_column: str
 ) -> DataFrame:
     """
     Fetch the latest file modification times for given plants from the specified table.
