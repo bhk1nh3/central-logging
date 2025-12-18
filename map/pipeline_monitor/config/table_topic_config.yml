@@ -317,5 +317,7 @@ pipelines:
         exclude_plants: [ "AnP", "BrgP", "RTP2",  "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
 
   MES-PIVOTING:
+    partitioned_date_column: "result_month"
     tables:
-      - table: "bmlpdp_x_me_emea_p.x_mesx_harmonization.*_process_.*$"
+      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.*_process_.*$"
+        exclude_plants: ["MdP", "JuP", "SzhP", "WujP", "HtvP", "BrgP", "PgP", "CeaP"]
