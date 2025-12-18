@@ -7,58 +7,95 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import os
+import sys
 import yaml
-from typing import Optional
+from typing import Optional, Set
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from datetime import datetime, timedelta
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType
-from logging_setup import setup_logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from logging_setup import setup_logging
 
 logger = setup_logging()
 
 
-def load_pipeline_config(filename: str = "table_topic_config.yml") -> dict:
+def parse_include_exclude() -> tuple[Set[str], Set[str]]:
     """
-    Load pipeline configuration from YAML file.
+    Parse INCLUDE and EXCLUDE pipelines from job parameters.
+    """
+    include = set()
+    exclude = set()
 
-    @param filename: Name of the YAML configuration file.
-    @return: Parsed configuration dictionary.
+    for arg in sys.argv[1:]:
+        if "=" not in arg:
+            continue
+        key, value = arg.split("=", 1)
+        value = value.strip().upper()
+        if key.upper() == "INCLUDE":
+            include = {v.strip() for v in value.split(",")}
+        elif key.upper() == "EXCLUDE":
+            exclude = {v.strip() for v in value.split(",")}
+
+    return include, exclude
+
+
+def filter_pipelines(all_pipelines: dict) -> dict:
     """
+    Filter pipelines based on INCLUDE and EXCLUDE parameters.
+    """
+    include, exclude = parse_include_exclude()
+    logger.info(f"INCLUDE={include}, EXCLUDE={exclude}")
+
+    # Validation
+    if exclude == {"ALL"} and not include:
+        raise ValueError("EXCLUDE=ALL requires INCLUDE to be set")
+
+    # Case 1: INCLUDE=<pipeline>, EXCLUDE=ALL → run only INCLUDE
+    if "ALL" in exclude:
+        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
+
+    # Case 2: INCLUDE=ALL, EXCLUDE=<pipeline> → all except exclude
+    elif "ALL" in include:
+        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() not in exclude}
+
+    # Case 3: INCLUDE specific pipelines
+    elif include:
+        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
+
+    # Case 4: No params → run all
+    else:
+        pipelines = all_pipelines
+
+    if not pipelines:
+        raise ValueError("No pipelines selected after INCLUDE/EXCLUDE filtering")
+
+    logger.info(f"Final pipelines to run: {list(pipelines.keys())}")
+    return pipelines
+
+
+# =========================================================
+# Existing pipeline monitoring functions
+# =========================================================
+
+def load_pipeline_config(filename: str = "table_topic_config.yml") -> dict:
     parent_dir = os.path.dirname(os.getcwd())
     yaml_path = os.path.join(parent_dir, "config", filename)
-
     logger.info(f"Loading pipeline configuration from {yaml_path}")
-
     with open(yaml_path, "r") as f:
         return yaml.safe_load(f)
 
 
 def get_output_table_name(config: dict) -> str:
-    """
-    Construct fully qualified output Delta table name.
-
-    @param config: Pipeline configuration dictionary.
-    @return: Fully qualified table name.
-    """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if not catalog:
         logger.error("DATABRICKS_CATALOG_NAME environment variable not set")
         raise EnvironmentError("DATABRICKS_CATALOG_NAME not set")
-
-    logger.info(f"Catalog used from env: {catalog}")
     return f"{catalog}.{config['table_monitoring_output']}"
 
 
 def create_monitoring_table(output_table: str) -> None:
-    """
-    Create the monitoring Delta table if it does not already exist.
-
-    @param output_table: Fully qualified Delta table name.
-    """
     logger.info(f"Ensuring monitoring table exists: {output_table}")
-
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {output_table} (
             pipeline STRING,
@@ -80,34 +117,17 @@ def fetch_latest_modification_times(
     plant_id_column: str,
     timestamp_column: str
 ) -> DataFrame:
-    """
-    Fetch the latest file modification times for given plants from the specified table.
-    Optimized for partitioned tables with combined filters for best performance.
-    """
     try:
         last_24h_time = datetime.now() - timedelta(days=1)
         last_2days_date = (datetime.now() - timedelta(days=2)).date()
-        
-        logger.info(
-            f"[{table_name}] Fetching data: partition filter >= {last_2days_date}, "
-            f"file modification filter >= {last_24h_time}, "
-            f"plants={len(plant_id_list)}"
-        )
 
-        if not timestamp_column:
-            logger.error(f"[{table_name}] timestamp_column is REQUIRED")
-            raise ValueError("timestamp_column must be provided to avoid full table scan")
-
-        # Combined filter for partition pruning + plant IDs (OPTIMIZED)
         df = (
             spark.read.table(table_name)
             .filter(
                 (F.to_date(F.col(timestamp_column)) >= F.lit(last_2days_date)) &
                 F.col(plant_id_column).isin(plant_id_list)
             )
-            # Filter by file modification time
             .filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
-            # Select and aggregate
             .select(
                 F.col(plant_id_column).alias("sap_plant_id"),
                 F.col("_metadata.file_modification_time").alias("last_modified")
@@ -115,19 +135,7 @@ def fetch_latest_modification_times(
             .groupBy("sap_plant_id")
             .agg(F.max("last_modified").alias("last_modified"))
         )
-
-        logger.info(f"[{table_name}] Found plants with modifications in last 24h")
-        
         return df
-
-    except Exception as e:
-        logger.error(f"Error fetching data from table '{table_name}': {e}", exc_info=True)
-        empty_schema = StructType([
-            StructField("sap_plant_id", StringType(), True),
-            StructField("last_modified", TimestampType(), True)
-        ])
-        return spark.createDataFrame([], empty_schema)
-
     except Exception as e:
         logger.error(f"Error fetching data from table '{table_name}': {e}", exc_info=True)
         empty_schema = StructType([
@@ -147,59 +155,26 @@ def process_single_table(
     pipeline_threshold: int = 60,
     pipeline_timestamp_column: Optional[str] = None
 ) -> None:
-    """
-    Process a single table for monitoring.
-
-    @param pipeline_name: Name of the pipeline.
-    @param table_config: Table-level configuration.
-    @param plants: Plant configuration dictionary.
-    @param plant_mapping_df: DataFrame mapping plant ID to plant name.
-    @param output_table: Output Delta table.
-    @param pipeline_plant_id_column: Default plant ID column.
-    @param pipeline_threshold: Default freshness threshold in minutes.
-    @param pipeline_timestamp_column: Pipeline-level timestamp column.
-    """
     input_table = table_config["table"]
 
     excluded_plants = set(table_config.get("exclude_plants", []))
     table_threshold = table_config.get("threshold_minutes", pipeline_threshold)
     plant_thresholds = table_config.get("plant_thresholds", {})
+    plant_id_column = table_config.get("plant_id_column", pipeline_plant_id_column)
+    timestamp_column = table_config.get("timestamp_column", pipeline_timestamp_column)
 
-    plant_id_column = table_config.get(
-        "plant_id_column", pipeline_plant_id_column
-    )
-
-    timestamp_column = table_config.get(
-        "timestamp_column", pipeline_timestamp_column
-    )
-
-    included_plants = {
-        name: p for name, p in plants.items() if name not in excluded_plants
-    }
+    included_plants = {name: p for name, p in plants.items() if name not in excluded_plants}
 
     if not included_plants:
         logger.info(f"[{input_table}] Skipping table – all plants excluded")
         return
 
-    logger.info(
-        f"[{input_table}] Processing pipeline={pipeline_name}, "
-        f"plants={len(included_plants)}"
-    )
-
     plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
-
-    modification_df = fetch_latest_modification_times(
-        input_table,
-        plant_id_list,
-        plant_id_column,
-        timestamp_column
-    )
+    modification_df = fetch_latest_modification_times(input_table, plant_id_list, plant_id_column, timestamp_column)
 
     threshold_expr = F.lit(table_threshold)
     for plant_name, threshold in plant_thresholds.items():
-        threshold_expr = F.when(
-            F.col("plant_name") == plant_name, threshold
-        ).otherwise(threshold_expr)
+        threshold_expr = F.when(F.col("plant_name") == plant_name, threshold).otherwise(threshold_expr)
 
     result_df = (
         modification_df
@@ -216,22 +191,11 @@ def process_single_table(
         )
     )
 
-    result_df.write.format("delta") \
-        .mode("append") \
-        .option("mergeSchema", "true") \
-        .saveAsTable(output_table)
-
+    result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
     logger.info(f"[{input_table}] Monitoring data written successfully")
 
 
 def normalize_pipeline_config(pipeline_data: dict) -> tuple:
-    """
-    Normalize pipeline configuration.
-
-    @param pipeline_data: Pipeline configuration dictionary.
-    @return: Tuple of
-             (plant_id_column, threshold_minutes, timestamp_column, table_configs)
-    """
     plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
     threshold_minutes = pipeline_data.get("threshold_minutes", 60)
     timestamp_column = pipeline_data.get("partitioned_date_column")
@@ -244,31 +208,19 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     return plant_id_column, threshold_minutes, timestamp_column, table_configs
 
 
-def process_pipeline_monitoring_data(
-    config: dict,
-    output_table: str,
-    max_workers: int = 8
-) -> None:
-    """
-    Process all pipelines in parallel using threads.
-
-    @param config: Full configuration dictionary.
-    @param output_table: Output Delta table.
-    @param max_workers: Number of worker threads.
-    """
+def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
     plants = config["plants"]
-
     plant_mapping_df = spark.createDataFrame(
         [(p["sap_plant_id"], name) for name, p in plants.items()],
         ["sap_plant_id", "plant_name"]
     )
 
-    logger.info(f"Starting pipeline processing with {max_workers} threads")
+    # Apply pipeline filtering
+    pipelines = filter_pipelines(config["pipelines"])
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = []
-
-        for pipeline_name, pipeline_data in config["pipelines"].items():
+        for pipeline_name, pipeline_data in pipelines.items():
             (
                 pipeline_plant_id_column,
                 pipeline_threshold,
@@ -296,16 +248,11 @@ def process_pipeline_monitoring_data(
 
 
 def main() -> None:
-    """
-    Entry point for table monitoring job.
-    """
     logger.info("Starting table monitoring job")
-
     config = load_pipeline_config()
     output_table = get_output_table_name(config)
     create_monitoring_table(output_table)
     process_pipeline_monitoring_data(config, output_table)
-
     logger.info("Table monitoring job completed successfully")
 
 
