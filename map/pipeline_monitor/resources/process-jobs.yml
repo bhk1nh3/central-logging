@@ -53,7 +53,7 @@ resources:
         # Task 3: Run Table-Topic Mapping (depends on Task 1 & 2)
         - task_key: table_topic_mapping_task
           depends_on:
-            - task_key: pipeline_monitor_task
+            - task_key: pipeline_monitor_task_all
             - task_key: kafka_monitor_task
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/monitoring_final_table_builder.py
