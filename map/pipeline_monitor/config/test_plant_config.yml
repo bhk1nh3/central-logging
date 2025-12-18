@@ -124,11 +124,11 @@ pipelines:
         plant_thresholds:
           RtP: 1440
 
-  SMT:
-    kafka_partition_column : sourcepartition
-    kafka_offset_column : sourceoffset
-    plant_id_column: mesplantid
-    tables:
+#  SMT:
+#    kafka_partition_column : sourcepartition
+#    kafka_offset_column : sourceoffset
+#    plant_id_column: mesplantid
+#    tables:
 #      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
 #        pipeline_process_timestamp_column: "eventcreatedon"
 #        exclude_plants: ["CaP"]
