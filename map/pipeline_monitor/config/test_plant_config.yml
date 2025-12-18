@@ -62,7 +62,7 @@ pipelines:
   MWS:
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
-        pipeline_process_timestamp_column: "result_date"
+        pipeline_process_timestamp_column: "kafka_timestamp"
         exclude_plants: ["CaP"]
 
   MATDB:
@@ -191,9 +191,9 @@ pipelines:
 #        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
 #        exclude_plants: ["CaP"]
 
-      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
-        pipeline_process_timestamp_column: "eventcreatedon"
-        exclude_plants: [ "CaP" ]
+#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
+#        pipeline_process_timestamp_column: "eventcreatedon"
+#        exclude_plants: [ "CaP" ]
 
 #      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_machineevents"
 #        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
