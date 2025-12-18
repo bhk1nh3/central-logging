@@ -191,9 +191,9 @@ pipelines:
 #        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
 #        exclude_plants: ["CaP"]
 
-      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
-        pipeline_process_timestamp_column: "eventcreatedon"
-        exclude_plants: [ "CaP" ]
+#      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
+#        pipeline_process_timestamp_column: "eventcreatedon"
+#        exclude_plants: [ "CaP" ]
 
 #      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_machineevents"
 #        pipeline_process_timestamp_column: "eventheader.eventcreatedat"
