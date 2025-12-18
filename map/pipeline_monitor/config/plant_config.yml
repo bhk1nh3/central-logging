@@ -235,3 +235,5 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
         pipeline_process_timestamp_column: "pipeline_processed_timestamp"
         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+    
+  MES:

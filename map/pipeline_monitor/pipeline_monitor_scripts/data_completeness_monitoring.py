@@ -18,7 +18,7 @@ from pyspark.sql.utils import AnalysisException
 
 logger = setup_logging()
 
-def load_pipeline_config(filename: str = "test_plant_config.yml") -> dict:
+def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
     """
     Load the pipeline configuration from a YAML file.
 
