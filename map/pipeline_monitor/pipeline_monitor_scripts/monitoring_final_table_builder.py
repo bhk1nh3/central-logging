@@ -7,13 +7,61 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import os
+import sys
 import yaml
 from pyspark.sql import DataFrame, functions as F
 from pyspark.sql.window import Window
-from typing import Dict, List
+from typing import Dict, List, Set
 from logging_setup import setup_logging
 
 logger = setup_logging()
+
+
+def parse_include_exclude() -> tuple[Set[str], Set[str]]:
+    """
+    Parse INCLUDE and EXCLUDE pipelines from job parameters.
+    """
+    include = set()
+    exclude = set()
+
+    for arg in sys.argv[1:]:
+        if "=" not in arg:
+            continue
+        key, value = arg.split("=", 1)
+        value = value.strip().upper()
+
+        if key.upper() == "INCLUDE":
+            include = {v.strip() for v in value.split(",") if v.strip()}
+        elif key.upper() == "EXCLUDE":
+            exclude = {v.strip() for v in value.split(",") if v.strip()}
+
+    return include, exclude
+
+
+def filter_pipelines(all_pipelines: Dict) -> Dict:
+    """
+    Filter pipelines based on INCLUDE and EXCLUDE parameters.
+    """
+    include, exclude = parse_include_exclude()
+    logger.info(f"INCLUDE={include}, EXCLUDE={exclude}")
+
+    if exclude == {"ALL"} and not include:
+        raise ValueError("EXCLUDE=ALL requires INCLUDE to be set")
+
+    if "ALL" in exclude:
+        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
+    elif "ALL" in include:
+        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() not in exclude}
+    elif include:
+        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
+    else:
+        pipelines = all_pipelines
+
+    if not pipelines:
+        raise ValueError("No pipelines selected after INCLUDE / EXCLUDE filtering")
+
+    logger.info(f"Final pipelines to run: {list(pipelines.keys())}")
+    return pipelines
 
 
 def load_config(filename: str = "table_topic_config.yml") -> Dict:
@@ -72,11 +120,6 @@ def create_monitoring_table(output_table: str) -> None:
 def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str) -> DataFrame:
     """
     Get the latest record per partition based on ordering column.
-
-    @param df: Input DataFrame.
-    @param partition_cols: List of columns to partition by.
-    @param order_col: Column to order by (descending).
-    @return: DataFrame with only the latest record per partition.
     """
     return (
         df.withColumn(
@@ -93,13 +136,6 @@ def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str)
 def normalize_pipeline_config(pipeline_data: dict) -> list:
     """
     Normalize pipeline configuration to extract table configs.
-    Supports three formats:
-    1. Direct config with 'table'/'topic' key
-    2. Config with 'tables' list
-    3. Legacy 'items' list
-
-    @param pipeline_data: Pipeline configuration dictionary or list.
-    @return: List of table/topic configuration dictionaries
     """
     if isinstance(pipeline_data, list):
         return pipeline_data
@@ -114,14 +150,13 @@ def normalize_pipeline_config(pipeline_data: dict) -> list:
 def build_mappings_from_config(config: Dict) -> List[Dict]:
     """
     Build table-topic mappings directly from topics.yml configuration.
-
-    @param config: Full configuration dictionary from topics.yml.
-    @return: List of mapping dictionaries with pipeline, plant_name, sap_plant_id, table_name, topic.
     """
     mappings = []
     plants = config["plants"]
 
-    for pipeline_name, pipeline_data in config["pipelines"].items():
+    pipelines = filter_pipelines(config["pipelines"])
+
+    for pipeline_name, pipeline_data in pipelines.items():
         table_configs = normalize_pipeline_config(pipeline_data)
 
         for table_config in table_configs:
@@ -135,7 +170,8 @@ def build_mappings_from_config(config: Dict) -> List[Dict]:
             plant_specific = table_config.get("plant_specific", {})
 
             included_plants = {
-                name: p for name, p in plants.items() if name.lower() not in excluded_plants
+                name: p for name, p in plants.items()
+                if name.lower() not in excluded_plants
             }
 
             for plant_key, plant_info in included_plants.items():
@@ -158,10 +194,6 @@ def build_mappings_from_config(config: Dict) -> List[Dict]:
 def calculate_kafka_activity(kafka_df: DataFrame, joined_df: DataFrame) -> DataFrame:
     """
     Calculate Kafka activity metrics within the threshold window.
-
-    @param kafka_df: Raw Kafka metrics DataFrame.
-    @param joined_df: DataFrame with mappings and thresholds.
-    @return: DataFrame with aggregated Kafka activity metrics per pipeline/plant/topic.
     """
     return (
         kafka_df
@@ -195,45 +227,30 @@ def calculate_kafka_activity(kafka_df: DataFrame, joined_df: DataFrame) -> DataF
 def calculate_health_status(df: DataFrame) -> DataFrame:
     """
     Calculate health status based on table age and Kafka activity.
-    Status Logic:
-        GREEN:  Table fresh (≤ threshold) + Kafka has incoming data
-        YELLOW: Table fresh (≤ threshold) + No Kafka incoming data
-        RED:    Table stale (> threshold) + Kafka has incoming data (ALERT!)
-        ORANGE: Table stale (> threshold) + No Kafka incoming data
-
-    @param df: DataFrame with age_minutes, latency_threshold, and kafka_active columns.
-    @return: DataFrame with added 'status' column.
     """
-    return df.withColumn("status",
-                         F.when((F.col("age_minutes") <= F.col("latency_threshold")) & (F.col("kafka_active") == 1),
-                                "GREEN")
-                         .when((F.col("age_minutes") <= F.col("latency_threshold")) & (F.col("kafka_active") == 0),
-                               "YELLOW")
-                         .when((F.col("age_minutes") > F.col("latency_threshold")) & (F.col("kafka_active") == 1),
-                               "RED")
-                         .when((F.col("age_minutes") > F.col("latency_threshold")) & (F.col("kafka_active") == 0),
-                               "ORANGE")
-                         .otherwise("UNKNOWN"))
+    return df.withColumn(
+        "status",
+        F.when((F.col("age_minutes") <= F.col("latency_threshold")) & (F.col("kafka_active") == 1), "GREEN")
+         .when((F.col("age_minutes") <= F.col("latency_threshold")) & (F.col("kafka_active") == 0), "YELLOW")
+         .when((F.col("age_minutes") > F.col("latency_threshold")) & (F.col("kafka_active") == 1), "RED")
+         .when((F.col("age_minutes") > F.col("latency_threshold")) & (F.col("kafka_active") == 0), "ORANGE")
+         .otherwise("UNKNOWN")
+    )
 
 
 def process_consolidated_mapping(config: Dict, output_table: str) -> None:
     """
     Process consolidated table-topic mappings with health status and write to output table.
-
-    @param config: Full configuration dictionary from topics.yml.
-    @param output_table: Fully qualified output table name.
     """
     pipeline_table = get_table_name(config, "table_monitoring_output")
     kafka_table = get_table_name(config, "kafka_monitoring_output")
 
-    logger.info(f"Reading pipeline monitoring data from: {pipeline_table}")
     pipeline_df = get_latest_records(
         spark.read.table(pipeline_table),
         ["pipeline", "plant_name", "table_name"],
         "current_timestamp"
     )
 
-    logger.info(f"Reading Kafka metrics data from: {kafka_table}")
     kafka_df = spark.read.table(kafka_table)
     kafka_latest = get_latest_records(
         kafka_df,
@@ -241,20 +258,16 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
         "processed_at"
     )
 
-    logger.info("Building table-topic mappings from configuration")
     mapping_df = spark.createDataFrame(build_mappings_from_config(config))
 
-    logger.info("Joining mappings with pipeline and Kafka data")
     joined = (
         mapping_df
         .join(pipeline_df, ["pipeline", "plant_name", "table_name"], "left")
         .join(kafka_latest, ["pipeline", "plant_name", "topic"], "left")
     )
 
-    logger.info("Calculating Kafka activity metrics")
     kafka_activity = calculate_kafka_activity(kafka_df, joined)
 
-    logger.info("Calculating health status")
     result = (
         joined
         .join(kafka_activity, ["pipeline", "plant_name", "topic"], "left")
@@ -285,31 +298,11 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
         F.to_date(F.current_timestamp()).alias("date")
     )
 
-    logger.info(f"Writing results to: {output_table}")
     result.write.mode("append").option("mergeSchema", "true").saveAsTable(output_table)
-    record_count = result.count()
-    logger.info(f"Successfully wrote {record_count} records to {output_table}")
+    logger.info(f"Successfully wrote {result.count()} records to {output_table}")
 
 
 def main() -> None:
-    """
-    Main entry point for consolidated pipeline-Kafka mapping process.
-
-    Process Flow:
-        1. Load configuration from topics.yml (single config file)
-        2. Construct fully qualified output table name with catalog
-        3. Create Delta consolidated table if not exists
-        4. Build mappings directly from topics.yml
-        5. Join with latest pipeline monitoring and Kafka metrics data
-        6. Calculate health metrics and status
-        7. Write consolidated results to Delta table
-
-    Health Status Logic:
-        - GREEN: Table fresh + Kafka active (healthy pipeline)
-        - YELLOW: Table fresh + No Kafka activity (warning)
-        - RED: Table stale + Kafka active (critical - data not flowing)
-        - ORANGE: Table stale + No Kafka activity (both inactive)
-    """
     config = load_config("table_topic_config.yml")
     output_table = get_table_name(config, "mapping_output_table")
     create_monitoring_table(output_table)
