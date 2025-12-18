@@ -62,7 +62,7 @@ pipelines:
   MWS:
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
-        pipeline_process_timestamp_column: "result_date"
+        pipeline_process_timestamp_column: "kafka_timestamp"
         exclude_plants: ["CaP"]
 
   MATDB:
