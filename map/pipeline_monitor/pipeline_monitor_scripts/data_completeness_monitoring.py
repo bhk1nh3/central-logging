@@ -514,7 +514,12 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
     futures = []
     with ThreadPoolExecutor(max_workers=6) as executor:
         for pipeline_name, pipeline_info in config["pipelines"].items():
-            for table_info in pipeline_info.get("tables", []):
+            tables = pipeline_info.get("tables")
+            # Skip pipelines where tables is not defined or empty
+            if not tables:
+                continue
+
+            for table_info in tables:
                 futures.append(
                     executor.submit(process_each_table, pipeline_name, table_info, pipeline_info)
                 )
