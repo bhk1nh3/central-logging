@@ -576,7 +576,8 @@ def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table
             "pipeline_process_date",
             "table_name",
             "kafka_partition",
-            "gap_type"
+            "gap_type",
+            "missing_kafka_offsets"
         ]
 
     merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])
