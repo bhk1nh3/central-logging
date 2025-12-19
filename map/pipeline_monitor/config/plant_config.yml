@@ -61,6 +61,7 @@ pipelines:
 
   MATDB:
     pipeline_process_timestamp_column: "pipeline_process_ts"
+    partition_year: "partition_year"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
         exclude_plants: ["CeaP"]
@@ -94,6 +95,7 @@ pipelines:
 
   Tooldb:
     pipeline_process_timestamp_column: "pipeline_processed_timestamp"
+    partition_year: "partition_year"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_info"
         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
@@ -106,3 +108,66 @@ pipelines:
 
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+
+  SMT:
+     kafka_offset_column: sourceoffset
+     kafka_partition_column: sourcepartition
+     plant_id_column: mesplantid
+     pipeline_process_timestamp_column: eventheader.eventcreatedat
+     partition_year: eventcreatedon
+     tables:
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
+         pipeline_process_timestamp_column: eventcreatedon
+         exclude_plants: ["CaP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.lmp_markings"
+         exclude_plants: ["CaP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.mae_telegrams"
+         exclude_plants: ["CaP"]
+         threshold_minutes: 1440
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim521"
+         exclude_plants: ["CaP"]
+         threshold_minutes: 1440
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim591"
+         exclude_plants: ["CaP"]
+         threshold_minutes: 1440
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_processing_started"
+         exclude_plants: ["CaP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_received"
+         exclude_plants: ["CaP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_errors"
+         exclude_plants: ["CaP"]
+         threshold_minutes: 1440
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.rfl_solderings"
+         exclude_plants: ["CaP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_programs"
+         exclude_plants: ["CaP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_traces"
+         exclude_plants: ["CaP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_programs"
+         exclude_plants: ["CaP"]
+         threshold_minutes: 1440
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_traces"
+         exclude_plants: ["CaP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
+         pipeline_process_timestamp_column: eventheader.eventcreatedat
+         exclude_plants: ["CaP", "CeaP", "WujP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
+         exclude_plants: ["CaP"]
+
+       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections_image_references"
+         pipeline_process_timestamp_column: eventcreatedat
+         exclude_plants: [ "CaP" ]

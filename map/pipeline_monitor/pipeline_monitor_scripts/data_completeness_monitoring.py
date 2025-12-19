@@ -143,7 +143,7 @@ def create_monitoring_tables(config : dict, aggregated_output_table : str, detai
     logger.info(f"Monitoring table created or already exists: {details_output_table}")
 
 def compute_kafka_offset_stats(pipeline: str,input_table: str, plant_id_list: list[str], plant_id_column: str,
-                        pipeline_process_date: str, kafka_offset: str, kafka_partition: str,
+                        pipeline_process_date: str, partition_year: str, kafka_offset: str, kafka_partition: str,
                         ) -> DataFrame:
     """
     Compute min,max and actual kafka_offset count per day and partition
@@ -159,15 +159,35 @@ def compute_kafka_offset_stats(pipeline: str,input_table: str, plant_id_list: li
     @return: DataFrame with stats [min, max, actual_count ], start_date and end_date
 
     """
-
     spark.conf.set("spark.sql.adaptive.enabled", "true")
     spark.conf.set("spark.sql.optimizer.dynamicPartitionPruning", "true")
     spark.conf.set("spark.sql.shuffle.partitions", 25)
 
     end_date = datetime.now().date() - timedelta(days=1)
-    start_date = end_date - timedelta(days=5)
+    start_date = end_date - timedelta(days=3)
 
-    input_table_df = spark.table(input_table)
+    # merge_map is used to map SMT plant IDs to their corresponding normalized values
+    merge_map = {
+        "3020": "CEAP-JUP",
+        "8640": "CEAP-JUP",
+        "369V": "SZHP-WUJ",
+        "369W": "SZHP-WUJ"
+    }
+
+    mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
+
+    """
+    This query reads data from the input Delta table, filters it by plant and date range,
+    normalizes plant IDs (for SMT pipelines) using predefined mappings, and aggregates
+    Kafka offsets per plant and processing date.
+    """
+
+    year_list = [start_date.year,end_date.year]
+
+    input_table_df = (
+        spark.table(input_table)
+        .filter(F.year(F.col(partition_year)).isin(year_list))
+    )
 
     # handling tables without kafka_partition
     if kafka_partition not in input_table_df.columns:
@@ -187,10 +207,17 @@ def compute_kafka_offset_stats(pipeline: str,input_table: str, plant_id_list: li
             (F.col("sap_plant_id").isin(plant_id_list)) &
             (F.col("pipeline_process_date").between(F.lit(start_date), F.lit(end_date)))
         )
-        .dropDuplicates(["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"]
+        .dropDuplicates(["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"])
+        .withColumn(
+            "normalized_sap_plant_id",
+            F.when(
+                F.lit(pipeline == "SMT") & F.col("sap_plant_id").isin(*merge_map.keys()),
+                mapping_expr[F.col("sap_plant_id")]
+            ).otherwise(F.col("sap_plant_id"))
         )
         .groupBy(
-            "sap_plant_id",
+            F.when(F.lit(pipeline == "SMT"), F.col("normalized_sap_plant_id"))
+            .otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
             "pipeline_process_date",
             "kafka_partition"
         )
@@ -305,6 +332,7 @@ def get_missing_kafka_offset(
         plant_id_list: list[str],
         plant_id_column: str,
         pipeline_process_date: str,
+        partition_year: str,
         kafka_partition: str,
         kafka_offset: str
 ) -> DataFrame:
@@ -325,7 +353,7 @@ def get_missing_kafka_offset(
     # 1. Aggregate Kafka offsets to compute min, max, and actual count per plant, date, and partition
     grouped_df,start_date,end_date = compute_kafka_offset_stats(
         pipeline,input_table, plant_id_list, plant_id_column,
-        pipeline_process_date, kafka_offset, kafka_partition
+        pipeline_process_date,partition_year, kafka_offset, kafka_partition
     )
 
     # 2. Fetch internal and boundary Kafka offset gaps
@@ -385,7 +413,7 @@ def get_missing_kafka_offset(
     return final_df
 
 def calculate_missing_metrics_for_tables(pipeline_name : str, input_table : str, plant_id_column : str, included_plants : list[str],
-                  excluded_plants : list[str], pipeline_process_date : str, kafka_partition: str,kafka_offset: str, plant_mapping_df : DataFrame) -> tuple[DataFrame, DataFrame]:
+                  excluded_plants : list[str], pipeline_process_date : str,partition_year : str, kafka_partition: str,kafka_offset: str, plant_mapping_df : DataFrame) -> tuple[DataFrame, DataFrame]:
     """
     Process a single table for Kafka offset completeness monitoring.
 
@@ -409,6 +437,7 @@ def calculate_missing_metrics_for_tables(pipeline_name : str, input_table : str,
         plant_id_list=included_plants,
         plant_id_column=plant_id_column,
         pipeline_process_date=pipeline_process_date,
+        partition_year=partition_year,
         kafka_partition=kafka_partition,
         kafka_offset=kafka_offset
     ).cache()
@@ -471,6 +500,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
 
         plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
         pipeline_process_date = pipeline_info.get("pipeline_process_timestamp_column")
+        partition_year = pipeline_info.get("partition_year_column", pipeline_process_date)
         kafka_partition = pipeline_info.get("kafka_partition_column","kafka_partition")
         kafka_offset = pipeline_info.get("kafka_offset_column","kafka_offset")
 
@@ -480,6 +510,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
                                                         included_plants,
                                                         excluded_plants,
                                                         pipeline_process_date,
+                                                        partition_year,
                                                         kafka_partition,
                                                         kafka_offset,
                                                         plant_mapping_df)
