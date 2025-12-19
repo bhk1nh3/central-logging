@@ -237,3 +237,6 @@ pipelines:
         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
     
   MES:
+    topics:
+      - topic: "kfkhwshared00.me-datapublisher-p-additionalinfo-v1-{sap_plant_id}"
+        exclude_plants: [ "CaP" ]
