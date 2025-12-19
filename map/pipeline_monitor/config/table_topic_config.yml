@@ -6,7 +6,7 @@
 
 table_monitoring_output: x_ops_raw_structured.shared_pipeline_monitoring
 kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
-mapping_output_table: x_ops_raw_structured.pipeline_kafka_mapping
+mapping_output_table: x_ops_raw_structured.final_topic_mapping
 
 plants:
   AnP: { sap_plant_id: "0850", kafka_name: "prodanpae" }
@@ -41,6 +41,7 @@ kafka_config:
 pipelines:
 
   MWS:
+    partitioned_date_column: "result_date"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
         topic: "kfkhwshared00.{plant}.{plant}.push.sftp2mb-mws-xml.binary.raw"
@@ -49,6 +50,7 @@ pipelines:
           WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.sftp2mb-mws-xml.wujp.binary.raw"
 
   MATDB:
+    partitioned_date_column: "pipeline_process_ts"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.matdb-matdata.json.raw"
@@ -68,7 +70,6 @@ pipelines:
           MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-jobcontrol.json.raw"
         plant_thresholds:
           MdP: 1440
-          AnP: 1440
           JuP: 1440
           NhP: 1440
           SzhP: 1440
@@ -138,11 +139,12 @@ pipelines:
           RtP: 1440
 
   SMT:
+    partitioned_date_column: "eventheader.eventcreatedat"
     plant_id_column: "mesplantid"
     tables:
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
-        topic: "kfkhwshared00.{plant}.{plant}.push.inspections-part-processed.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+      # - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
+      #   topic: "kfkhwshared00.{plant}.{plant}.push.inspections-part-processed.json.standardized"
+      #   exclude_plants: ["CaP", "CeaP", "WujP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.lmp_markings"
         topic: "kfkhwshared00.{plant}.{plant}.push.lmp-part-processed.json.standardized"
@@ -176,34 +178,34 @@ pipelines:
         topic: "kfkhwshared00.{plant}.{plant}.push.plcerror.json.standardized"
         exclude_plants: ["CaP", "CeaP", "WujP"]
 
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.rfl_solderings"
-        topic: "kfkhwshared00.{plant}.{plant}.push.rfl-part-processed.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+      # - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.rfl_solderings"
+      #   topic: "kfkhwshared00.{plant}.{plant}.push.rfl-part-processed.json.standardized"
+      #   exclude_plants: ["CaP", "CeaP", "WujP"]
 
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_programs"
-        topic: "kfkhwshared00.{plant}.{plant}.push.smd-asm-programdataevent.json.standardized"
-        exclude_plants: [ "SzP","RtP","CaP", "CeaP", "WujP" ]
+      # - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_programs"
+      #   topic: "kfkhwshared00.{plant}.{plant}.push.smd-asm-programdataevent.json.standardized"
+      #   exclude_plants: [ "SzP","RtP","CaP", "CeaP", "WujP" ]
 
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_traces"
-        topic: "kfkhwshared00.{plant}.{plant}.push.smd-asm-tracedataevent.json.standardized"
-        exclude_plants: [ "SzP","RtP","CaP", "CeaP", "WujP" ]
+      # - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_traces"
+      #   topic: "kfkhwshared00.{plant}.{plant}.push.smd-asm-tracedataevent.json.standardized"
+      #   exclude_plants: [ "SzP","RtP","CaP", "CeaP", "WujP" ]
 
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_programs"
-        topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-programdataevent.json.standardized"
-        threshold_minutes: 1440
-        exclude_plants: [ "MdP","CeaP","CaP","SzhP","WujP" ]
+      # - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_programs"
+      #   topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-programdataevent.json.standardized"
+      #   threshold_minutes: 1440
+      #   exclude_plants: [ "MdP","CeaP","CaP","SzhP","WujP" ]
 
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_traces"
-        topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-tracedataevent.json.standardized"
-        exclude_plants: [ "CeaP","CaP","SzhP","WujP" ]
+      # - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_traces"
+      #   topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-tracedataevent.json.standardized"
+      #   exclude_plants: [ "CeaP","CaP","SzhP","WujP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
         topic: "kfkhwshared00.{plant}.{plant}.push.spp-ekra-part-processed.json.standardized"
         exclude_plants: ["CaP", "CeaP", "WujP"]
 
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
-        topic: "kfkhwshared00.{plant}.{plant}.push.spi-kohyoung-spievent.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+      # - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
+      #   topic: "kfkhwshared00.{plant}.{plant}.push.spi-kohyoung-spievent.json.standardized"
+      #   exclude_plants: ["CaP", "CeaP", "WujP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_machineevents"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-machineevent.json.standardized"
@@ -257,6 +259,7 @@ pipelines:
         exclude_plants: [ "AnP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "NhP", "SzhP", "WujP"]
 
   Curvedata_generic:
+    partitioned_date_column: "machine_processed_date"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
         topic: "kfkhwshared00.{plant}.{plant}.stream.machine-conn-generic.json.processed"
@@ -264,6 +267,7 @@ pipelines:
         threshold_minutes: 1440
 
   Tooldb:
+    partitioned_date_column: "pipeline_processed_timestamp"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_info"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.push.tooldb-toolinfo.json.raw"
