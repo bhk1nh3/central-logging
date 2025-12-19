@@ -167,22 +167,6 @@ def compute_kafka_offset_stats(pipeline: str,input_table: str, plant_id_list: li
     end_date = datetime.now().date() - timedelta(days=1)
     start_date = end_date - timedelta(days=5)
 
-    # merge_map is used to map SMT plant IDs to their corresponding normalized values
-    merge_map = {
-        "3020": "CEAP-JUP",
-        "8640": "CEAP-JUP",
-        "369V": "SZHP-WUJ",
-        "369W": "SZHP-WUJ"
-    }
-
-    mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
-
-    """
-    This query reads data from the input Delta table, filters it by plant and date range,
-    normalizes plant IDs (for SMT pipelines) using predefined mappings, and aggregates
-    Kafka offsets per plant and processing date.
-    """
-
     input_table_df = spark.table(input_table)
 
     # handling tables without kafka_partition
@@ -203,17 +187,10 @@ def compute_kafka_offset_stats(pipeline: str,input_table: str, plant_id_list: li
             (F.col("sap_plant_id").isin(plant_id_list)) &
             (F.col("pipeline_process_date").between(F.lit(start_date), F.lit(end_date)))
         )
-        .dropDuplicates(["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"])
-        .withColumn(
-            "normalized_sap_plant_id",
-            F.when(
-                F.lit(pipeline == "SMT") & F.col("sap_plant_id").isin(*merge_map.keys()),
-                mapping_expr[F.col("sap_plant_id")]
-            ).otherwise(F.col("sap_plant_id"))
+        .dropDuplicates(["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"]
         )
         .groupBy(
-            F.when(F.lit(pipeline == "SMT"), F.col("normalized_sap_plant_id"))
-            .otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
+            "sap_plant_id",
             "pipeline_process_date",
             "kafka_partition"
         )
