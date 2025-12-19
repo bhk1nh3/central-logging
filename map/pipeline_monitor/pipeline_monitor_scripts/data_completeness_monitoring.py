@@ -464,13 +464,13 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
 
     def process_each_table(pipeline_name : str, table_info : dict, pipeline_info : dict) -> tuple[DataFrame, DataFrame]:
         input_table = table_info["name"]
-        pipeline_process_date = table_info["pipeline_process_timestamp_column"]
         excluded_plants = set(table_info.get("exclude_plants", []))
         included_plants = [p["sap_plant_id"] for name, p in plants.items() if name not in excluded_plants]
         if not included_plants:
             return None, None
 
         plant_id_column = pipeline_info.get("plant_id_column", "sap_plant_id")
+        pipeline_process_date = pipeline_info.get("pipeline_process_timestamp_column")
         kafka_partition = pipeline_info.get("kafka_partition_column","kafka_partition")
         kafka_offset = pipeline_info.get("kafka_offset_column","kafka_offset")
 
