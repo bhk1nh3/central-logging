@@ -117,7 +117,6 @@ pipelines:
      partition_year: eventcreatedon
      tables:
        - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
-         pipeline_process_timestamp_column: eventcreatedon
          exclude_plants: ["CaP"]
 
        - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.lmp_markings"
@@ -162,12 +161,7 @@ pipelines:
          exclude_plants: ["CaP"]
 
        - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
-         pipeline_process_timestamp_column: eventheader.eventcreatedat
          exclude_plants: ["CaP", "CeaP", "WujP"]
 
        - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
          exclude_plants: ["CaP"]
-
-       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections_image_references"
-         pipeline_process_timestamp_column: eventcreatedat
-         exclude_plants: [ "CaP" ]
