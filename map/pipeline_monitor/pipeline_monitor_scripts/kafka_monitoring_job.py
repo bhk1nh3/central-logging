@@ -7,6 +7,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import os
+import sys
 import yaml
 import asyncio
 import aiohttp
