@@ -27,6 +27,7 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
             parameters:
+              - CONFIG_YML=table_topic_mapping.yml
               - INCLUDE=ALL
               - EXCLUDE=SMT
           job_cluster_key: dbw-jc-dbr-16-4lts-test
@@ -36,6 +37,8 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/kafka_monitoring_job.py
             source: WORKSPACE
+            parameters:
+              - CONFIG_YML=table_topic_mapping.yml,table_topic_mapping_smt.yml
           libraries:
             - pypi:
                 package: aiohttp==3.12.15
@@ -50,6 +53,7 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/monitoring_final_table_builder.py
             source: WORKSPACE
             parameters:
+              - CONFIG_YML=table_topic_mapping.yml
               - INCLUDE=ALL
               - EXCLUDE=SMT
           job_cluster_key: dbw-jc-dbr-16-4lts-test
@@ -86,6 +90,7 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
             parameters:
+              - CONFIG_YML=table_topic_mapping_smt.yml
               - INCLUDE=SMT
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-32-8lts-new
@@ -98,6 +103,7 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/monitoring_final_table_builder.py
             source: WORKSPACE
             parameters:
+              - CONFIG_YML=table_topic_mapping_smt.yml
               - INCLUDE=SMT
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-32-8lts-new

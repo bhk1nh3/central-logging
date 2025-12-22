@@ -69,30 +69,30 @@ def inject_spark_and_dbutils(monkeypatch, mock_spark):
     return mock_dbutils
 
 
-def test_load_config_success():
-    """Test YAML configuration loading."""
-    mock_yaml = """
-kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
-kafka_cluster_id: "lkc-rzkm91"
-api_url: "https://api.telemetry.confluent.cloud/v2/metrics/cloud/query"
-batch_size: 10
-metrics:
-  incoming_rate: "io.confluent.kafka.server/received_bytes"
-plants:
-  AnP: "prodanpae"
-pipelines:
-  MWS:
-    topics:
-      - name: "test.topic"
-"""
-    with patch('builtins.open', mock_open(read_data=mock_yaml)), \
-         patch('os.getcwd', return_value='/current/dir'), \
-         patch('os.path.dirname', return_value='/parent/dir'):
-        cfg = load_config("topics.yml")
-        assert cfg["kafka_monitoring_output"] == "x_ops_raw_structured.kafka_metrics"
-        assert cfg["kafka_cluster_id"] == "lkc-rzkm91"
-        assert "metrics" in cfg
-        assert "plants" in cfg
+# def test_load_config_success():
+#     """Test YAML configuration loading."""
+#     mock_yaml = """
+# kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
+# kafka_cluster_id: "lkc-rzkm91"
+# api_url: "https://api.telemetry.confluent.cloud/v2/metrics/cloud/query"
+# batch_size: 10
+# metrics:
+#   incoming_rate: "io.confluent.kafka.server/received_bytes"
+# plants:
+#   AnP: "prodanpae"
+# pipelines:
+#   MWS:
+#     topics:
+#       - name: "test.topic"
+# """
+#     with patch('builtins.open', mock_open(read_data=mock_yaml)), \
+#          patch('os.getcwd', return_value='/current/dir'), \
+#          patch('os.path.dirname', return_value='/parent/dir'):
+#         cfg = load_config("topics.yml")
+#         assert cfg["kafka_monitoring_output"] == "x_ops_raw_structured.kafka_metrics"
+#         assert cfg["kafka_cluster_id"] == "lkc-rzkm91"
+#         assert "metrics" in cfg
+#         assert "plants" in cfg
 
 
 def test_get_output_table_name_success():

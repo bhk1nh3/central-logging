@@ -19,19 +19,62 @@ from logging_setup import setup_logging
 logger = setup_logging()
 
 
-def load_config(filename: str = "table_topic_config.yml") -> Dict[str, Any]:
+def load_config() -> Dict[str, Any]:
     """
-    Load the Kafka metrics pipeline configuration from a YAML file.
+    Load the Kafka metrics pipeline configuration from one or multiple YAML files.
+    Pass YAML filenames via job parameters like: CONFIG_YMLS=file1.yml,file2.yml
 
-    @param filename: Name of the YAML configuration file (default: 'topics.yml').
-    @return: Dictionary containing the pipeline configuration.
+    Merges 'pipelines', 'plants', and 'kafka_config' from all YAMLs.
+    The first YAML containing the output table keys is used for:
+        - kafka_monitoring_output
+        - table_monitoring_output
+        - mapping_output_table
+
+    @return: Dictionary containing the merged pipeline configuration.
     """
-    logger.info(f"Loading configuration from {filename}")
+    yaml_param = None
+    for arg in sys.argv[1:]:
+        if arg.upper().startswith("CONFIG_YML="):
+            yaml_param = arg.split("=", 1)[1].strip()
+            break
+
+    if not yaml_param:
+        logger.error("CONFIG_YMLS parameter not provided. At least one YAML file is required.")
+        raise ValueError("CONFIG_YMLS parameter is mandatory (e.g., CONFIG_YMLS=file1.yml,file2.yml)")
+
+    yaml_files = [y.strip() for y in yaml_param.split(",") if y.strip()]
+    if not yaml_files:
+        logger.error("No YAML files found in CONFIG_YMLS parameter.")
+        raise ValueError("No YAML files provided in CONFIG_YMLS parameter.")
+
+    merged_config: Dict[str, Any] = {}
     parent_dir = os.path.dirname(os.getcwd())
-    yaml_path = os.path.join(parent_dir, "config", filename)
-    with open(yaml_path, "r") as f:
-        config = yaml.safe_load(f)
-    return config
+
+    for filename in yaml_files:
+        yaml_path = os.path.join(parent_dir, "config", filename)
+        logger.info(f"Loading configuration from {yaml_path}")
+        if not os.path.exists(yaml_path):
+            logger.error(f"Configuration file does not exist: {yaml_path}")
+            raise FileNotFoundError(f"Config file not found: {yaml_path}")
+
+        with open(yaml_path, "r") as f:
+            config = yaml.safe_load(f) or {}
+
+        # Merge pipelines, plants, kafka_config
+        for key in ["pipelines", "plants", "kafka_config"]:
+            if key in config:
+                if key not in merged_config:
+                    merged_config[key] = {}
+                merged_config[key].update(config[key])
+
+        # Only take output tables from first YAML containing them
+        for key in ["kafka_monitoring_output", "table_monitoring_output", "mapping_output_table"]:
+            if key in config and key not in merged_config:
+                merged_config[key] = config[key]
+
+    logger.info(f"Merged configuration contains {len(merged_config.get('plants', {}))} plants "
+                f"and {len(merged_config.get('pipelines', {}))} pipelines")
+    return merged_config
 
 
 def get_output_table_name(config: Dict[str, Any]) -> str:
@@ -350,7 +393,7 @@ def main() -> None:
     """
     Main entry point for Kafka metrics monitoring workflow.
     """
-    config = load_config("table_topic_config.yml")
+    config = load_config()
     output_table = get_output_table_name(config)
     process_kafka_metrics_monitoring(config, output_table)
 

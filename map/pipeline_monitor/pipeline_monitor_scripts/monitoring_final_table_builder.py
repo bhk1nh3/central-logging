@@ -20,6 +20,8 @@ logger = setup_logging()
 def parse_include_exclude() -> tuple[Set[str], Set[str]]:
     """
     Parse INCLUDE and EXCLUDE pipelines from job parameters.
+
+    @return: Tuple containing sets of included and excluded pipeline names.
     """
     include = set()
     exclude = set()
@@ -29,23 +31,27 @@ def parse_include_exclude() -> tuple[Set[str], Set[str]]:
             continue
         key, value = arg.split("=", 1)
         value = value.strip().upper()
-
         if key.upper() == "INCLUDE":
             include = {v.strip() for v in value.split(",") if v.strip()}
         elif key.upper() == "EXCLUDE":
             exclude = {v.strip() for v in value.split(",") if v.strip()}
 
+    logger.info(f"Parsed INCLUDE={include}, EXCLUDE={exclude}")
     return include, exclude
 
 
 def filter_pipelines(all_pipelines: Dict) -> Dict:
     """
     Filter pipelines based on INCLUDE and EXCLUDE parameters.
+
+    @param all_pipelines: Dictionary of all pipelines from config.
+    @return: Dictionary of pipelines selected to run after filtering.
     """
     include, exclude = parse_include_exclude()
-    logger.info(f"INCLUDE={include}, EXCLUDE={exclude}")
+    logger.info(f"Filtering pipelines with INCLUDE={include} and EXCLUDE={exclude}")
 
     if exclude == {"ALL"} and not include:
+        logger.error("EXCLUDE=ALL requires INCLUDE to be set")
         raise ValueError("EXCLUDE=ALL requires INCLUDE to be set")
 
     if "ALL" in exclude:
@@ -58,24 +64,43 @@ def filter_pipelines(all_pipelines: Dict) -> Dict:
         pipelines = all_pipelines
 
     if not pipelines:
+        logger.error("No pipelines selected after INCLUDE/EXCLUDE filtering")
         raise ValueError("No pipelines selected after INCLUDE / EXCLUDE filtering")
 
     logger.info(f"Final pipelines to run: {list(pipelines.keys())}")
     return pipelines
 
 
-def load_config(filename: str = "table_topic_config.yml") -> Dict:
+def load_config() -> Dict:
     """
-    Load the pipeline configuration from a YAML file.
+    Load the Kafka metrics pipeline configuration from a YAML file.
 
-    @param filename: Name of the YAML configuration file (default: 'topics.yml').
     @return: Dictionary containing the pipeline configuration.
     """
-    logger.info(f"Loading configuration from {filename}")
+    filename = None
+    for arg in sys.argv[1:]:
+        if arg.upper().startswith("CONFIG_YML="):
+            filename = arg.split("=", 1)[1].strip()
+            break
+
+    if not filename:
+        logger.error("CONFIG_YML parameter not provided")
+        raise ValueError(
+            "CONFIG_YML parameter is mandatory (e.g., CONFIG_YML=table_topic_config.yml)"
+        )
+
     parent_dir = os.path.dirname(os.getcwd())
     yaml_path = os.path.join(parent_dir, "config", filename)
+    logger.info(f"Loading configuration from YAML: {yaml_path}")
+
+    if not os.path.exists(yaml_path):
+        logger.error(f"Configuration file does not exist: {yaml_path}")
+        raise FileNotFoundError(f"Config file not found: {yaml_path}")
+
     with open(yaml_path, "r") as f:
         config = yaml.safe_load(f)
+
+    logger.info("Pipeline configuration loaded successfully")
     return config
 
 
@@ -89,14 +114,17 @@ def get_table_name(config: Dict, key: str) -> str:
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     if not catalog:
+        logger.error("DATABRICKS_CATALOG_NAME environment variable not set")
         raise ValueError("DATABRICKS_CATALOG_NAME environment variable not set")
 
     table_str = config.get(key)
     if not table_str:
+        logger.error(f"Configuration key '{key}' not found")
         raise ValueError(f"Configuration key '{key}' not found")
 
-    logger.info(f"Using catalog: {catalog}, table: {table_str}")
-    return f"{catalog}.{table_str}"
+    full_table_name = f"{catalog}.{table_str}"
+    logger.info(f"Resolved table name for '{key}': {full_table_name}")
+    return full_table_name
 
 
 def create_monitoring_table(output_table: str) -> None:
@@ -120,6 +148,11 @@ def create_monitoring_table(output_table: str) -> None:
 def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str) -> DataFrame:
     """
     Get the latest record per partition based on ordering column.
+
+    @param df: Input DataFrame.
+    @param partition_cols: List of columns to partition by.
+    @param order_col: Column to order by to get latest record.
+    @return: DataFrame with latest records per partition.
     """
     return (
         df.withColumn(
@@ -136,6 +169,9 @@ def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str)
 def normalize_pipeline_config(pipeline_data: dict) -> list:
     """
     Normalize pipeline configuration to extract table configs.
+
+    @param pipeline_data: Dictionary or list of pipeline configuration.
+    @return: List of table configurations.
     """
     if isinstance(pipeline_data, list):
         return pipeline_data
@@ -149,11 +185,13 @@ def normalize_pipeline_config(pipeline_data: dict) -> list:
 
 def build_mappings_from_config(config: Dict) -> List[Dict]:
     """
-    Build table-topic mappings directly from topics.yml configuration.
+    Build table-topic mappings directly from the configuration.
+
+    @param config: Loaded pipeline configuration.
+    @return: List of mappings with pipeline, plant_name, table_name, and topic.
     """
     mappings = []
     plants = config["plants"]
-
     pipelines = filter_pipelines(config["pipelines"])
 
     for pipeline_name, pipeline_data in pipelines.items():
@@ -194,6 +232,10 @@ def build_mappings_from_config(config: Dict) -> List[Dict]:
 def calculate_kafka_activity(kafka_df: DataFrame, joined_df: DataFrame) -> DataFrame:
     """
     Calculate Kafka activity metrics within the threshold window.
+
+    @param kafka_df: DataFrame containing Kafka metrics.
+    @param joined_df: DataFrame joined with pipeline-table mapping.
+    @return: DataFrame with Kafka activity metrics aggregated per pipeline/plant/topic.
     """
     return (
         kafka_df
@@ -227,6 +269,9 @@ def calculate_kafka_activity(kafka_df: DataFrame, joined_df: DataFrame) -> DataF
 def calculate_health_status(df: DataFrame) -> DataFrame:
     """
     Calculate health status based on table age and Kafka activity.
+
+    @param df: Input DataFrame with age_minutes and kafka_active columns.
+    @return: DataFrame with status column added.
     """
     return df.withColumn(
         "status",
@@ -241,6 +286,9 @@ def calculate_health_status(df: DataFrame) -> DataFrame:
 def process_consolidated_mapping(config: Dict, output_table: str) -> None:
     """
     Process consolidated table-topic mappings with health status and write to output table.
+
+    @param config: Loaded pipeline configuration.
+    @param output_table: Fully qualified Delta table to write the consolidated mapping.
     """
     pipeline_table = get_table_name(config, "table_monitoring_output")
     kafka_table = get_table_name(config, "kafka_monitoring_output")
@@ -303,7 +351,10 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
 
 
 def main() -> None:
-    config = load_config("table_topic_config.yml")
+    """
+    Main entry point for consolidated pipeline-Kafka mapping job.
+    """
+    config = load_config()
     output_table = get_table_name(config, "mapping_output_table")
     create_monitoring_table(output_table)
     process_consolidated_mapping(config, output_table)
@@ -312,3 +363,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
