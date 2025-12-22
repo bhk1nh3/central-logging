@@ -139,24 +139,24 @@ def fetch_latest_modification_times(
     """
     try:
         last_24h_time = datetime.now() - timedelta(days=1)
-        last_2days_date = (datetime.now() - timedelta(days=2)).date()
+        last_2days_ts = datetime.now() - timedelta(days=2)
 
         df = (
             spark.read.table(table_name)
-            .filter(
-                (F.to_date(F.col(timestamp_column)) >= F.lit(last_2days_date)) &
-                F.col(plant_id_column).isin(plant_id_list)
-            )
+            .filter(F.col("sap_plant_id").isin(plant_id_list))
+            .filter(F.col(timestamp_column) >= F.lit(last_2days_ts))
             .filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
             .select(
-                F.col(plant_id_column).alias("sap_plant_id"),
+                F.col("sap_plant_id"),
                 F.col("_metadata.file_modification_time").alias("last_modified")
             )
             .groupBy("sap_plant_id")
             .agg(F.max("last_modified").alias("last_modified"))
         )
+
         logger.info(f"Fetched latest modification times for table {table_name}")
         return df
+
     except Exception as e:
         logger.error(f"Error fetching data from table '{table_name}': {e}", exc_info=True)
         empty_schema = StructType([
