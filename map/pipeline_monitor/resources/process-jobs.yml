@@ -26,6 +26,7 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
+            parameters:
               - INCLUDE=ALL
               - EXCLUDE=SMT,SMT_ND
           job_cluster_key: dbw-jc-dbr-16-4lts-test
@@ -49,8 +50,8 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/monitoring_final_table_builder.py
             source: WORKSPACE
             parameters:
-              - INCLUDE=ALL,SMT_ND
-              - EXCLUDE=SMT
+              - INCLUDE=ALL
+              - EXCLUDE=SMT,SMT_ND
           job_cluster_key: dbw-jc-dbr-16-4lts-test
       job_clusters:
         - job_cluster_key: dbw-jc-dbr-16-4lts-test
