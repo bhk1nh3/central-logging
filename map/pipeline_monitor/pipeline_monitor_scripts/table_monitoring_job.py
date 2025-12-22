@@ -143,7 +143,7 @@ def fetch_latest_modification_times(
 
         df = (
             spark.read.table(table_name)
-            .filter(F.col("sap_plant_id").isin(plant_id_list))
+            .filter(F.col(plant_id_column).isin(plant_id_list))
             .filter(F.col(timestamp_column) >= F.lit(last_2days_ts))
             .filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
             .select(
