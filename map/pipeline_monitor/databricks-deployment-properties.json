@@ -10,20 +10,20 @@
         ]
       },
       "process_jobs": {
-        "pipeline-monitoring-orchestrator": {
-          "run_flags": [
-            "--refresh-all",
-            "--restart",
-            "--no-wait"
-          ]
-        },
-        "table-size-monitor-setup": {
-          "run_flags": [
-            "--refresh-all",
-            "--restart",
-            "--no-wait"
-          ]
-        },
+//        "pipeline-monitoring-orchestrator": {
+//          "run_flags": [
+//            "--refresh-all",
+//            "--restart",
+//            "--no-wait"
+//          ]
+//        },
+//        "table-size-monitor-setup": {
+//          "run_flags": [
+//            "--refresh-all",
+//            "--restart",
+//            "--no-wait"
+//          ]
+//        },
         "data-completeness-setup" : {
           "run_flags": [
             "--refresh-all",
