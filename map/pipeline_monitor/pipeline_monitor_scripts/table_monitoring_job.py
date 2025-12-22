@@ -147,7 +147,7 @@ def fetch_latest_modification_times(
             .filter(F.col(timestamp_column) >= F.lit(last_2days_ts))
             .filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
             .select(
-                F.col("sap_plant_id"),
+                F.col(plant_id_column).alias("sap_plant_id"),
                 F.col("_metadata.file_modification_time").alias("last_modified")
             )
             .groupBy("sap_plant_id")
