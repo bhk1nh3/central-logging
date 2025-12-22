@@ -66,39 +66,20 @@ def filter_pipelines(all_pipelines: dict) -> dict:
     return pipelines
 
 
-def load_pipeline_config() -> dict:
+def load_pipeline_config(filename: str = "table_topic_config.yml") -> dict:
     """
-    Load the Kafka metrics pipeline configuration from a YAML file.
+    Load pipeline configuration from YAML file.
 
-    @return: Dictionary containing the pipeline configuration.
+    @param filename: Name of the YAML configuration file.
+    @return: Parsed configuration dictionary.
     """
-    filename = None
-    logger.info("Parsing CONFIG_YML parameter from job arguments")
-
-    for arg in sys.argv[1:]:
-        if arg.upper().startswith("CONFIG_YML="):
-            filename = arg.split("=", 1)[1].strip()
-            break
-
-    if not filename:
-        logger.error("CONFIG_YML parameter not provided")
-        raise ValueError(
-            "CONFIG_YML parameter is mandatory (e.g., CONFIG_YML=table_topic_config.yml)"
-        )
-
     parent_dir = os.path.dirname(os.getcwd())
     yaml_path = os.path.join(parent_dir, "config", filename)
-    logger.info(f"Resolved configuration path: {yaml_path}")
 
-    if not os.path.exists(yaml_path):
-        logger.error(f"Configuration file does not exist: {yaml_path}")
-        raise FileNotFoundError(f"Config file not found: {yaml_path}")
+    logger.info(f"Loading pipeline configuration from {yaml_path}")
 
-    logger.info(f"Loading pipeline configuration from YAML: {filename}")
     with open(yaml_path, "r") as f:
-        config = yaml.safe_load(f)
-    logger.info("Pipeline configuration loaded successfully")
-    return config
+        return yaml.safe_load(f)
 
 
 def get_output_table_name(config: dict) -> str:

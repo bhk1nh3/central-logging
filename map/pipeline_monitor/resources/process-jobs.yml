@@ -26,10 +26,8 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
-            parameters:
-              - CONFIG_YML=table_topic_config.yml
               - INCLUDE=ALL
-              - EXCLUDE=SMT
+              - EXCLUDE=SMT,SMT_ND
           job_cluster_key: dbw-jc-dbr-16-4lts-test
 
         # Task 2: Run Kafka Monitor (parallel with Task 1)
@@ -37,8 +35,6 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/kafka_monitoring_job.py
             source: WORKSPACE
-            parameters:
-              - CONFIG_YML=table_topic_config.yml,table_topic_config_smt.yml
           libraries:
             - pypi:
                 package: aiohttp==3.12.15
@@ -53,8 +49,7 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/monitoring_final_table_builder.py
             source: WORKSPACE
             parameters:
-              - CONFIG_YML=table_topic_config.yml
-              - INCLUDE=ALL
+              - INCLUDE=ALL,SMT_ND
               - EXCLUDE=SMT
           job_cluster_key: dbw-jc-dbr-16-4lts-test
       job_clusters:
@@ -90,8 +85,7 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
             parameters:
-              - CONFIG_YML=table_topic_config_smt.yml
-              - INCLUDE=SMT
+              - INCLUDE=SMT,SMT_ND
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-32-8lts-new
 
@@ -103,7 +97,6 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/monitoring_final_table_builder.py
             source: WORKSPACE
             parameters:
-              - CONFIG_YML=table_topic_config_smt.yml
               - INCLUDE=SMT
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-32-8lts-new

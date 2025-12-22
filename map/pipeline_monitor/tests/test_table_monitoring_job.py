@@ -113,30 +113,30 @@ def inject_spark(monkeypatch, mock_spark):
     monkeypatch.setitem(table_monitoring_job.__dict__, 'spark', mock_spark)
 
 
-# def test_load_pipeline_config_success():
-#     """Test successful loading of YAML configuration."""
-#     yaml_content = """
-# OUTPUT_TABLE: x_ops_raw_structured.shared_pipeline_monitoring
-# plants:
-#   AnP:
-#     sap_plant_id: "0850"
-#   HtvP:
-#     sap_plant_id: "6580"
-# pipelines:
-#   MWS:
-#     tables:
-#       - name: "test_table"
-#         exclude_plants: []
-# """
-#     with patch("builtins.open", mock_open(read_data=yaml_content)), \
-#             patch("os.path.dirname", return_value="/parent/dir"), \
-#             patch("os.getcwd", return_value="/current/dir"):
-#         config = table_monitoring_job.load_pipeline_config("plant_config.yml")
-#
-#         assert config["OUTPUT_TABLE"] == "x_ops_raw_structured.shared_pipeline_monitoring"
-#         assert "AnP" in config["plants"]
-#         assert config["plants"]["AnP"]["sap_plant_id"] == "0850"
-#         assert "MWS" in config["pipelines"]
+def test_load_pipeline_config_success():
+    """Test successful loading of YAML configuration."""
+    yaml_content = """
+OUTPUT_TABLE: x_ops_raw_structured.shared_pipeline_monitoring
+plants:
+  AnP:
+    sap_plant_id: "0850"
+  HtvP:
+    sap_plant_id: "6580"
+pipelines:
+  MWS:
+    tables:
+      - name: "test_table"
+        exclude_plants: []
+"""
+    with patch("builtins.open", mock_open(read_data=yaml_content)), \
+            patch("os.path.dirname", return_value="/parent/dir"), \
+            patch("os.getcwd", return_value="/current/dir"):
+        config = table_monitoring_job.load_pipeline_config("plant_config.yml")
+
+        assert config["OUTPUT_TABLE"] == "x_ops_raw_structured.shared_pipeline_monitoring"
+        assert "AnP" in config["plants"]
+        assert config["plants"]["AnP"]["sap_plant_id"] == "0850"
+        assert "MWS" in config["pipelines"]
 
 
 def test_get_output_table_name_success(sample_config):

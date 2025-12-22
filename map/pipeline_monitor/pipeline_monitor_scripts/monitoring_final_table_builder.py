@@ -71,36 +71,18 @@ def filter_pipelines(all_pipelines: Dict) -> Dict:
     return pipelines
 
 
-def load_config() -> Dict:
+def load_config(filename: str = "table_topic_config.yml") -> Dict:
     """
-    Load the Kafka metrics pipeline configuration from a YAML file.
+    Load the pipeline configuration from a YAML file.
 
+    @param filename: Name of the YAML configuration file (default: 'topics.yml').
     @return: Dictionary containing the pipeline configuration.
     """
-    filename = None
-    for arg in sys.argv[1:]:
-        if arg.upper().startswith("CONFIG_YML="):
-            filename = arg.split("=", 1)[1].strip()
-            break
-
-    if not filename:
-        logger.error("CONFIG_YML parameter not provided")
-        raise ValueError(
-            "CONFIG_YML parameter is mandatory (e.g., CONFIG_YML=table_topic_config.yml)"
-        )
-
+    logger.info(f"Loading configuration from {filename}")
     parent_dir = os.path.dirname(os.getcwd())
     yaml_path = os.path.join(parent_dir, "config", filename)
-    logger.info(f"Loading configuration from YAML: {yaml_path}")
-
-    if not os.path.exists(yaml_path):
-        logger.error(f"Configuration file does not exist: {yaml_path}")
-        raise FileNotFoundError(f"Config file not found: {yaml_path}")
-
     with open(yaml_path, "r") as f:
         config = yaml.safe_load(f)
-
-    logger.info("Pipeline configuration loaded successfully")
     return config
 
 
@@ -354,7 +336,7 @@ def main() -> None:
     """
     Main entry point for consolidated pipeline-Kafka mapping job.
     """
-    config = load_config()
+    config = load_config("table_topic_config.yml")
     output_table = get_table_name(config, "mapping_output_table")
     create_monitoring_table(output_table)
     process_consolidated_mapping(config, output_table)
