@@ -269,7 +269,7 @@ def compute_kafka_offset_stats(
 def compute_offset_completeness(df: DataFrame) -> DataFrame:
     """
     Computes missing offsets, missing count, and completeness percentage.
-    @param grouped_df: provides min and max kafka_offset
+    @param stats_df: provides min and max kafka_offset
 
     @return: DataFrame containing missing offsets, missing count, and completeness percentage
     """
@@ -395,8 +395,8 @@ def calculate_completeness_metrics_for_tables(
         kafka_offset=kafka_offset
     )
 
-    completeness_df = compute_offset_completeness(grouped_df).cache()
-    compute_full_missing_df = compute_full_missing_record(grouped_df,start_date, end_date).cache()
+    completeness_df = compute_offset_completeness(stats_df).cache()
+    compute_full_missing_df = compute_full_missing_record(stats_df,start_date, end_date).cache()
 
     completeness_df.unionByName(compute_full_missing_df)
 
