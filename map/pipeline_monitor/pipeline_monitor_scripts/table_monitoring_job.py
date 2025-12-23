@@ -8,6 +8,8 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import os
 import yaml
+import re
+from typing import List, Dict
 from typing import Optional
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
@@ -136,6 +138,71 @@ def fetch_latest_modification_times(
         ])
         return spark.createDataFrame([], empty_schema)
 
+def discover_tables_from_pattern(pattern: str) -> List[str]:
+    """
+    Discover tables in a given catalog and schema that match a wildcard or regex-based table name pattern.
+
+    @param pattern: Fully qualified table pattern in the format <catalog>.<schema>.<table_pattern>.
+                    Supports:
+                      - Wildcard '*' (e.g., table_*)
+                      - Regex ending with '$'
+    @return: List of fully qualified table names that match the pattern.
+    @raises ValueError: If the pattern format is invalid.
+    @raises Exception: If Spark catalog access fails or another error occurs.
+    """
+    logger.info("Starting table discovery for pattern: %s", pattern)
+
+    # Input validation
+    if not pattern or pattern.count(".") < 2:
+        raise ValueError(
+            "Pattern must be in the format <catalog>.<schema>.<table_pattern>"
+        )
+
+    try:
+        catalog, schema, table_pattern = pattern.split(".", 2)
+        logger.debug(
+            "Parsed pattern - catalog: %s, schema: %s, table_pattern: %s",
+            catalog, schema, table_pattern
+        )
+
+        # Normalize wildcard-only patterns
+        if table_pattern.startswith("*"):
+            table_pattern = f".{table_pattern}"
+
+        # Convert wildcard to regex
+        regex_pattern = table_pattern.replace("*", ".*")
+        compiled_regex = re.compile(regex_pattern)
+
+        logger.debug("Compiled regex pattern: %s", regex_pattern)
+
+        logger.info(
+            "Fetching tables from catalog '%s', schema '%s'",
+            catalog, schema
+        )
+
+        schema_tables = spark.catalog.listTables(f"{catalog}.{schema}")
+
+        matched_tables: List[str] = []
+
+        for table_info in schema_tables:
+            if compiled_regex.match(table_info.name):
+                matched_table = f"{catalog}.{schema}.{table_info.name}"
+                matched_tables.append(matched_table)
+                logger.debug("Matched table: %s", matched_table)
+
+        logger.info(
+            "Table discovery completed. %d tables matched.",
+            len(matched_tables)
+        )
+
+        return matched_tables
+
+    except Exception:
+        logger.exception(
+            "Failed to discover tables for pattern: %s", pattern
+        )
+        raise
+
 
 def process_single_table(
     pipeline_name: str,
@@ -226,22 +293,58 @@ def process_single_table(
 
 def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     """
-    Normalize pipeline configuration.
+    Normalize pipeline configuration by applying defaults and expanding table name patterns into explicit table entries.
 
-    @param pipeline_data: Pipeline configuration dictionary.
-    @return: Tuple of
-             (plant_id_column, threshold_minutes, timestamp_column, table_configs)
+    @param pipeline_data: Raw pipeline configuration dictionary.
+    @return: Tuple containing:
+             - plant_id_column (str): Plant ID column name.
+             - threshold_minutes (int):  threshold in minutes.
+             - timestamp_column (str): Partitioned date column.
+             - table_config_list (List[Dict]): Expanded table-level configurations with fully qualified table names.
     """
-    plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
-    threshold_minutes = pipeline_data.get("threshold_minutes", 60)
-    timestamp_column = pipeline_data.get("partitioned_date_column")
+    plant_id_column: str = pipeline_data.get("plant_id_column", "sap_plant_id")
+    threshold_minutes: int = pipeline_data.get("threshold_minutes", 60)
+    timestamp_column: str = pipeline_data.get("partitioned_date_column")
 
+    # Single-table configuration
     if "table" in pipeline_data:
-        table_configs = [pipeline_data]
-    else:
-        table_configs = pipeline_data.get("tables", pipeline_data.get("items", []))
+        return (
+            plant_id_column,
+            threshold_minutes,
+            timestamp_column,
+            [pipeline_data],
+        )
 
-    return plant_id_column, threshold_minutes, timestamp_column, table_configs
+    table_configs: List[Dict] = pipeline_data.get("tables", pipeline_data.get("items", []))
+
+    table_config_list: List[Dict] = []
+
+    for table_config in table_configs:
+        table_name: str = table_config.get("table")
+
+        # Detect wildcard or regex pattern
+        is_pattern = (
+            table_name
+            and ("*" in table_name or table_name.endswith("$"))
+        )
+
+        if is_pattern:
+            discovered_tables = discover_tables_from_pattern(table_name)
+
+            for discovered_table in discovered_tables:
+                expanded_config = table_config.copy()
+                expanded_config["table"] = discovered_table
+                table_config_list.append(expanded_config)
+        else:
+            table_config_list.append(table_config)
+
+    return (
+        plant_id_column,
+        threshold_minutes,
+        timestamp_column,
+        table_config_list,
+    )
+
 
 
 def process_pipeline_monitoring_data(
