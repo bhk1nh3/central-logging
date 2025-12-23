@@ -1,3 +1,11 @@
+"""
+Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 import os
 import sys
 import re
@@ -50,12 +58,19 @@ def filter_pipelines(all_pipelines: dict) -> dict:
         logger.error("Invalid parameters: EXCLUDE=ALL without INCLUDE")
         raise ValueError("EXCLUDE=ALL requires INCLUDE to be set")
 
+    # If EXCLUDE=ALL, run only pipelines explicitly listed in INCLUDE
     if "ALL" in exclude:
         pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
+
+    # If INCLUDE=ALL, run all pipelines except those listed in EXCLUDE
     elif "ALL" in include:
         pipelines = {k: v for k, v in all_pipelines.items() if k.upper() not in exclude}
+
+    # If specific pipelines are included, run only those
     elif include:
         pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
+
+    # If no INCLUDE or EXCLUDE is provided, run all pipelines
     else:
         pipelines = all_pipelines
 
@@ -281,14 +296,11 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     threshold_minutes: int = pipeline_data.get("threshold_minutes", 60)
     timestamp_column: str = pipeline_data.get("partitioned_date_column")
 
-    # Handle single-table configuration (early return)
     if "table" in pipeline_data:
         return plant_id_column, threshold_minutes, timestamp_column, [pipeline_data]
 
-    # Extract table configurations
     table_configs: List[Dict] = pipeline_data.get("tables") or pipeline_data.get("items", [])
 
-    # Expand patterns and build final list
     table_config_list: List[Dict] = []
     for table_config in table_configs:
         table_name: str = table_config.get("table")
@@ -357,7 +369,12 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
 
 def main() -> None:
     """
-    Main entry point to start the table monitoring job.
+    Execute the monitoring workflow:
+    1. Load configuration.
+    2. Get the output table name.
+    3. Create the monitoring table if it doesn't exist.
+    4. Collect latest modification data for plants with appropriate thresholds.
+    5. Save results to the Delta table.
     """
     logger.info("Starting table monitoring job")
     config = load_pipeline_config()

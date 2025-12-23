@@ -29,7 +29,7 @@ resources:
             parameters:
               - INCLUDE=ALL
               - EXCLUDE=SMT,SMT_ND
-          job_cluster_key: dbw-jc-dbr-16-4lts-test
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
 
         # Task 2: Run Kafka Monitor (parallel with Task 1)
         - task_key: kafka_monitor_task
@@ -39,7 +39,7 @@ resources:
           libraries:
             - pypi:
                 package: aiohttp==3.12.15
-          job_cluster_key: dbw-jc-dbr-16-4lts-test
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
 
         # Task 3: Run Table-Topic Mapping (depends on Task 1 & 2)
         - task_key: table_topic_mapping_task
@@ -52,9 +52,9 @@ resources:
             parameters:
               - INCLUDE=ALL
               - EXCLUDE=SMT,SMT_ND
-          job_cluster_key: dbw-jc-dbr-16-4lts-test
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
       job_clusters:
-        - job_cluster_key: dbw-jc-dbr-16-4lts-test
+        - job_cluster_key: dbw-jc-dbr-16-4lts-all
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
@@ -135,16 +135,16 @@ resources:
             parameters:
               - INCLUDE=SMT_ND
               - EXCLUDE=ALL
-          job_cluster_key: dbw-jc-dbr-32-8lts-nd
+          job_cluster_key: dbw-jc-dbr-16-4lts-nd
       job_clusters:
-        - job_cluster_key: dbw-jc-dbr-32-8lts-nd
+        - job_cluster_key: dbw-jc-dbr-16-4lts-nd
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-            node_type_id: Standard_D8d_v4
+            node_type_id: Standard_D4d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW

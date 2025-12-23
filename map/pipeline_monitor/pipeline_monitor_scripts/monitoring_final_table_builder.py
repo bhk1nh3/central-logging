@@ -54,12 +54,19 @@ def filter_pipelines(all_pipelines: Dict) -> Dict:
         logger.error("EXCLUDE=ALL requires INCLUDE to be set")
         raise ValueError("EXCLUDE=ALL requires INCLUDE to be set")
 
+    # If EXCLUDE=ALL, run only pipelines explicitly listed in INCLUDE
     if "ALL" in exclude:
         pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
+
+    # If INCLUDE=ALL, run all pipelines except those listed in EXCLUDE
     elif "ALL" in include:
         pipelines = {k: v for k, v in all_pipelines.items() if k.upper() not in exclude}
+
+    # If specific pipelines are included, run only those
     elif include:
         pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
+
+    # If no INCLUDE or EXCLUDE is provided, run all pipelines
     else:
         pipelines = all_pipelines
 
@@ -334,7 +341,22 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
 
 def main() -> None:
     """
-    Main entry point for consolidated pipeline-Kafka mapping job.
+    Main entry point for consolidated pipeline-Kafka mapping process.
+
+    Process Flow:
+        1. Load configuration from topics.yml (single config file)
+        2. Construct fully qualified output table name with catalog
+        3. Create Delta consolidated table if not exists
+        4. Build mappings directly from topics.yml
+        5. Join with latest pipeline monitoring and Kafka metrics data
+        6. Calculate health metrics and status
+        7. Write consolidated results to Delta table
+
+    Health Status Logic:
+        - GREEN: Table fresh + Kafka active (healthy pipeline)
+        - YELLOW: Table fresh + No Kafka activity (warning)
+        - RED: Table stale + Kafka active (critical - data not flowing)
+        - ORANGE: Table stale + No Kafka activity (both inactive)
     """
     config = load_config("table_topic_config.yml")
     output_table = get_table_name(config, "mapping_output_table")
@@ -345,4 +367,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
