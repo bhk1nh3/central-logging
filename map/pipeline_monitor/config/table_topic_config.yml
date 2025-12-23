@@ -259,10 +259,11 @@ pipelines:
         exclude_plants: [ "AnP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "NhP", "SzhP", "WujP"]
 
   SMT_ND:
-    partitioned_date_column: "eventheader.eventcreatedat"
+    partitioned_date_column: "eventcreatedat"
     plant_id_column: "mesplantid"
     tables:
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.nd_inspections_axa_failures"
+      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.nd_*"
+        threshold_minutes: 1440
         exclude_plants: [ "CaP", "CeaP", "WujP" ]
 
 
