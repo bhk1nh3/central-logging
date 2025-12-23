@@ -84,8 +84,8 @@ def get_schemas() -> tuple[StructType, StructType, StructType] :
         StructField("pipeline_process_date", DateType(), True),
         StructField("kafka_partition", IntegerType(), True),
         StructField("actual_count", IntegerType(), True),
-        StructField("missing_offsets", ArrayType(IntegerType()), True),
         StructField("missing_count", IntegerType(), True),
+        StructField("missing_offsets", ArrayType(IntegerType()), True),
         StructField("completeness_percentage", DoubleType(), True)
     ])
 
@@ -328,6 +328,16 @@ def compute_full_missing_record(stats_df: DataFrame, start_date:str, end_date:st
     """
     _, _, FULL_MISSING_SCHEMA = get_schemas()
 
+    final_cols = [
+        "sap_plant_id",
+        "pipeline_process_date",
+        "kafka_partition",
+        "actual_count",
+        "missing_count",
+        "missing_offsets",
+        "completeness_percentage"
+    ]
+
     plants_df     = stats_df.select("sap_plant_id").distinct()
     partitions_df = stats_df.select("kafka_partition").distinct()
 
@@ -351,7 +361,7 @@ def compute_full_missing_record(stats_df: DataFrame, start_date:str, end_date:st
         .withColumn("missing_offsets", F.array())
         .withColumn("missing_count", F.lit(0))
         .withColumn("completeness_percentage", F.lit(0))
-    )
+    ).select(*final_cols)
 
     return spark.createDataFrame([], FULL_MISSING_SCHEMA) if full_missing_df.limit(1).count() == 0 else full_missing_df
 
