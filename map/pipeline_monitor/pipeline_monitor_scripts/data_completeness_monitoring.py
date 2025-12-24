@@ -157,6 +157,7 @@ def compute_kafka_offset_stats(
         plant_id_list: list[str],
         plant_id_column: str,
         pipeline_process_date: str,
+        partition_year: str,
         kafka_offset: str,
         kafka_partition: str,
 ) -> tuple[DataFrame, datetime.date, datetime.date]:
@@ -168,6 +169,7 @@ def compute_kafka_offset_stats(
     @param plant_id_list: List of plant IDs to include
     @param plant_id_column: Column name for plant ID
     @param pipeline_process_date: Timestamp/date column for pipeline processing
+    @param partition_year : Partition year column name
     @param kafka_offset: Kafka offset column name
     @param kafka_partition : Kafka partition column name
 
@@ -198,8 +200,9 @@ def compute_kafka_offset_stats(
     normalizes plant IDs (for SMT pipelines) using predefined mappings, and aggregates
     Kafka offsets per plant and processing date.
     """
+    year_list = [start_date.year,end_date.year]
 
-    input_df = spark.table(input_table)
+    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list) & F.year(F.col(partition_year)).isin(year_list))
 
     # handling tables without kafka_partition
     if kafka_partition not in input_df.columns:
@@ -219,6 +222,7 @@ def compute_kafka_offset_stats(
             F.col("sap_plant_id").isin(plant_id_list) &
             F.col("pipeline_process_date").between(start_date, end_date)
         )
+        .repartition(100,"sap_plant_id")
         .dropDuplicates(
             ["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"]
         )
@@ -373,6 +377,7 @@ def calculate_completeness_metrics_for_tables(
         included_plants: list[str],
         excluded_plants: list[str],
         pipeline_process_date: str,
+        partition_year:str,
         kafka_partition: str,
         kafka_offset: str,
         plant_mapping_df: DataFrame
@@ -401,6 +406,7 @@ def calculate_completeness_metrics_for_tables(
         plant_id_list=included_plants,
         plant_id_column=plant_id_column,
         pipeline_process_date=pipeline_process_date,
+        partition_year=partition_year,
         kafka_partition=kafka_partition,
         kafka_offset=kafka_offset
     )
@@ -479,6 +485,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
             included_plants=included_plants,
             excluded_plants=list(excluded_plants),
             pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
+            partition_year=pipeline_info.get("partition_year_column",pipeline_info.get("pipeline_process_timestamp_column")),
             kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
             kafka_offset=pipeline_info.get("kafka_offset_column", "kafka_offset"),
             plant_mapping_df=plant_mapping_df
