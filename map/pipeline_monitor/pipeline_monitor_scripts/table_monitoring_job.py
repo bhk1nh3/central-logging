@@ -6,80 +6,16 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import os
-import sys
 import re
-import yaml
-from typing import Optional, Set
-from typing import Dict, List
+from typing import Optional, List, Dict
 from pyspark.sql import functions as F, DataFrame
 from datetime import datetime, timedelta
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from logging_setup import setup_logging
+from common_functions import load_config, get_output_table_name, filter_pipelines
 
 logger = setup_logging()
-
-
-def parse_include_exclude() -> tuple[Set[str], Set[str]]:
-    """
-    Parse INCLUDE and EXCLUDE pipelines from job parameters.
-
-    @return: Tuple containing sets of included and excluded pipeline names.
-    """
-    include = set()
-    exclude = set()
-
-    for arg in sys.argv[1:]:
-        if "=" not in arg:
-            continue
-        key, value = arg.split("=", 1)
-        value = value.strip().upper()
-        if key.upper() == "INCLUDE":
-            include = {v.strip() for v in value.split(",")}
-        elif key.upper() == "EXCLUDE":
-            exclude = {v.strip() for v in value.split(",")}
-
-    logger.info(f"Parsed INCLUDE={include}, EXCLUDE={exclude}")
-    return include, exclude
-
-
-def filter_pipelines(all_pipelines: dict) -> dict:
-    """
-    Filter pipelines based on INCLUDE and EXCLUDE parameters.
-
-    @param all_pipelines: Dictionary of all pipelines from config.
-    @return: Dictionary of pipelines selected to run after filtering.
-    """
-    include, exclude = parse_include_exclude()
-    logger.info(f"Filtering pipelines with INCLUDE={include} and EXCLUDE={exclude}")
-
-    if exclude == {"ALL"} and not include:
-        logger.error("Invalid parameters: EXCLUDE=ALL without INCLUDE")
-        raise ValueError("EXCLUDE=ALL requires INCLUDE to be set")
-
-    # If EXCLUDE=ALL, run only pipelines explicitly listed in INCLUDE
-    if "ALL" in exclude:
-        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
-
-    # If INCLUDE=ALL, run all pipelines except those listed in EXCLUDE
-    elif "ALL" in include:
-        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() not in exclude}
-
-    # If specific pipelines are included, run only those
-    elif include:
-        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
-
-    # If no INCLUDE or EXCLUDE is provided, run all pipelines
-    else:
-        pipelines = all_pipelines
-
-    if not pipelines:
-        logger.error("No pipelines selected after INCLUDE / EXCLUDE filtering")
-        raise ValueError("No pipelines selected after INCLUDE/EXCLUDE filtering")
-
-    logger.info(f"Final pipelines to run: {list(pipelines.keys())}")
-    return pipelines
 
 
 def discover_tables_from_pattern(pattern: str) -> List[str]:
@@ -116,39 +52,6 @@ def discover_tables_from_pattern(pattern: str) -> List[str]:
     except Exception:
         logger.exception("Failed to discover tables for pattern: %s", pattern)
         raise
-
-
-def load_pipeline_config(filename: str = "table_topic_config.yml") -> dict:
-    """
-    Load pipeline configuration from YAML file.
-
-    @param filename: Name of the YAML configuration file.
-    @return: Parsed configuration dictionary.
-    """
-    parent_dir = os.path.dirname(os.getcwd())
-    yaml_path = os.path.join(parent_dir, "config", filename)
-
-    logger.info(f"Loading pipeline configuration from {yaml_path}")
-
-    with open(yaml_path, "r") as f:
-        return yaml.safe_load(f)
-
-
-def get_output_table_name(config: dict) -> str:
-    """
-    Construct the fully qualified Delta table name for monitoring output.
-
-    @param config: Pipeline configuration dictionary.
-    @return: Fully qualified output table name.
-    """
-    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    if not catalog:
-        logger.error("DATABRICKS_CATALOG_NAME environment variable not set")
-        raise EnvironmentError("DATABRICKS_CATALOG_NAME not set")
-
-    table_name = f"{catalog}.{config['table_monitoring_output']}"
-    logger.info(f"Output table name resolved: {table_name}")
-    return table_name
 
 
 def create_monitoring_table(output_table: str) -> None:
@@ -377,8 +280,8 @@ def main() -> None:
     5. Save results to the Delta table.
     """
     logger.info("Starting table monitoring job")
-    config = load_pipeline_config()
-    output_table = get_output_table_name(config)
+    config = load_config("table_topic_config.yml")
+    output_table = get_output_table_name(config, config_key="table_monitoring_output")
     create_monitoring_table(output_table)
     process_pipeline_monitoring_data(config, output_table)
     logger.info("Table monitoring job completed successfully")

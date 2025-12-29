@@ -6,8 +6,6 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import os
-import yaml
 import asyncio
 import aiohttp
 import concurrent.futures
@@ -15,40 +13,9 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Tuple, Any, Coroutine
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, DateType
 from logging_setup import setup_logging
+from common_functions import load_config, get_output_table_name, normalize_pipeline_config
 
 logger = setup_logging()
-
-
-def load_config(filename: str = "table_topic_config.yml") -> Dict[str, Any]:
-    """
-    Load the Kafka metrics pipeline configuration from a YAML file.
-
-    @param filename: Name of the YAML configuration file (default: 'topics.yml').
-    @return: Dictionary containing the pipeline configuration.
-    """
-    logger.info(f"Loading configuration from {filename}")
-    parent_dir = os.path.dirname(os.getcwd())
-    yaml_path = os.path.join(parent_dir, "config", filename)
-    with open(yaml_path, "r") as f:
-        config = yaml.safe_load(f)
-    return config
-
-
-def get_output_table_name(config: Dict[str, Any]) -> str:
-    """
-    Build the fully qualified output Delta table name using catalog and configuration.
-
-    @param config: Dictionary containing the configuration with 'kafka_monitoring_output' key.
-    @return: Fully qualified Delta table name as a string.
-    """
-    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    if catalog:
-        logger.info(f"Catalog used from env: {catalog}")
-    else:
-        logger.error("DATABRICKS_CATALOG_NAME not set.")
-
-    output_table = f"{catalog}.{config['kafka_monitoring_output']}"
-    return output_table
 
 
 def get_kafka_metrics_schema() -> StructType:
@@ -69,28 +36,6 @@ def get_kafka_metrics_schema() -> StructType:
         StructField("processed_at", TimestampType(), True),
         StructField("date", DateType(), True),
     ])
-
-
-def normalize_pipeline_config(pipeline_data: dict) -> list:
-    """
-    Normalize pipeline configuration to extract table configs.
-    Supports three formats:
-    1. Direct config with 'table'/'topic' key: {table: "...", topic: "...", exclude_plants: [...]}
-    2. Config with 'tables' list: {plant_id_column: "...", tables: [{table: "...", topic: "..."}, ...]}
-    3. Legacy 'items' list: {plant_id_column: "...", items: [{table: "...", topic: "..."}, ...]}
-
-    @param pipeline_data: Pipeline configuration dictionary or list.
-    @return: List of table/topic configuration dictionaries
-    """
-    if isinstance(pipeline_data, list):
-        return pipeline_data
-    if isinstance(pipeline_data, dict):
-        if "table" in pipeline_data or "topic" in pipeline_data:
-            return [pipeline_data]
-        else:
-            return pipeline_data.get("topics", pipeline_data.get("tables", pipeline_data.get("items", [])))
-
-    return []
 
 
 async def fetch_single_metric(session: aiohttp.ClientSession, url: str, payload: Dict[str, Any],
@@ -351,7 +296,7 @@ def main() -> None:
     Main entry point for Kafka metrics monitoring workflow.
     """
     config = load_config("table_topic_config.yml")
-    output_table = get_output_table_name(config)
+    output_table = get_output_table_name(config, config_key="kafka_monitoring_output")
     process_kafka_metrics_monitoring(config, output_table)
 
 

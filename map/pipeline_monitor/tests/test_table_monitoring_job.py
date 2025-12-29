@@ -14,6 +14,8 @@ from map.pipeline_monitor.pipeline_monitor_scripts import table_monitoring_job
 
 pytest_plugins = ('pytest_asyncio',)
 sys.modules['logging_setup'] = MagicMock()
+sys.modules['common_functions'] = MagicMock()
+
 
 @pytest.fixture
 def sample_config():
@@ -49,6 +51,7 @@ def sample_config():
             }
         }
     }
+
 
 @pytest.fixture
 def mock_spark():
@@ -113,38 +116,22 @@ def inject_spark(monkeypatch, mock_spark):
     monkeypatch.setitem(table_monitoring_job.__dict__, 'spark', mock_spark)
 
 
-def test_load_pipeline_config_success():
-    """Test successful loading of YAML configuration."""
-    yaml_content = """
-OUTPUT_TABLE: x_ops_raw_structured.shared_pipeline_monitoring
-plants:
-  AnP:
-    sap_plant_id: "0850"
-  HtvP:
-    sap_plant_id: "6580"
-pipelines:
-  MWS:
-    tables:
-      - name: "test_table"
-        exclude_plants: []
-"""
-    with patch("builtins.open", mock_open(read_data=yaml_content)), \
-            patch("os.path.dirname", return_value="/parent/dir"), \
-            patch("os.getcwd", return_value="/current/dir"):
-        config = table_monitoring_job.load_pipeline_config("plant_config.yml")
+def test_discover_tables_from_pattern_success(mock_spark, monkeypatch):
+    """Test successful table pattern discovery."""
+    inject_spark(monkeypatch, mock_spark)
 
-        assert config["OUTPUT_TABLE"] == "x_ops_raw_structured.shared_pipeline_monitoring"
-        assert "AnP" in config["plants"]
-        assert config["plants"]["AnP"]["sap_plant_id"] == "0850"
-        assert "MWS" in config["pipelines"]
+    mock_table1 = MagicMock()
+    mock_table1.name = "test_table_1"
+    mock_table2 = MagicMock()
+    mock_table2.name = "test_table_2"
 
+    mock_spark.catalog.listTables.return_value = [mock_table1, mock_table2]
 
-def test_get_output_table_name_success(sample_config):
-    """Test successful generation of output table name."""
-    with patch.dict(os.environ, {"DATABRICKS_CATALOG_NAME": "production_catalog"}):
-        table_name = table_monitoring_job.get_output_table_name(sample_config)
+    result = table_monitoring_job.discover_tables_from_pattern("catalog.schema.test_*")
 
-        assert table_name == "production_catalog.x_ops_raw_structured.shared_pipeline_monitoring"
+    assert len(result) == 2
+    assert "catalog.schema.test_table_1" in result
+    assert "catalog.schema.test_table_2" in result
 
 
 def test_create_monitoring_table_success(mock_spark, monkeypatch):
@@ -192,12 +179,16 @@ def test_fetch_latest_modification_times_success(
 
 
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.filter_pipelines')
 def test_process_pipeline_monitoring_data_success(
-        mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
+        mock_filter, mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
 ):
     """Test successful processing of pipeline monitoring data."""
     inject_spark(monkeypatch, mock_spark)
     table_monitoring_output = "test_catalog.test_schema.monitoring_table"
+
+    # Mock filter_pipelines to return the config pipelines
+    mock_filter.return_value = sample_config["pipelines"]
 
     mock_spark.createDataFrame.return_value = mock_dataframe_chain
     mock_fetch.return_value = mock_dataframe_chain
@@ -212,7 +203,7 @@ def test_process_pipeline_monitoring_data_success(
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_pipeline_monitoring_data')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.create_monitoring_table')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.get_output_table_name')
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.load_pipeline_config')
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.load_config')
 def test_main_success(
         mock_load_config, mock_get_table, mock_create, mock_process, sample_config
 ):
@@ -223,9 +214,8 @@ def test_main_success(
     table_monitoring_job.main()
 
     mock_load_config.assert_called_once()
-    mock_get_table.assert_called_once_with(sample_config)
+    mock_get_table.assert_called_once_with(sample_config, config_key="table_monitoring_output")
     mock_create.assert_called_once_with("test_catalog.test_schema.monitoring_table")
     mock_process.assert_called_once_with(
         sample_config, "test_catalog.test_schema.monitoring_table"
     )
-

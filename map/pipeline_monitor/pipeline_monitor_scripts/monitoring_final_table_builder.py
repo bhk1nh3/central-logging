@@ -6,114 +6,13 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import os
-import sys
-import yaml
 from pyspark.sql import DataFrame, functions as F
 from pyspark.sql.window import Window
-from typing import Dict, List, Set
+from typing import Dict, List
 from logging_setup import setup_logging
+from common_functions import load_config, get_output_table_name, filter_pipelines, normalize_pipeline_config
 
 logger = setup_logging()
-
-
-def parse_include_exclude() -> tuple[Set[str], Set[str]]:
-    """
-    Parse INCLUDE and EXCLUDE pipelines from job parameters.
-
-    @return: Tuple containing sets of included and excluded pipeline names.
-    """
-    include = set()
-    exclude = set()
-
-    for arg in sys.argv[1:]:
-        if "=" not in arg:
-            continue
-        key, value = arg.split("=", 1)
-        value = value.strip().upper()
-        if key.upper() == "INCLUDE":
-            include = {v.strip() for v in value.split(",") if v.strip()}
-        elif key.upper() == "EXCLUDE":
-            exclude = {v.strip() for v in value.split(",") if v.strip()}
-
-    logger.info(f"Parsed INCLUDE={include}, EXCLUDE={exclude}")
-    return include, exclude
-
-
-def filter_pipelines(all_pipelines: Dict) -> Dict:
-    """
-    Filter pipelines based on INCLUDE and EXCLUDE parameters.
-
-    @param all_pipelines: Dictionary of all pipelines from config.
-    @return: Dictionary of pipelines selected to run after filtering.
-    """
-    include, exclude = parse_include_exclude()
-    logger.info(f"Filtering pipelines with INCLUDE={include} and EXCLUDE={exclude}")
-
-    if exclude == {"ALL"} and not include:
-        logger.error("EXCLUDE=ALL requires INCLUDE to be set")
-        raise ValueError("EXCLUDE=ALL requires INCLUDE to be set")
-
-    # If EXCLUDE=ALL, run only pipelines explicitly listed in INCLUDE
-    if "ALL" in exclude:
-        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
-
-    # If INCLUDE=ALL, run all pipelines except those listed in EXCLUDE
-    elif "ALL" in include:
-        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() not in exclude}
-
-    # If specific pipelines are included, run only those
-    elif include:
-        pipelines = {k: v for k, v in all_pipelines.items() if k.upper() in include}
-
-    # If no INCLUDE or EXCLUDE is provided, run all pipelines
-    else:
-        pipelines = all_pipelines
-
-    if not pipelines:
-        logger.error("No pipelines selected after INCLUDE/EXCLUDE filtering")
-        raise ValueError("No pipelines selected after INCLUDE / EXCLUDE filtering")
-
-    logger.info(f"Final pipelines to run: {list(pipelines.keys())}")
-    return pipelines
-
-
-def load_config(filename: str = "table_topic_config.yml") -> Dict:
-    """
-    Load the pipeline configuration from a YAML file.
-
-    @param filename: Name of the YAML configuration file (default: 'topics.yml').
-    @return: Dictionary containing the pipeline configuration.
-    """
-    logger.info(f"Loading configuration from {filename}")
-    parent_dir = os.path.dirname(os.getcwd())
-    yaml_path = os.path.join(parent_dir, "config", filename)
-    with open(yaml_path, "r") as f:
-        config = yaml.safe_load(f)
-    return config
-
-
-def get_table_name(config: Dict, key: str) -> str:
-    """
-    Build the fully qualified table name using the catalog and config.
-
-    @param config: Configuration dictionary.
-    @param key: Key in config to retrieve table name.
-    @return: Fully qualified Delta table name as a string.
-    """
-    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    if not catalog:
-        logger.error("DATABRICKS_CATALOG_NAME environment variable not set")
-        raise ValueError("DATABRICKS_CATALOG_NAME environment variable not set")
-
-    table_str = config.get(key)
-    if not table_str:
-        logger.error(f"Configuration key '{key}' not found")
-        raise ValueError(f"Configuration key '{key}' not found")
-
-    full_table_name = f"{catalog}.{table_str}"
-    logger.info(f"Resolved table name for '{key}': {full_table_name}")
-    return full_table_name
 
 
 def create_monitoring_table(output_table: str) -> None:
@@ -153,23 +52,6 @@ def get_latest_records(df: DataFrame, partition_cols: List[str], order_col: str)
         .filter(F.col("rn") == 1)
         .drop("rn")
     )
-
-
-def normalize_pipeline_config(pipeline_data: dict) -> list:
-    """
-    Normalize pipeline configuration to extract table configs.
-
-    @param pipeline_data: Dictionary or list of pipeline configuration.
-    @return: List of table configurations.
-    """
-    if isinstance(pipeline_data, list):
-        return pipeline_data
-    elif isinstance(pipeline_data, dict):
-        if "table" in pipeline_data or "topic" in pipeline_data:
-            return [pipeline_data]
-        else:
-            return pipeline_data.get("tables", pipeline_data.get("items", []))
-    return []
 
 
 def build_mappings_from_config(config: Dict) -> List[Dict]:
@@ -279,8 +161,8 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
     @param config: Loaded pipeline configuration.
     @param output_table: Fully qualified Delta table to write the consolidated mapping.
     """
-    pipeline_table = get_table_name(config, "table_monitoring_output")
-    kafka_table = get_table_name(config, "kafka_monitoring_output")
+    pipeline_table = get_output_table_name(config, config_key="table_monitoring_output")
+    kafka_table = get_output_table_name(config, config_key="kafka_monitoring_output")
 
     pipeline_df = get_latest_records(
         spark.read.table(pipeline_table),
@@ -359,7 +241,7 @@ def main() -> None:
         - ORANGE: Table stale + No Kafka activity (both inactive)
     """
     config = load_config("table_topic_config.yml")
-    output_table = get_table_name(config, "mapping_output_table")
+    output_table = get_output_table_name(config, config_key="mapping_output_table")
     create_monitoring_table(output_table)
     process_consolidated_mapping(config, output_table)
     logger.info("Consolidated pipeline-Kafka mapping completed successfully")
