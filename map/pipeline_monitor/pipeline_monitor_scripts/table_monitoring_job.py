@@ -222,7 +222,7 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     return plant_id_column, threshold_minutes, timestamp_column, table_config_list
 
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
+def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 2) -> None:
     """
     Process all tables in pipelines concurrently and write monitoring data.
 
