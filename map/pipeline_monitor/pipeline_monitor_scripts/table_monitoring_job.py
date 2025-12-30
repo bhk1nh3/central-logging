@@ -181,8 +181,6 @@ def process_single_table(
 
     result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
     logger.info(f"[{input_table}] Monitoring data written successfully")
-    del modification_df
-    del result_df
 
 
 def normalize_pipeline_config(pipeline_data: dict) -> tuple:
@@ -224,7 +222,7 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     return plant_id_column, threshold_minutes, timestamp_column, table_config_list
 
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 2) -> None:
+def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
     """
     Process all tables in pipelines concurrently and write monitoring data.
 
