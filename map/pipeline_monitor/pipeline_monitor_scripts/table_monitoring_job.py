@@ -181,6 +181,8 @@ def process_single_table(
 
     result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
     logger.info(f"[{input_table}] Monitoring data written successfully")
+    del modification_df
+    del result_df
 
 
 def normalize_pipeline_config(pipeline_data: dict) -> tuple:
