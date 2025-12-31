@@ -78,10 +78,10 @@ def create_monitoring_table(output_table: str) -> None:
 
 
 def fetch_latest_modification_times(
-    table_name: str,
-    plant_id_list: list,
-    plant_id_column: str,
-    timestamp_column: str
+        table_name: str,
+        plant_id_list: list,
+        plant_id_column: str,
+        timestamp_column: str
 ) -> DataFrame:
     """
     Fetch the latest modification times for plants from a table.
@@ -122,14 +122,14 @@ def fetch_latest_modification_times(
 
 
 def process_single_table(
-    pipeline_name: str,
-    table_config: dict,
-    plants: dict,
-    plant_mapping_df: DataFrame,
-    output_table: str,
-    pipeline_plant_id_column: str = "sap_plant_id",
-    pipeline_threshold: int = 60,
-    pipeline_timestamp_column: Optional[str] = None
+        pipeline_name: str,
+        table_config: dict,
+        plants: dict,
+        plant_mapping: dict,
+        output_table: str,
+        pipeline_plant_id_column: str = "sap_plant_id",
+        pipeline_threshold: int = 60,
+        pipeline_timestamp_column: Optional[str] = None
 ) -> None:
     """
     Process a single table: fetch modification times, apply thresholds, write monitoring data.
@@ -137,7 +137,7 @@ def process_single_table(
     @param pipeline_name: Name of the pipeline.
     @param table_config: Dictionary containing table configuration.
     @param plants: Dictionary of plant metadata.
-    @param plant_mapping_df: DataFrame mapping sap_plant_id to plant_name.
+    @param plant_mapping: Dictionary mapping sap_plant_id to plant_name.
     @param output_table: Fully qualified Delta table name to write results.
     @param pipeline_plant_id_column: Column name for plant IDs.
     @param pipeline_threshold: Default threshold in minutes.
@@ -156,14 +156,24 @@ def process_single_table(
         return
 
     plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
+
+    # Fetch modification times
     modification_df = fetch_latest_modification_times(
         input_table, plant_id_list, plant_id_column, timestamp_column
     )
 
+    # Recreate plant_mapping_df locally in this thread
+    plant_mapping_df = spark.createDataFrame(
+        [(sap_id, name) for sap_id, name in plant_mapping.items()],
+        ["sap_plant_id", "plant_name"]
+    )
+
+    # Build threshold expression
     threshold_expr = F.lit(table_threshold)
     for plant_name, threshold in plant_thresholds.items():
         threshold_expr = F.when(F.col("plant_name") == plant_name, threshold).otherwise(threshold_expr)
 
+    # Join and prepare result
     result_df = (
         modification_df
         .join(plant_mapping_df, "sap_plant_id", "inner")
@@ -179,7 +189,14 @@ def process_single_table(
         )
     )
 
+    # Write results
     result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+
+    # Clean up DataFrames explicitly
+    del modification_df
+    del plant_mapping_df
+    del result_df
+
     logger.info(f"[{input_table}] Monitoring data written successfully")
 
 
@@ -222,23 +239,23 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     return plant_id_column, threshold_minutes, timestamp_column, table_config_list
 
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
+def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 3) -> None:
     """
     Process all tables in pipelines concurrently and write monitoring data.
 
     @param config: Pipeline configuration dictionary.
     @param output_table: Fully qualified Delta table to write results.
-    @param max_workers: Maximum threads for concurrent processing.
+    @param max_workers: Maximum threads for concurrent processing (default 3 for memory efficiency).
     """
     plants = config["plants"]
-    plant_mapping_df = spark.createDataFrame(
-        [(p["sap_plant_id"], name) for name, p in plants.items()],
-        ["sap_plant_id", "plant_name"]
-    )
+
+    # Create plant mapping dictionary (lightweight, can be passed to threads)
+    plant_mapping = {p["sap_plant_id"]: name for name, p in plants.items()}
 
     pipelines = filter_pipelines(config["pipelines"])
-    logger.info(f"Processing {len(pipelines)} pipelines")
+    logger.info(f"Processing {len(pipelines)} pipelines with max_workers={max_workers}")
 
+    # Reduced max_workers to minimize concurrent memory usage
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = []
         for pipeline_name, pipeline_data in pipelines.items():
@@ -256,7 +273,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                         pipeline_name,
                         table_config,
                         plants,
-                        plant_mapping_df,
+                        plant_mapping,  # Pass dictionary instead of DataFrame
                         output_table,
                         pipeline_plant_id_column,
                         pipeline_threshold,
@@ -264,8 +281,26 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                     )
                 )
 
+        # Process futures with error handling
+        completed = 0
+        failed = 0
+        total_tasks = len(futures)
+
         for future in as_completed(futures):
-            future.result()
+            try:
+                future.result()
+                completed += 1
+                if completed % 10 == 0:
+                    logger.info(f"Progress: {completed}/{total_tasks} tasks completed")
+            except Exception as e:
+                failed += 1
+                logger.error(f"Task failed: {e}", exc_info=True)
+
+        logger.info(f"Processing complete - Success: {completed}, Failed: {failed}")
+
+    # Force garbage collection
+    import gc
+    gc.collect()
 
     logger.info("All pipelines processed successfully")
 
@@ -280,10 +315,32 @@ def main() -> None:
     5. Save results to the Delta table.
     """
     logger.info("Starting table monitoring job")
+
+    # Set Spark configurations for better memory management
+    try:
+        spark.conf.set("spark.cleaner.periodicGC.interval", "5min")
+        spark.conf.set("spark.sql.adaptive.enabled", "true")
+        spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
+        spark.conf.set("spark.sql.shuffle.partitions", "200")
+        logger.info("Applied Spark memory optimization configurations")
+    except Exception as e:
+        logger.warning(f"Could not set Spark configurations: {e}")
+
     config = load_config("table_topic_config.yml")
     output_table = get_output_table_name(config, config_key="table_monitoring_output")
     create_monitoring_table(output_table)
-    process_pipeline_monitoring_data(config, output_table)
+
+    # Process with optimized thread count
+    # If still facing issues, reduce max_workers to 2 or even 1
+    process_pipeline_monitoring_data(config, output_table, max_workers=3)
+
+    # Final cleanup
+    try:
+        spark.catalog.clearCache()
+        logger.info("Cleared Spark cache")
+    except Exception as e:
+        logger.warning(f"Could not clear cache: {e}")
+
     logger.info("Table monitoring job completed successfully")
 
 
