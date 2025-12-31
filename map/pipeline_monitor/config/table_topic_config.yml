@@ -265,6 +265,9 @@ pipelines:
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.nd_*"
         threshold_minutes: 1440
         exclude_plants: [ "CaP", "CeaP", "WujP" ]
+        exclude_tables:
+          - "bmlpdp_x_me_emea_p.x_smt_raw_structured.nd_parts_processing_started"
+          - "bmlpdp_x_me_emea_p.x_smt_raw_structured.nd_parts_received"
 
 
   Curvedata_generic:

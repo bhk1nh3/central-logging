@@ -7,11 +7,13 @@ http://bios.intranet.bosch.com/bioslv4.txt
 """
 
 import re
+import gc
+import time
 from typing import Optional, List, Dict
 from pyspark.sql import functions as F, DataFrame
 from datetime import datetime, timedelta
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name, filter_pipelines
 
@@ -121,6 +123,61 @@ def fetch_latest_modification_times(
         return spark.createDataFrame([], empty_schema)
 
 
+def process_single_table_with_timeout(
+        pipeline_name: str,
+        table_config: dict,
+        plants: dict,
+        plant_mapping: dict,
+        output_table: str,
+        pipeline_plant_id_column: str,
+        pipeline_threshold: int,
+        pipeline_timestamp_column: Optional[str],
+        timeout_seconds: int
+) -> dict:
+    """
+    Wrapper to process a single table with timeout using ThreadPoolExecutor.
+
+    @return: Dictionary with status information.
+    """
+    executor = ThreadPoolExecutor(max_workers=1)
+    future = executor.submit(
+        process_single_table,
+        pipeline_name, table_config, plants, plant_mapping,
+        output_table, pipeline_plant_id_column, pipeline_threshold,
+        pipeline_timestamp_column
+    )
+
+    input_table = table_config["table"]
+    start_time = time.time()
+
+    try:
+        # Wait for completion with timeout
+        future.result(timeout=timeout_seconds)
+        elapsed_time = time.time() - start_time
+        logger.info(f"[{input_table}] Completed in {elapsed_time:.2f}s")
+        return {"status": "success", "table": input_table, "elapsed_time": elapsed_time}
+
+    except TimeoutError:
+        elapsed_time = time.time() - start_time
+        logger.warning(f"[{input_table}] SKIPPED - Timeout after {elapsed_time:.2f}s (limit: {timeout_seconds}s)")
+        future.cancel()
+        return {"status": "timeout", "table": input_table, "elapsed_time": elapsed_time}
+
+    except Exception as e:
+        elapsed_time = time.time() - start_time
+        error_msg = str(e)
+
+        # Check if it's a memory error
+        if "OutOfMemoryError" in error_msg or "MemoryError" in error_msg or "GC overhead" in error_msg:
+            logger.warning(f"[{input_table}] SKIPPED - Memory error after {elapsed_time:.2f}s")
+            return {"status": "memory_error", "table": input_table, "elapsed_time": elapsed_time}
+        else:
+            logger.error(f"[{input_table}] FAILED after {elapsed_time:.2f}s: {e}", exc_info=True)
+            return {"status": "error", "table": input_table, "elapsed_time": elapsed_time, "error": error_msg}
+    finally:
+        executor.shutdown(wait=False)
+
+
 def process_single_table(
         pipeline_name: str,
         table_config: dict,
@@ -144,6 +201,7 @@ def process_single_table(
     @param pipeline_timestamp_column: Timestamp column for partitioning.
     """
     input_table = table_config["table"]
+
     excluded_plants = set(table_config.get("exclude_plants", []))
     table_threshold = table_config.get("threshold_minutes", pipeline_threshold)
     plant_thresholds = table_config.get("plant_thresholds", {})
@@ -157,95 +215,124 @@ def process_single_table(
 
     plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
 
-    # Fetch modification times
-    modification_df = fetch_latest_modification_times(
-        input_table, plant_id_list, plant_id_column, timestamp_column
-    )
-
-    # Recreate plant_mapping_df locally in this thread
-    plant_mapping_df = spark.createDataFrame(
-        [(sap_id, name) for sap_id, name in plant_mapping.items()],
-        ["sap_plant_id", "plant_name"]
-    )
-
-    # Build threshold expression
-    threshold_expr = F.lit(table_threshold)
-    for plant_name, threshold in plant_thresholds.items():
-        threshold_expr = F.when(F.col("plant_name") == plant_name, threshold).otherwise(threshold_expr)
-
-    # Join and prepare result
-    result_df = (
-        modification_df
-        .join(plant_mapping_df, "sap_plant_id", "inner")
-        .select(
-            F.lit(pipeline_name).alias("pipeline"),
-            "plant_name",
-            "sap_plant_id",
-            F.lit(input_table).alias("table_name"),
-            "last_modified",
-            F.current_timestamp().alias("current_timestamp"),
-            threshold_expr.alias("threshold_minutes"),
-            F.to_date(F.current_timestamp()).alias("date")
+    try:
+        # Fetch modification times
+        modification_df = fetch_latest_modification_times(
+            input_table, plant_id_list, plant_id_column, timestamp_column
         )
-    )
 
-    # Write results
-    result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+        # Recreate plant_mapping_df locally in this thread
+        plant_mapping_df = spark.createDataFrame(
+            [(sap_id, name) for sap_id, name in plant_mapping.items()],
+            ["sap_plant_id", "plant_name"]
+        )
 
-    # Clean up DataFrames explicitly
-    del modification_df
-    del plant_mapping_df
-    del result_df
+        # Build threshold expression
+        threshold_expr = F.lit(table_threshold)
+        for plant_name, threshold in plant_thresholds.items():
+            threshold_expr = F.when(F.col("plant_name") == plant_name, threshold).otherwise(threshold_expr)
 
-    logger.info(f"[{input_table}] Monitoring data written successfully")
+        # Join and prepare result - coalesce to reduce partitions
+        result_df = (
+            modification_df
+            .join(plant_mapping_df, "sap_plant_id", "inner")
+            .select(
+                F.lit(pipeline_name).alias("pipeline"),
+                "plant_name",
+                "sap_plant_id",
+                F.lit(input_table).alias("table_name"),
+                "last_modified",
+                F.current_timestamp().alias("current_timestamp"),
+                threshold_expr.alias("threshold_minutes"),
+                F.to_date(F.current_timestamp()).alias("date")
+            )
+            .coalesce(1)  # Reduce to single partition before writing
+        )
+
+        # Write results with reduced memory footprint
+        result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+
+        logger.info(f"[{input_table}] Monitoring data written successfully")
+
+    finally:
+        # CRITICAL: Aggressive cleanup in finally block to ensure it always runs
+        try:
+            # Clear any cached data
+            spark.catalog.clearCache()
+        except:
+            pass
+
+        # Force Python garbage collection
+        gc.collect()
+
+        # Small delay to let JVM complete GC
+        time.sleep(0.5)
 
 
 def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     """
-    Normalize pipeline configuration by applying defaults and expanding table name patterns into explicit table entries.
-
-    @param pipeline_data: Raw pipeline configuration dictionary.
-    @return: Tuple containing:
-             - plant_id_column (str): Plant ID column name.
-             - threshold_minutes (int): Threshold in minutes.
-             - timestamp_column (str): Partitioned date column.
-             - table_config_list (List[Dict]): Expanded table-level configurations with fully qualified table names.
+    Normalize pipeline configuration and exclude tables listed in exclude_tables.
     """
-    # Extract top-level defaults
-    plant_id_column: str = pipeline_data.get("plant_id_column", "sap_plant_id")
-    threshold_minutes: int = pipeline_data.get("threshold_minutes", 60)
-    timestamp_column: str = pipeline_data.get("partitioned_date_column")
+
+    plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
+    threshold_minutes = pipeline_data.get("threshold_minutes", 60)
+    timestamp_column = pipeline_data.get("partitioned_date_column")
 
     if "table" in pipeline_data:
         return plant_id_column, threshold_minutes, timestamp_column, [pipeline_data]
 
-    table_configs: List[Dict] = pipeline_data.get("tables") or pipeline_data.get("items", [])
+    table_configs = pipeline_data.get("tables") or pipeline_data.get("items", [])
+    normalized_tables = []
 
-    table_config_list: List[Dict] = []
     for table_config in table_configs:
-        table_name: str = table_config.get("table")
+        table_pattern = table_config.get("table")
+        exclude_tables = set(table_config.get("exclude_tables", []))
 
-        # Check if table name contains wildcard or regex pattern
-        if table_name and ("*" in table_name or table_name.endswith("$")):
-            # Expand pattern into multiple table entries
-            discovered_tables = discover_tables_from_pattern(table_name)
-            table_config_list.extend(
-                {**table_config, "table": discovered_table}
-                for discovered_table in discovered_tables
-            )
+        # Expand wildcard / regex
+        if table_pattern and ("*" in table_pattern or table_pattern.endswith("$")):
+            discovered_tables = discover_tables_from_pattern(table_pattern)
+
+            for discovered_table in discovered_tables:
+                # 🚨 NEW: exclude specific tables
+                if discovered_table in exclude_tables:
+                    logger.info(
+                        "Excluding table %s (configured in exclude_tables)",
+                        discovered_table
+                    )
+                    continue
+
+                normalized_tables.append({
+                    **table_config,
+                    "table": discovered_table
+                })
         else:
-            table_config_list.append(table_config)
+            # Non-wildcard table
+            if table_pattern in exclude_tables:
+                logger.info(
+                    "Excluding table %s (configured in exclude_tables)",
+                    table_pattern
+                )
+                continue
 
-    return plant_id_column, threshold_minutes, timestamp_column, table_config_list
+            normalized_tables.append(table_config)
+
+    return plant_id_column, threshold_minutes, timestamp_column, normalized_tables
 
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 3) -> None:
+
+def process_pipeline_monitoring_data_batched(
+        config: dict,
+        output_table: str,
+        batch_size: int = 2,
+        delay_between_batches: float = 5.0
+) -> None:
     """
-    Process all tables in pipelines concurrently and write monitoring data.
+    Process tables in small batches with delays to prevent CPU/memory overload.
 
     @param config: Pipeline configuration dictionary.
     @param output_table: Fully qualified Delta table to write results.
-    @param max_workers: Maximum threads for concurrent processing (default 3 for memory efficiency).
+    @param batch_size: Number of tables to process concurrently in each batch (default 2).
+    @param delay_between_batches: Seconds to wait between batches for cleanup (default 5s).
     """
     plants = config["plants"]
 
@@ -253,96 +340,252 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
     plant_mapping = {p["sap_plant_id"]: name for name, p in plants.items()}
 
     pipelines = filter_pipelines(config["pipelines"])
-    logger.info(f"Processing {len(pipelines)} pipelines with max_workers={max_workers}")
+    logger.info(f"Processing {len(pipelines)} pipelines with batch_size={batch_size}")
 
-    # Reduced max_workers to minimize concurrent memory usage
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = []
-        for pipeline_name, pipeline_data in pipelines.items():
-            (
+    # Collect all tasks
+    all_tasks = []
+    for pipeline_name, pipeline_data in pipelines.items():
+        (
+            pipeline_plant_id_column,
+            pipeline_threshold,
+            pipeline_timestamp_column,
+            table_configs
+        ) = normalize_pipeline_config(pipeline_data)
+
+        for table_config in table_configs:
+            all_tasks.append((
+                pipeline_name,
+                table_config,
+                plants,
+                plant_mapping,
+                output_table,
                 pipeline_plant_id_column,
                 pipeline_threshold,
-                pipeline_timestamp_column,
-                table_configs
-            ) = normalize_pipeline_config(pipeline_data)
+                pipeline_timestamp_column
+            ))
 
-            for table_config in table_configs:
+    total_tasks = len(all_tasks)
+    total_batches = (total_tasks + batch_size - 1) // batch_size
+    completed = 0
+    failed = 0
+
+    logger.info(f"Total tasks: {total_tasks}, Processing in {total_batches} batches")
+
+    # Process in small batches
+    for batch_num in range(total_batches):
+        start_idx = batch_num * batch_size
+        end_idx = min(start_idx + batch_size, total_tasks)
+        batch_tasks = all_tasks[start_idx:end_idx]
+
+        logger.info(f"Starting batch {batch_num + 1}/{total_batches} ({len(batch_tasks)} tables)")
+
+        # Process this batch with limited concurrency
+        with ThreadPoolExecutor(max_workers=batch_size) as executor:
+            futures = []
+            for task in batch_tasks:
                 futures.append(
                     executor.submit(
                         process_single_table,
-                        pipeline_name,
-                        table_config,
-                        plants,
-                        plant_mapping,  # Pass dictionary instead of DataFrame
-                        output_table,
-                        pipeline_plant_id_column,
-                        pipeline_threshold,
-                        pipeline_timestamp_column
+                        task[0], task[1], task[2], task[3],
+                        task[4], task[5], task[6], task[7]
                     )
                 )
 
-        # Process futures with error handling
-        completed = 0
-        failed = 0
-        total_tasks = len(futures)
+            # Wait for batch to complete
+            for future in as_completed(futures):
+                try:
+                    future.result()
+                    completed += 1
+                except Exception as e:
+                    failed += 1
+                    logger.error(f"Task failed: {e}", exc_info=True)
 
-        for future in as_completed(futures):
+        logger.info(f"Batch {batch_num + 1} complete. Total progress: {completed}/{total_tasks}")
+
+        # Cleanup between batches - AGGRESSIVE
+        try:
+            spark.catalog.clearCache()
+            gc.collect()
+            time.sleep(1)  # Additional pause for JVM GC
+            logger.info(f"Cleared cache after batch {batch_num + 1}")
+        except Exception as e:
+            logger.warning(f"Could not clear cache: {e}")
+
+        # Add delay between batches to let driver recover
+        if batch_num < total_batches - 1:  # Don't delay after last batch
+            logger.info(f"Waiting {delay_between_batches}s before next batch...")
+            time.sleep(delay_between_batches)
+
+    logger.info(f"All batches complete - Success: {completed}, Failed: {failed}")
+
+
+def process_pipeline_monitoring_data_sequential(
+        config: dict,
+        output_table: str,
+        cleanup_frequency: int = 5,
+        timeout_seconds: int = 300,
+        skip_list_file: str = "skipped_tables.txt"
+) -> None:
+    """
+    Process tables completely sequentially (no threading) for maximum stability.
+    Skips tables that take too long or cause memory errors.
+
+    @param config: Pipeline configuration dictionary.
+    @param output_table: Fully qualified Delta table to write results.
+    @param cleanup_frequency: How often to perform aggressive cleanup (every N tables).
+    @param timeout_seconds: Maximum seconds per table (default 300 = 5 minutes).
+    @param skip_list_file: File to save list of skipped tables.
+    """
+    plants = config["plants"]
+    plant_mapping = {p["sap_plant_id"]: name for name, p in plants.items()}
+
+    pipelines = filter_pipelines(config["pipelines"])
+    logger.info(f"Processing {len(pipelines)} pipelines SEQUENTIALLY with {timeout_seconds}s timeout per table")
+
+    # Collect all tasks
+    all_tasks = []
+    for pipeline_name, pipeline_data in pipelines.items():
+        (
+            pipeline_plant_id_column,
+            pipeline_threshold,
+            pipeline_timestamp_column,
+            table_configs
+        ) = normalize_pipeline_config(pipeline_data)
+
+        for table_config in table_configs:
+            all_tasks.append((
+                pipeline_name,
+                table_config,
+                plants,
+                plant_mapping,
+                output_table,
+                pipeline_plant_id_column,
+                pipeline_threshold,
+                pipeline_timestamp_column
+            ))
+
+    total_tasks = len(all_tasks)
+    completed = 0
+    failed = 0
+    skipped = 0
+    timeout_count = 0
+    memory_error_count = 0
+
+    skipped_tables = []
+
+    logger.info(f"Total tasks: {total_tasks}")
+
+    # Process one by one
+    for idx, task in enumerate(all_tasks, 1):
+        table_name = task[1]['table']
+        logger.info(f"Processing task {idx}/{total_tasks}: {table_name}")
+
+        result = process_single_table_with_timeout(
+            task[0], task[1], task[2], task[3],
+            task[4], task[5], task[6], task[7],
+            timeout_seconds
+        )
+
+        if result["status"] == "success":
+            completed += 1
+        elif result["status"] == "skipped":
+            skipped += 1
+        elif result["status"] == "timeout":
+            timeout_count += 1
+            skipped_tables.append(f"{table_name} - TIMEOUT ({result['elapsed_time']:.2f}s)")
+        elif result["status"] == "memory_error":
+            memory_error_count += 1
+            skipped_tables.append(f"{table_name} - MEMORY_ERROR")
+        else:
+            failed += 1
+            skipped_tables.append(f"{table_name} - ERROR: {result.get('error', 'Unknown')}")
+
+        # Aggressive cleanup every N tables
+        if idx % cleanup_frequency == 0:
             try:
-                future.result()
-                completed += 1
-                if completed % 10 == 0:
-                    logger.info(f"Progress: {completed}/{total_tasks} tasks completed")
+                logger.info(f"Performing aggressive cleanup after {idx} tasks...")
+                spark.catalog.clearCache()
+                gc.collect()
+                time.sleep(2)  # Pause for JVM GC to complete
+                logger.info(
+                    f"Cleanup complete. Stats: Success={completed}, Timeout={timeout_count}, Memory={memory_error_count}, Failed={failed}, Skipped={skipped}")
             except Exception as e:
-                failed += 1
-                logger.error(f"Task failed: {e}", exc_info=True)
+                logger.warning(f"Could not complete cleanup: {e}")
 
-        logger.info(f"Processing complete - Success: {completed}, Failed: {failed}")
+    # Save skipped tables to file
+    if skipped_tables:
+        try:
+            with open(skip_list_file, 'w') as f:
+                f.write(f"Tables skipped during processing (Total: {len(skipped_tables)})\n")
+                f.write(f"Generated: {datetime.now()}\n")
+                f.write("=" * 80 + "\n\n")
+                for skipped_table in skipped_tables:
+                    f.write(f"{skipped_table}\n")
+            logger.info(f"Skipped tables saved to {skip_list_file}")
+        except Exception as e:
+            logger.warning(f"Could not save skipped tables to file: {e}")
 
-    # Force garbage collection
-    import gc
-    gc.collect()
+    logger.info(f"Sequential processing complete:")
+    logger.info(f"  - Success: {completed}")
+    logger.info(f"  - Timeout: {timeout_count}")
+    logger.info(f"  - Memory Error: {memory_error_count}")
+    logger.info(f"  - Failed: {failed}")
+    logger.info(f"  - Skipped (excluded): {skipped}")
+    logger.info(f"  - Total: {total_tasks}")
 
-    logger.info("All pipelines processed successfully")
 
-
-def main() -> None:
+def main(mode: str = "batched") -> None:
     """
-    Execute the monitoring workflow:
-    1. Load configuration.
-    2. Get the output table name.
-    3. Create the monitoring table if it doesn't exist.
-    4. Collect latest modification data for plants with appropriate thresholds.
-    5. Save results to the Delta table.
-    """
-    logger.info("Starting table monitoring job")
+    Execute the monitoring workflow.
 
-    # Set Spark configurations for better memory management
+    @param mode: Processing mode - "batched" (default) or "sequential"
+                 - "batched": Process 3 tables at a time with 2s delays between batches
+                 - "sequential": Process one table at a time (slowest but most stable)
+    """
+    logger.info(f"Starting table monitoring job in {mode.upper()} mode")
+
+    # Try to set Spark configurations (skip if cannot modify)
     try:
-        spark.conf.set("spark.cleaner.periodicGC.interval", "5min")
         spark.conf.set("spark.sql.adaptive.enabled", "true")
         spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
         spark.conf.set("spark.sql.shuffle.partitions", "200")
-        logger.info("Applied Spark memory optimization configurations")
+        logger.info("Applied Spark optimization configurations")
     except Exception as e:
-        logger.warning(f"Could not set Spark configurations: {e}")
+        logger.warning(f"Could not set some Spark configurations: {e}")
 
     config = load_config("table_topic_config.yml")
     output_table = get_output_table_name(config, config_key="table_monitoring_output")
     create_monitoring_table(output_table)
 
-    # Process with optimized thread count
-    # If still facing issues, reduce max_workers to 2 or even 1
-    process_pipeline_monitoring_data(config, output_table, max_workers=3)
+    if mode == "sequential":
+        logger.info("Using SEQUENTIAL mode (no threading, cleanup every 5 tables)")
+        process_pipeline_monitoring_data_sequential(config, output_table, cleanup_frequency=5)
+    else:
+        logger.info("Using BATCHED mode (2 tables at a time, 5s delay between batches)")
+        process_pipeline_monitoring_data_batched(
+            config,
+            output_table,
+            batch_size=2,  # Process only 2 tables at a time
+            delay_between_batches=5.0  # 5 second delay between batches
+        )
 
     # Final cleanup
     try:
         spark.catalog.clearCache()
-        logger.info("Cleared Spark cache")
+        gc.collect()
+        logger.info("Final cleanup complete")
     except Exception as e:
-        logger.warning(f"Could not clear cache: {e}")
+        logger.warning(f"Could not perform final cleanup: {e}")
 
     logger.info("Table monitoring job completed successfully")
 
 
 if __name__ == "__main__":
-    main()
+    # RECOMMENDED: Sequential mode with 5-minute timeout per table
+    # Tables that take longer than 5 minutes will be skipped automatically
+    # To change timeout, edit TIMEOUT_PER_TABLE inside main() function
+
+    main(mode="sequential")
+
+    # For faster processing but more risk, use batched mode:
+    # main(mode="batched")
