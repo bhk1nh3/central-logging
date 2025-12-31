@@ -5,8 +5,9 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
-import gc
+
 import re
+import gc
 import time
 from typing import Optional, List, Dict
 from pyspark.sql import functions as F, DataFrame
@@ -19,37 +20,35 @@ from common_functions import load_config, get_output_table_name, filter_pipeline
 logger = setup_logging()
 
 
-def discover_tables_from_pattern(pattern: str) -> List[str]:
+def discover_tables_from_pattern(pattern: str, exclude_tables: List[str] = None) -> List[str]:
     """
     Discover tables matching a wildcard or regex pattern.
 
     @param pattern: Format <catalog>.<schema>.<table_pattern>. Supports '*' wildcard and '$' regex.
+    @param exclude_tables: List of tables to exclude from results.
     @return: List of fully qualified matching table names.
     @raises ValueError: If pattern format is invalid.
     """
     logger.info("Starting table discovery for pattern: %s", pattern)
-
     if not pattern or pattern.count(".") < 2:
         raise ValueError("Pattern must be in format <catalog>.<schema>.<table_pattern>")
 
     try:
         catalog, schema, table_pattern = pattern.split(".", 2)
-        logger.debug("Parsed - catalog: %s, schema: %s, pattern: %s", catalog, schema, table_pattern)
-
-        # Convert wildcard to regex and compile
         regex_pattern = (f".{table_pattern}" if table_pattern.startswith("*") else table_pattern).replace("*", ".*")
         compiled_regex = re.compile(regex_pattern)
 
-        # Fetch and filter tables in one pass
         matched_tables = [
             f"{catalog}.{schema}.{t.name}"
             for t in spark.catalog.listTables(f"{catalog}.{schema}")
             if compiled_regex.match(t.name)
         ]
 
+        if exclude_tables:
+            matched_tables = [t for t in matched_tables if t not in exclude_tables]
+
         logger.info("Discovery completed. %d tables matched.", len(matched_tables))
         return matched_tables
-
     except Exception:
         logger.exception("Failed to discover tables for pattern: %s", pattern)
         raise
@@ -112,7 +111,6 @@ def fetch_latest_modification_times(
 
         logger.info(f"Fetched latest modification times for table {table_name}")
         return df
-
     except Exception as e:
         logger.error(f"Error fetching data from table '{table_name}': {e}", exc_info=True)
         empty_schema = StructType([
@@ -148,17 +146,16 @@ def process_single_table(
     excluded_plants = set(table_config.get("exclude_plants", []))
     table_threshold = table_config.get("threshold_minutes", pipeline_threshold)
     plant_thresholds = table_config.get("plant_thresholds", {})
-    plant_id_column = table_config.get("plant_id_column", pipeline_plant_id_column)
-    timestamp_column = table_config.get("timestamp_column", pipeline_timestamp_column)
 
     included_plants = {n: p for n, p in plants.items() if n not in excluded_plants}
     if not included_plants:
-        logger.info(f"[{input_table}] Skipping table – all plants excluded")
+        logger.info(f"[{input_table}] SKIPPED - All plants excluded")
         return
 
     plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
     modification_df = fetch_latest_modification_times(
-        input_table, plant_id_list, plant_id_column, timestamp_column
+        input_table, plant_id_list, table_config.get("plant_id_column", pipeline_plant_id_column),
+        table_config.get("timestamp_column", pipeline_timestamp_column)
     )
 
     threshold_expr = F.lit(table_threshold)
@@ -182,13 +179,13 @@ def process_single_table(
 
     result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
     logger.info(f"[{input_table}] Monitoring data written successfully")
+
     try:
         spark.catalog.clearCache()
         gc.collect()
-        time.sleep(1)
-        logger.info(f"Cleared cache")
+        time.sleep(0.2)
     except Exception as e:
-        logger.warning(f"Could not clear cache: {e}")
+        logger.warning(f"Cleanup failed after table {input_table}: {e}")
 
 
 def normalize_pipeline_config(pipeline_data: dict) -> tuple:
@@ -206,38 +203,26 @@ def normalize_pipeline_config(pipeline_data: dict) -> tuple:
     threshold_minutes: int = pipeline_data.get("threshold_minutes", 60)
     timestamp_column: str = pipeline_data.get("partitioned_date_column")
 
-    if "table" in pipeline_data:
-        return plant_id_column, threshold_minutes, timestamp_column, [pipeline_data]
-
     table_configs: List[Dict] = pipeline_data.get("tables") or pipeline_data.get("items", [])
-
     table_config_list: List[Dict] = []
+
     for table_config in table_configs:
         table_name: str = table_config.get("table")
-        exclude_tables = set(table_config.get("exclude_tables", []))
-
+        exclude_tables = table_config.get("exclude_tables", [])
         if table_name and ("*" in table_name or table_name.endswith("$")):
-            discovered_tables = discover_tables_from_pattern(table_name)
-
-            discovered_tables = [
-                t for t in discovered_tables
-                if t not in exclude_tables
-            ]
-
+            discovered_tables = discover_tables_from_pattern(table_name, exclude_tables=exclude_tables)
             table_config_list.extend(
-                {**table_config, "table": discovered_table}
-                for discovered_table in discovered_tables
+                {**table_config, "table": t} for t in discovered_tables
             )
         else:
-            if table_name not in exclude_tables:
-                table_config_list.append(table_config)
+            table_config_list.append(table_config)
 
     return plant_id_column, threshold_minutes, timestamp_column, table_config_list
 
 
 def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
     """
-    Process all tables in pipelines concurrently and write monitoring data.
+    Process all tables in pipelines concurrently or sequentially depending on pipeline mode and write monitoring data.
 
     @param config: Pipeline configuration dictionary.
     @param output_table: Fully qualified Delta table to write results.
@@ -252,35 +237,39 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
     pipelines = filter_pipelines(config["pipelines"])
     logger.info(f"Processing {len(pipelines)} pipelines")
 
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        futures = []
-        for pipeline_name, pipeline_data in pipelines.items():
-            (
-                pipeline_plant_id_column,
-                pipeline_threshold,
-                pipeline_timestamp_column,
-                table_configs
-            ) = normalize_pipeline_config(pipeline_data)
+    for pipeline_name, pipeline_data in pipelines.items():
+        execution_mode = pipeline_data.get("mode", "parallel").lower()
+        (
+            pipeline_plant_id_column,
+            pipeline_threshold,
+            pipeline_timestamp_column,
+            table_configs
+        ) = normalize_pipeline_config(pipeline_data)
 
+        total_tables = len(table_configs)
+        processed_count = 0
+        skipped_count = 0
+        logger.info(f"[{pipeline_name}] Execution mode: {execution_mode}")
+
+        if execution_mode == "sequential":
             for table_config in table_configs:
-                futures.append(
-                    executor.submit(
-                        process_single_table,
-                        pipeline_name,
-                        table_config,
-                        plants,
-                        plant_mapping_df,
-                        output_table,
-                        pipeline_plant_id_column,
-                        pipeline_threshold,
-                        pipeline_timestamp_column
-                    )
-                )
+                process_single_table(pipeline_name, table_config, plants, plant_mapping_df, output_table,
+                                     pipeline_plant_id_column, pipeline_threshold, pipeline_timestamp_column)
+                processed_count += 1
+        else:
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                futures = {executor.submit(process_single_table, pipeline_name, t, plants, plant_mapping_df,
+                                           output_table, pipeline_plant_id_column, pipeline_threshold,
+                                           pipeline_timestamp_column): t["table"] for t in table_configs}
+                for future in as_completed(futures):
+                    try:
+                        future.result()
+                        processed_count += 1
+                    except Exception as e:
+                        skipped_count += 1
+                        logger.error(f"[{futures[future]}] FAILED: {e}", exc_info=True)
 
-        for future in as_completed(futures):
-            future.result()
-
-    logger.info("All pipelines processed successfully")
+        logger.info(f"[{pipeline_name}] Pipeline completed: Processed={processed_count}, Skipped={skipped_count}, Total={total_tables}")
 
 
 def main() -> None:
@@ -292,13 +281,6 @@ def main() -> None:
     4. Collect latest modification data for plants with appropriate thresholds.
     5. Save results to the Delta table.
     """
-    try:
-        spark.conf.set("spark.sql.adaptive.enabled", "true")
-        spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
-        spark.conf.set("spark.sql.shuffle.partitions", "200")
-        logger.info("Applied Spark optimization configurations")
-    except Exception as e:
-        logger.warning(f"Could not set some Spark configurations: {e}")
     logger.info("Starting table monitoring job")
     config = load_config("table_topic_config.yml")
     output_table = get_output_table_name(config, config_key="table_monitoring_output")
@@ -309,3 +291,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

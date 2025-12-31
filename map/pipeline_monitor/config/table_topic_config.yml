@@ -259,6 +259,7 @@ pipelines:
         exclude_plants: [ "AnP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "NhP", "SzhP", "WujP"]
 
   SMT_ND:
+    mode: sequential
     partitioned_date_column: "eventcreatedat"
     plant_id_column: "mesplantid"
     tables:
