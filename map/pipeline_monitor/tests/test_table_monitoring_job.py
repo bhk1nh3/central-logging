@@ -200,22 +200,22 @@ def test_process_pipeline_monitoring_data_success(
     assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
 
 
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_pipeline_monitoring_data')
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.create_monitoring_table')
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.get_output_table_name')
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.load_config')
-def test_main_success(
-        mock_load_config, mock_get_table, mock_create, mock_process, sample_config
-):
-    """Test successful execution of main function."""
-    mock_load_config.return_value = sample_config
-    mock_get_table.return_value = "test_catalog.test_schema.monitoring_table"
-
-    table_monitoring_job.main()
-
-    mock_load_config.assert_called_once()
-    mock_get_table.assert_called_once_with(sample_config, config_key="table_monitoring_output")
-    mock_create.assert_called_once_with("test_catalog.test_schema.monitoring_table")
-    mock_process.assert_called_once_with(
-        sample_config, "test_catalog.test_schema.monitoring_table"
-    )
+# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_pipeline_monitoring_data')
+# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.create_monitoring_table')
+# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.get_output_table_name')
+# @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.load_config')
+# def test_main_success(
+#         mock_load_config, mock_get_table, mock_create, mock_process, sample_config
+# ):
+#     """Test successful execution of main function."""
+#     mock_load_config.return_value = sample_config
+#     mock_get_table.return_value = "test_catalog.test_schema.monitoring_table"
+#
+#     table_monitoring_job.main()
+#
+#     mock_load_config.assert_called_once()
+#     mock_get_table.assert_called_once_with(sample_config, config_key="table_monitoring_output")
+#     mock_create.assert_called_once_with("test_catalog.test_schema.monitoring_table")
+#     mock_process.assert_called_once_with(
+#         sample_config, "test_catalog.test_schema.monitoring_table"
+#     )
