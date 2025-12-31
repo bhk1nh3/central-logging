@@ -88,7 +88,7 @@ resources:
             parameters:
               - INCLUDE=SMT
               - EXCLUDE=ALL
-          job_cluster_key: dbw-jc-dbr-32-8lts-new
+          job_cluster_key: dbw-jc-dbr-32-8lts-smt
 
         #task2 only mapping since kafka will run every one hour with above job
         - task_key: table_topic_mapping_task
@@ -100,9 +100,9 @@ resources:
             parameters:
               - INCLUDE=SMT
               - EXCLUDE=ALL
-          job_cluster_key: dbw-jc-dbr-32-8lts-new
+          job_cluster_key: dbw-jc-dbr-32-8lts-smt
       job_clusters:
-        - job_cluster_key: dbw-jc-dbr-32-8lts-new
+        - job_cluster_key: dbw-jc-dbr-32-8lts-smt
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:

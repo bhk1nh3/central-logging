@@ -21,7 +21,14 @@ logger = setup_logging()
 
 
 def discover_tables_from_pattern(pattern: str, exclude_tables: List[str] = None) -> List[str]:
-    """Discover tables matching a wildcard or regex pattern."""
+    """
+    Discover tables matching a wildcard or regex pattern.
+
+    @param pattern: Format <catalog>.<schema>.<table_pattern>. Supports '*' wildcard and '$' regex.
+    @param exclude_tables: List of tables to exclude from results.
+    @return: List of fully qualified matching table names.
+    @raises ValueError: If pattern format is invalid.
+    """
     logger.info("Starting table discovery for pattern: %s", pattern)
     if not pattern or pattern.count(".") < 2:
         raise ValueError("Pattern must be in format <catalog>.<schema>.<table_pattern>")
@@ -34,8 +41,7 @@ def discover_tables_from_pattern(pattern: str, exclude_tables: List[str] = None)
         matched_tables = [
             f"{catalog}.{schema}.{t.name}"
             for t in spark.catalog.listTables(f"{catalog}.{schema}")
-            if compiled_regex.match(t.name) and (
-                        not exclude_tables or f"{catalog}.{schema}.{t.name}" not in exclude_tables)
+            if compiled_regex.match(t.name) and (not exclude_tables or f"{catalog}.{schema}.{t.name}" not in exclude_tables)
         ]
 
         logger.info("Discovery completed. %d tables matched.", len(matched_tables))
@@ -46,7 +52,11 @@ def discover_tables_from_pattern(pattern: str, exclude_tables: List[str] = None)
 
 
 def create_monitoring_table(output_table: str) -> None:
-    """Create the Delta monitoring table if it does not exist."""
+    """
+    Create the Delta monitoring table if it does not exist.
+
+    @param output_table: Fully qualified output table name.
+    """
     logger.info(f"Ensuring monitoring table exists: {output_table}")
     spark.sql(f"""
         CREATE TABLE IF NOT EXISTS {output_table} (
@@ -59,7 +69,15 @@ def create_monitoring_table(output_table: str) -> None:
 
 def fetch_latest_modification_times(table_name: str, plant_id_list: list, plant_id_column: str,
                                     timestamp_column: str) -> DataFrame:
-    """Fetch the latest modification times for plants from a table."""
+    """
+    Fetch the latest modification times for plants from a table.
+
+    @param table_name: Delta table name to query.
+    @param plant_id_list: List of plant IDs to filter.
+    @param plant_id_column: Column name for plant IDs.
+    @param timestamp_column: Column name for the timestamp of modification.
+    @return: DataFrame with latest modification times per plant.
+    """
     try:
         last_24h = datetime.now() - timedelta(days=1)
         last_2days = datetime.now() - timedelta(days=2)
@@ -87,7 +105,18 @@ def fetch_latest_modification_times(table_name: str, plant_id_list: list, plant_
 def process_single_table(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame,
                          output_table: str, pipeline_plant_id_column: str = "sap_plant_id",
                          pipeline_threshold: int = 60, pipeline_timestamp_column: Optional[str] = None) -> None:
-    """Process a single table: fetch modification times, apply thresholds, write monitoring data."""
+    """
+    Process a single table: fetch modification times, apply thresholds, write monitoring data.
+
+    @param pipeline_name: Name of the pipeline.
+    @param table_config: Dictionary containing table configuration.
+    @param plants: Dictionary of plant metadata.
+    @param plant_mapping_df: DataFrame mapping sap_plant_id to plant_name.
+    @param output_table: Fully qualified Delta table name to write results.
+    @param pipeline_plant_id_column: Column name for plant IDs.
+    @param pipeline_threshold: Default threshold in minutes.
+    @param pipeline_timestamp_column: Timestamp column for partitioning.
+    """
     input_table = table_config["table"]
     excluded_plants = set(table_config.get("exclude_plants", []))
     included_plants = {n: p for n, p in plants.items() if n not in excluded_plants}
@@ -133,7 +162,16 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
 
 
 def normalize_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[Dict]]:
-    """Normalize pipeline configuration by applying defaults and expanding table name patterns."""
+    """
+    Normalize pipeline configuration by applying defaults and expanding table name patterns into explicit table entries.
+
+    @param pipeline_data: Raw pipeline configuration dictionary.
+    @return: Tuple containing:
+             - plant_id_column (str): Plant ID column name.
+             - threshold_minutes (int): Threshold in minutes.
+             - timestamp_column (str): Partitioned date column.
+             - table_config_list (List[Dict]): Expanded table-level configurations with fully qualified table names.
+    """
     plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
     threshold_minutes = pipeline_data.get("threshold_minutes", 60)
     timestamp_column = pipeline_data.get("partitioned_date_column")
@@ -152,7 +190,13 @@ def normalize_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[
 
 
 def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
-    """Process all tables in pipelines concurrently or sequentially and write monitoring data."""
+    """
+    Process all tables in pipelines concurrently or sequentially depending on pipeline mode and write monitoring data.
+
+    @param config: Pipeline configuration dictionary.
+    @param output_table: Fully qualified Delta table to write results.
+    @param max_workers: Maximum threads for concurrent processing.
+    """
     plants = config["plants"]
     plant_mapping_df = spark.createDataFrame(
         [(p["sap_plant_id"], name) for name, p in plants.items()],
@@ -199,7 +243,14 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
 
 
 def main() -> None:
-    """Execute the monitoring workflow."""
+    """
+    Execute the monitoring workflow:
+    1. Load configuration from YAML file.
+    2. Get the output table name from configuration.
+    3. Create the monitoring table if it doesn't exist.
+    4. Process all pipelines and collect latest modification data for plants with appropriate thresholds.
+    5. Save results to the Delta table.
+    """
     logger.info("Starting table monitoring job")
     config = load_config("table_topic_config.yml")
     output_table = get_output_table_name(config, config_key="table_monitoring_output")
