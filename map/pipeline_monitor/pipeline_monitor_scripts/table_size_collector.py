@@ -7,48 +7,14 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import os
 from typing import Any, List
 from datetime import datetime
-import yaml
 from pyspark.sql import Row, DataFrame
-from pyspark.sql.functions import col, lit
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, LongType
 from logging_setup import setup_logging
+from common_functions import load_config, get_output_table_name
 
 logger = setup_logging()
-
-
-def load_config(filename: str = "data_volume_fetcher.yml") -> dict:
-    """
-    Load the catalogs and output table info from a YAML file.
-
-    @param filename: Name of the YAML configuration file (default: 'topics.yml').
-    @return: Dictionary containing the catalogs' info.
-    """
-    logger.info(f"Loading configuration from {filename}")
-    parent_dir = os.path.dirname(os.getcwd())
-    yaml_path = os.path.join(parent_dir, "config", filename)
-    with open(yaml_path, "r") as f:
-        config = yaml.safe_load(f)
-    return config
-
-
-def get_output_table_name(output_table_str: str) -> str:
-    """
-    Build the fully qualified output table name using the catalog and config.
-
-    @param output_table_str: Schema and table name string.
-    @return: Fully qualified Delta table name as a string.
-    """
-    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    if catalog:
-        logger.info(f"Catalog used from env: {catalog}")
-    else:
-        logger.error("DATABRICKS_CATALOG_NAME not set.")
-
-    output_table = f"{catalog}.{output_table_str}"
-    return output_table
 
 
 def get_table_list(catalogs: List[str]) -> DataFrame:
@@ -195,7 +161,7 @@ def main():
     logger.info(f"Catalogs loaded from config: {catalogs}")
     logger.info(f"Output table configured: {output_table_str}")
 
-    output_table = get_output_table_name(output_table_str)
+    output_table = get_output_table_name(config={}, output_table_str=output_table_str)
     tables_df = get_table_list(catalogs)
     process_and_append_tables(tables_df, output_table)
 
