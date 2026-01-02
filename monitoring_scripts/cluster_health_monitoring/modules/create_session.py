@@ -68,3 +68,4 @@ class ClouderaAPISession:
         """
         self.session.close()
         self.logger.debug("Session closed.")
+
