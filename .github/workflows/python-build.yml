@@ -3,19 +3,40 @@ name: Python Continuous Integration - Basic Flow
 
 # When to trigger action
 on:
-  # Triggers for every push and pull requests on main and develop branches
-  # Triggers for every push to a tag, including hierarchical tags like v1.0/beta
+  # Triggers for push on develop branch only when monitoring_scripts folder changes
   push:
     branches:
       - develop
-      - main
+    paths:
+      - 'monitoring_scripts/**'
 
     tags:
       - "**"
 
+  # Triggers for pull requests to develop branch only when monitoring_scripts folder changes
   pull_request:
     branches:
-      - "**"
+      - develop
+    paths:
+      - 'monitoring_scripts/**'
+
+#name: Python Continuous Integration - Basic Flow
+#
+## When to trigger action
+#on:
+#  # Triggers for every push and pull requests on main and develop branches
+#  # Triggers for every push to a tag, including hierarchical tags like v1.0/beta
+#  push:
+#    branches:
+#      - develop
+#      - main
+#
+#    tags:
+#      - "**"
+#
+#  pull_request:
+#    branches:
+#      - "**"
 
 env:
   BUILD_CONTEXT_PATH: monitoring_scripts
