@@ -17,10 +17,9 @@ from pyspark.sql.types import StructType, DoubleType, TimestampType, DateType
 
 pytest_plugins = ('pytest_asyncio',)
 sys.modules['logging_setup'] = MagicMock()
+sys.modules['common_functions'] = MagicMock()
 
 from map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job import (
-    load_config,
-    get_output_table_name,
     get_kafka_metrics_schema,
     fetch_single_metric,
     fetch_topic_metrics,
@@ -69,40 +68,6 @@ def inject_spark_and_dbutils(monkeypatch, mock_spark):
     return mock_dbutils
 
 
-def test_load_config_success():
-    """Test YAML configuration loading."""
-    mock_yaml = """
-kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
-kafka_cluster_id: "lkc-rzkm91"
-api_url: "https://api.telemetry.confluent.cloud/v2/metrics/cloud/query"
-batch_size: 10
-metrics:
-  incoming_rate: "io.confluent.kafka.server/received_bytes"
-plants:
-  AnP: "prodanpae"
-pipelines:
-  MWS:
-    topics:
-      - name: "test.topic"
-"""
-    with patch('builtins.open', mock_open(read_data=mock_yaml)), \
-         patch('os.getcwd', return_value='/current/dir'), \
-         patch('os.path.dirname', return_value='/parent/dir'):
-        cfg = load_config("topics.yml")
-        assert cfg["kafka_monitoring_output"] == "x_ops_raw_structured.kafka_metrics"
-        assert cfg["kafka_cluster_id"] == "lkc-rzkm91"
-        assert "metrics" in cfg
-        assert "plants" in cfg
-
-
-def test_get_output_table_name_success():
-    """Test output table name generation."""
-    with patch.dict(os.environ, {"DATABRICKS_CATALOG_NAME": "test_catalog"}):
-        config = {"kafka_monitoring_output": "schema.table_name"}
-        result = get_output_table_name(config)
-        assert result == "test_catalog.schema.table_name"
-
-
 def test_get_kafka_metrics_schema_success():
     """Test Kafka metrics schema generation."""
     schema = get_kafka_metrics_schema()
@@ -143,7 +108,8 @@ async def test_fetch_single_metric_success():
 async def test_fetch_topic_metrics_success():
     """Test fetch topic metrics."""
     mock_session = AsyncMock()
-    config = {"metrics": {"incoming_rate": "metric1", "outgoing_rate": "metric2"}, "max_retries": 3, "metric_delay": 0.01}
+    config = {"metrics": {"incoming_rate": "metric1", "outgoing_rate": "metric2"}, "max_retries": 3,
+              "metric_delay": 0.01}
     now = datetime(2024, 1, 15, 10, 30, 0)
 
     with patch('map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.fetch_single_metric',
@@ -204,8 +170,19 @@ async def test_fetch_all_metrics_success():
     interval = "2024-01-01T00:00:00Z/2024-01-01T01:00:00Z"
     auth = ("user", "pass")
 
-    with patch('map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.fetch_topic_metrics',
-               new_callable=AsyncMock) as mock_fetch:
+    with patch(
+            'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.normalize_pipeline_config') as mock_normalize, \
+            patch('map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.fetch_topic_metrics',
+                  new_callable=AsyncMock) as mock_fetch:
+        mock_normalize.return_value = [
+            {
+                "table": "test.table1",
+                "topic": "topic.{plant}.test",
+                "exclude_plants": [],
+                "plant_specific": {}
+            }
+        ]
+
         mock_fetch.side_effect = [
             {
                 "pipeline": "Pipeline1",
@@ -248,9 +225,11 @@ async def test_fetch_all_metrics_success():
 
 def test_run_async_success():
     """Test run_async wrapper."""
+
     async def sample_coro():
         await asyncio.sleep(0.01)
         return "success"
+
     result = run_async(sample_coro())
     assert result == "success"
 

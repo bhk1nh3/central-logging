@@ -17,6 +17,20 @@
             "--no-wait"
           ]
         },
+        "smt-pipeline-monitoring-orchestrator": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "smt-nd-tables-monitoring": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
         "table-size-monitor-setup": {
           "run_flags": [
             "--refresh-all",
@@ -44,6 +58,20 @@
             "--no-wait"
           ]
         },
+        "smt-pipeline-monitoring-orchestrator": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "smt-nd-tables-monitoring": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
         "table-size-monitor-setup": {
           "run_flags": [
             "--refresh-all",
@@ -65,6 +93,20 @@
       },
       "process_jobs": {
         "pipeline-monitoring-orchestrator": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+         "smt-pipeline-monitoring-orchestrator": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "smt-nd-tables-monitoring": {
           "run_flags": [
             "--refresh-all",
             "--restart",
