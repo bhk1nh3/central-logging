@@ -1,13 +1,8 @@
-# Assign code owners for changes in the repo
+# .github/CODEOWNERS
 
-# Assign the owners to review changes at the code level
-#* @krm1nh3 @gru2nh3
-#
-#/byox_monitoring
-#
-## Assign specific individuals to review changes at the configuration files
-#/.github  @viy1nh3 @krm1nh3 @gru2nh3 @hns5cob
 # Default owners
 * @krm1nh3 @gru2nh3
 
-/map/ @krm1nh4 @gru2nh3 @kr88rt
+# code owners for map folders
+/map/ @krm1nh4 @gru2nh3 @kr88rt @SJE1SI
+/map/** @krm1nh4 @gru2nh3 @kr88rt @SJE1SI
