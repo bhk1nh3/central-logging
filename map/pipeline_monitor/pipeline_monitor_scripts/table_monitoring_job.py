@@ -99,9 +99,9 @@ def fetch_latest_modification_times(
     # Base read + filters (maximize predicate pushdown)
     df = (
         spark.read.table(table_name)
-        .filter(F.col(plant_id_column).isin(plant_id_list) &
-                (F.to_date(F.col(timestamp_column)) >= F.lit(last_2days_date)) &
-                (F.col("_metadata.file_modification_time") >= F.lit(last_24h_time)))
+        .filter(F.col(plant_id_column).isin(plant_id_list))
+        .filter(F.col(timestamp_column) >= F.lit(last_2days_date))
+        .filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
     )
 
     # Common columns
@@ -290,3 +290,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
