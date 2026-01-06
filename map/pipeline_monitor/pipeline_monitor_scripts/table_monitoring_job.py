@@ -127,7 +127,6 @@ def fetch_latest_modification_times(
             .agg(F.max("last_modified").alias("last_modified"))
         )
 
-    logger.info(f"[{table_name}] Completed modification scan")
     return df
 
 
