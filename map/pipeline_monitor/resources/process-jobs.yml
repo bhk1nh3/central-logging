@@ -51,7 +51,7 @@ resources:
             source: WORKSPACE
             parameters:
               - INCLUDE=ALL
-              - EXCLUDE=SMT,SMT_ND,MES_PIVOTING,OPP_TABLES
+              - EXCLUDE=SMT,SMT_ND,MES-PIVOTING,OPP_TABLES
           job_cluster_key: dbw-jc-dbr-16-4lts-all
       job_clusters:
         - job_cluster_key: dbw-jc-dbr-16-4lts-all
