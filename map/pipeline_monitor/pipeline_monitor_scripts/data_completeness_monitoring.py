@@ -203,7 +203,6 @@ def compute_kafka_offset_stats(
             F.col(kafka_offset).cast("int").alias("kafka_offset")
         )
         .filter(
-            F.col("sap_plant_id").isin(plant_id_list) &
             F.col("pipeline_process_date").between(previous_date, current_date)
         )
         .dropDuplicates(
