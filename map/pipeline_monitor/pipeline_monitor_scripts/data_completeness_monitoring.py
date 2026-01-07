@@ -215,7 +215,7 @@ def compute_kafka_offset_stats(
         base_df
         .filter(F.col("pipeline_process_date") == previous_date)
         .groupBy("sap_plant_id", "kafka_partition")
-        .agg((F.max("kafka_offset") + 1).alias("min_offset"))
+        .agg((F.max("kafka_offset") + 1).alias("min_offset_prev"))
     )
 
     current_day_df = (
@@ -225,15 +225,42 @@ def compute_kafka_offset_stats(
         .agg(
             F.collect_set("kafka_offset").alias("actual_offsets"),
             F.countDistinct("kafka_offset").alias("actual_count"),
-            (F.max("kafka_offset")).alias("max_offset")
+            F.max("kafka_offset").alias("max_offset"),
+            F.min("kafka_offset").alias("min_offset_current")
         )
     )
 
     result_df = (
-        current_day_df
-        .join(previous_day_df, ["sap_plant_id", "kafka_partition"], "left")
-        .withColumn("pipeline_process_date", F.lit(current_date))
+        current_day_df.alias("cur")
+        .join(
+            previous_day_df.alias("prev"),
+            on=[
+                F.col("cur.sap_plant_id") == F.col("prev.sap_plant_id"),
+                F.col("cur.kafka_partition") == F.col("prev.kafka_partition"),
+                F.date_sub(F.col("cur.pipeline_process_date"), 1) == F.col("prev.prev_date"),
+                ],
+            how="left"
+        )
+        .withColumn(
+            "min_offset",
+            F.when(
+                F.col("prev.min_offset_prev").isNotNull(),
+                F.col("prev.min_offset_prev")
+            ).otherwise(
+                F.col("cur.min_offset_current")
+            )
+        )
+        .select(
+            F.col("cur.sap_plant_id"),
+            F.col("cur.pipeline_process_date"),
+            F.col("cur.kafka_partition"),
+            F.col("min_offset"),
+            F.col("cur.actual_offsets"),
+            F.col("cur.actual_count"),
+            F.col("cur.max_offset")
+        )
         .cache()
+
     )
 
     return result_df,previous_date,current_date
