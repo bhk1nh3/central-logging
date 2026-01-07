@@ -300,16 +300,6 @@ def compute_full_missing_record(stats_df: DataFrame, previous_date:str, current_
     """
     _, _, FULL_MISSING_SCHEMA = get_schemas()
 
-    final_cols = [
-        "sap_plant_id",
-        "pipeline_process_date",
-        "kafka_partition",
-        "actual_count",
-        "missing_count",
-        "missing_offsets",
-        "completeness_percentage"
-    ]
-
     plants_df     = stats_df.select("sap_plant_id").distinct()
     partitions_df = stats_df.select("kafka_partition").distinct()
 
@@ -333,7 +323,7 @@ def compute_full_missing_record(stats_df: DataFrame, previous_date:str, current_
         .withColumn("missing_offsets", F.array())
         .withColumn("missing_count", F.lit(0))
         .withColumn("completeness_percentage", F.lit(0))
-    ).select(*final_cols)
+    ).select(*FULL_MISSING_SCHEMA.fieldNames())
 
     return spark.createDataFrame([], FULL_MISSING_SCHEMA) if full_missing_df.limit(1).count() == 0 else full_missing_df
 
@@ -382,10 +372,10 @@ def calculate_completeness_metrics_for_tables(
     completeness_df = compute_offset_completeness(stats_df).cache()
     compute_full_missing_df = compute_full_missing_record(stats_df,previous_date, current_date).cache()
 
-    completeness_df.unionByName(compute_full_missing_df)
+    union_df = completeness_df.unionByName(compute_full_missing_df)
 
     agg_df = (
-        completeness_df
+        union_df
         .join(F.broadcast(plant_mapping_df), "sap_plant_id")
         .filter(~F.col("plant_name").isin(excluded_plants))
         .select(
@@ -402,7 +392,7 @@ def calculate_completeness_metrics_for_tables(
     )
 
     detail_df = (
-        completeness_df
+        union_df
         .filter(F.col("missing_count") > 0)
         .withColumn("missing_kafka_offsets", F.explode("missing_offsets"))
         .join(F.broadcast(plant_mapping_df), "sap_plant_id")
