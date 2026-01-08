@@ -10,9 +10,9 @@
 
 resources:
   jobs:
-    mws-ds-mon-pipeline-cleanup:
-      name: DS-MON Pipeline Cleanup
-      description: Remove tables, views and others related to DS-MON Pipeline.
+    monitoring_jobs_cleanup:
+      name: BYOX Monitoring jobs Cleanup
+      description: Remove tables, views and others related to Monitoring jobs.
       queue:
         enabled: true
       max_concurrent_runs: 1
