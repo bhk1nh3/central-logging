@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType
 from logging_setup import setup_logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from common_functions import load_config, get_output_table_name, filter_pipelines
+from common_functions import load_config, get_output_table_name, filter_pipelines, normalize_pipeline_config
 
 logger = setup_logging()
 
@@ -188,34 +188,6 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
 
     logger.info(f"[{input_table}] Monitoring data written successfully")
-
-
-def normalize_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[Dict]]:
-    """
-    Normalize pipeline configuration by applying defaults and expanding table name patterns into explicit table entries.
-
-    @param pipeline_data: Raw pipeline configuration dictionary.
-    @return: Tuple containing:
-             - plant_id_column (str): Plant ID column name.
-             - threshold_minutes (int): Threshold in minutes.
-             - timestamp_column (str): Partitioned date column.
-             - table_config_list (List[Dict]): Expanded table-level configurations with fully qualified table names.
-    """
-    plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
-    threshold_minutes = pipeline_data.get("threshold_minutes", 60)
-    timestamp_column = pipeline_data.get("partitioned_date_column")
-    table_configs = pipeline_data.get("tables") or pipeline_data.get("items", [])
-
-    table_config_list = []
-    for table_config in table_configs:
-        table_name = table_config.get("table")
-        if table_name and ("*" in table_name or table_name.endswith("$")):
-            discovered = discover_tables_from_pattern(table_name, table_config.get("exclude_tables", []))
-            table_config_list.extend({**table_config, "table": t} for t in discovered)
-        else:
-            table_config_list.append(table_config)
-
-    return plant_id_column, threshold_minutes, timestamp_column, table_config_list
 
 
 def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:

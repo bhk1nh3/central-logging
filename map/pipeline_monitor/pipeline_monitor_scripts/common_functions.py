@@ -11,6 +11,7 @@ import sys
 import yaml
 from typing import Dict, Any, Set, Tuple, List
 from logging_setup import setup_logging
+from table_monitoring_job import discover_tables_from_pattern
 
 logger = setup_logging()
 
@@ -60,26 +61,42 @@ def get_output_table_name(config: Dict[str, Any], config_key: str = None, output
     return output_table
 
 
-def normalize_pipeline_config(pipeline_data: dict) -> list:
+def normalize_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[Dict]]:
     """
-    Normalize pipeline configuration to extract table configs.
-    Supports three formats:
-    1. Direct config with 'table'/'topic' key: {table: "...", topic: "...", exclude_plants: [...]}
-    2. Config with 'tables' list: {plant_id_column: "...", tables: [{table: "...", topic: "..."}, ...]}
-    3. Legacy 'items' list: {plant_id_column: "...", items: [{table: "...", topic: "..."}, ...]}
+    Normalize pipeline configuration by applying defaults and expanding table name patterns into explicit table entries.
 
-    @param pipeline_data: Pipeline configuration dictionary or list.
-    @return: List of table/topic configuration dictionaries
+    @param pipeline_data: Raw pipeline configuration dictionary.
+    @return: Tuple containing:
+             - plant_id_column (str): Plant ID column name.
+             - threshold_minutes (int): Threshold in minutes.
+             - timestamp_column (str): Partitioned date column.
+             - table_config_list (List[Dict]): Expanded table-level configurations with fully qualified table names.
     """
     if isinstance(pipeline_data, list):
-        return pipeline_data
-    if isinstance(pipeline_data, dict):
-        if "table" in pipeline_data or "topic" in pipeline_data:
-            return [pipeline_data]
-        else:
-            return pipeline_data.get("topics", pipeline_data.get("tables", pipeline_data.get("items", [])))
+        base, tables = {}, pipeline_data
+    else:
+        base = pipeline_data or {}
+        tables = (
+            [base] if "table" in base or "topic" in base
+            else base.get("topics") or base.get("tables") or base.get("items", [])
+        )
 
-    return []
+    plant_id_column = base.get("plant_id_column", "sap_plant_id")
+    threshold_minutes = base.get("threshold_minutes", 60)
+    timestamp_column = base.get("partitioned_date_column")
+
+    normalized = []
+    for cfg in tables:
+        name = cfg.get("table")
+        if name and ("*" in name or name.endswith("$")):
+            normalized += [
+                {**cfg, "table": t}
+                for t in discover_tables_from_pattern(name, cfg.get("exclude_tables", []))
+            ]
+        else:
+            normalized.append(cfg)
+
+    return plant_id_column, threshold_minutes, timestamp_column, normalized
 
 
 def parse_include_exclude() -> Tuple[Set[str], Set[str]]:
