@@ -13,6 +13,7 @@ from unittest.mock import MagicMock, patch, mock_open
 
 pytest_plugins = ('pytest_asyncio',)
 sys.modules['logging_setup'] = MagicMock()
+sys.modules['table_monitoring_job'] = MagicMock()
 
 from map.pipeline_monitor.pipeline_monitor_scripts.common_functions import (
     load_config,
@@ -57,8 +58,12 @@ def test_get_output_table_name_with_config_key():
         assert result == "test_catalog.schema.table_name"
 
 
-def test_normalize_pipeline_config_dict_with_tables():
-    """Test normalizing pipeline config when input is dict with 'tables' key."""
+@patch(
+    "map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.discover_tables_from_pattern"
+)
+def test_normalize_pipeline_config_dict_with_tables(mock_discover):
+    mock_discover.return_value = []
+
     pipeline_data = {
         "plant_id_column": "sap_plant_id",
         "tables": [
@@ -66,9 +71,14 @@ def test_normalize_pipeline_config_dict_with_tables():
             {"table": "table2", "topic": "topic2"}
         ]
     }
-    result = normalize_pipeline_config(pipeline_data)
-    assert len(result) == 2
-    assert result[0]["table"] == "table1"
+
+    plant_col, threshold, ts_col, tables = normalize_pipeline_config(pipeline_data)
+
+    assert plant_col == "sap_plant_id"
+    assert threshold == 60
+    assert ts_col is None
+    assert len(tables) == 2
+    assert tables[0]["table"] == "table1"
 
 
 def test_parse_include_exclude_include_only():

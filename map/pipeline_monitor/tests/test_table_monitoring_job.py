@@ -178,26 +178,39 @@ def test_fetch_latest_modification_times_success(
     mock_spark.read.table.assert_called_once_with("test_table")
 
 
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.filter_pipelines')
-def test_process_pipeline_monitoring_data_success(
-        mock_filter, mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
-):
-    """Test successful processing of pipeline monitoring data."""
+@patch("map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.normalize_pipeline_config")
+@patch("map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_single_table")
+@patch("map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.filter_pipelines")
+@patch("map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times")
+def test_process_pipeline_monitoring_data_success(mock_fetch, mock_filter, mock_process_single, mock_normalize,
+                                                  mock_spark, monkeypatch,sample_config):
     inject_spark(monkeypatch, mock_spark)
-    table_monitoring_output = "test_catalog.test_schema.monitoring_table"
 
-    # Mock filter_pipelines to return the config pipelines
-    mock_filter.return_value = sample_config["pipelines"]
+    output_table = "test_catalog.test_schema.monitoring_table"
 
-    mock_spark.createDataFrame.return_value = mock_dataframe_chain
-    mock_fetch.return_value = mock_dataframe_chain
+    mock_filter.return_value = {
+        "pipeline1": {
+            "mode": "parallel"
+        }
+    }
 
-    table_monitoring_job.process_pipeline_monitoring_data(sample_config, table_monitoring_output)
+    mock_normalize.return_value = (
+        "sap_plant_id",
+        60,
+        "event_ts",
+        [
+            {"table": "table1"},
+            {"table": "table2"},
+        ]
+    )
 
-    assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
-    assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
-    assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
+    mock_spark.createDataFrame.return_value = MagicMock()
+
+    table_monitoring_job.process_pipeline_monitoring_data(sample_config, output_table)
+
+    mock_filter.assert_called_once()
+    mock_normalize.assert_called_once()
+    assert mock_process_single.call_count == 2
 
 
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_pipeline_monitoring_data')
