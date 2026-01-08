@@ -5,9 +5,8 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
-
-import os
-import yaml
+import gc
+import time
 import re
 from typing import List, Dict, Optional, Tuple
 from pyspark.sql import DataFrame
@@ -188,6 +187,12 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
 
     logger.info(f"[{input_table}] Monitoring data written successfully")
+    try:
+        spark.catalog.clearCache()
+        gc.collect()
+        time.sleep(0.2)
+    except Exception as e:
+        logger.warning(f"Cleanup failed after table {input_table}: {e}")
 
 
 def extract_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[Dict]]:
