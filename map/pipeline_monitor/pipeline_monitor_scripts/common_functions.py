@@ -9,7 +9,7 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import os
 import sys
 import yaml
-from typing import Dict, Any, Set, Tuple, List, Optional
+from typing import Dict, Any, Set, Tuple, List
 from logging_setup import setup_logging
 
 logger = setup_logging()
@@ -60,32 +60,26 @@ def get_output_table_name(config: Dict[str, Any], config_key: str = None, output
     return output_table
 
 
-def normalize_pipeline_config(pipeline_data: dict) -> Tuple[str, int, Optional[str], List[Dict]]:
+def normalize_pipeline_config(pipeline_data: dict) -> list:
     """
-    Normalize pipeline configuration by applying defaults.
-    Does NOT discover tables; only prepares base table configs.
+    Normalize pipeline configuration to extract table configs.
+    Supports three formats:
+    1. Direct config with 'table'/'topic' key: {table: "...", topic: "...", exclude_plants: [...]}
+    2. Config with 'tables' list: {plant_id_column: "...", tables: [{table: "...", topic: "..."}, ...]}
+    3. Legacy 'items' list: {plant_id_column: "...", items: [{table: "...", topic: "..."}, ...]}
 
-    @param pipeline_data: Raw pipeline configuration dictionary.
-    @return: Tuple containing:
-             - plant_id_column (str)
-             - threshold_minutes (int)
-             - timestamp_column (Optional[str])
-             - table_config_list (List[Dict]): raw table configs, patterns included
+    @param pipeline_data: Pipeline configuration dictionary or list.
+    @return: List of table/topic configuration dictionaries
     """
-    if not pipeline_data:
-        return "sap_plant_id", 60, None, []
+    if isinstance(pipeline_data, list):
+        return pipeline_data
+    if isinstance(pipeline_data, dict):
+        if "table" in pipeline_data or "topic" in pipeline_data:
+            return [pipeline_data]
+        else:
+            return pipeline_data.get("topics", pipeline_data.get("tables", pipeline_data.get("items", [])))
 
-    base = pipeline_data
-    tables = (
-        [base] if "table" in base or "topic" in base
-        else base.get("topics") or base.get("tables") or base.get("items", [])
-    )
-
-    plant_id_column = base.get("plant_id_column", "sap_plant_id")
-    threshold_minutes = base.get("threshold_minutes", 60)
-    timestamp_column = base.get("partitioned_date_column")  # can be None
-
-    return plant_id_column, threshold_minutes, timestamp_column, tables
+    return []
 
 
 def parse_include_exclude() -> Tuple[Set[str], Set[str]]:

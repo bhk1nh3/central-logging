@@ -6,17 +6,16 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import os
-import yaml
 import re
-from typing import List, Dict, Optional, Tuple
-from pyspark.sql import DataFrame
-from pyspark.sql import functions as F
+import gc
+import time
+from typing import Optional, List, Dict, Tuple
+from pyspark.sql import functions as F, DataFrame
 from datetime import datetime, timedelta
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType
-from logging_setup import setup_logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from common_functions import load_config, get_output_table_name, filter_pipelines, normalize_pipeline_config
+from logging_setup import setup_logging
+from common_functions import load_config, get_output_table_name, filter_pipelines
 
 logger = setup_logging()
 
@@ -68,66 +67,39 @@ def create_monitoring_table(output_table: str) -> None:
     logger.info("Monitoring table is ready")
 
 
-from datetime import datetime, timedelta
-from pyspark.sql import DataFrame, functions as F
-
-
-def fetch_latest_modification_times(
-    table_name: str,
-    plant_id_list: list,
-    plant_id_column: str,
-    timestamp_column: str,
-    group_by_product: bool = False
-) -> DataFrame:
+def fetch_latest_modification_times(table_name: str, plant_id_list: list, plant_id_column: str,
+                                    timestamp_column: str) -> DataFrame:
     """
-    Fetch the latest file modification times for given plants from the specified table.
-    Optionally groups by product and process_prefix for multi-pipeline tables.
-    @param table_name: Fully qualified table name.
+    Fetch the latest modification times for plants from a table.
+
+    @param table_name: Delta table name to query.
     @param plant_id_list: List of plant IDs to filter.
-    @param plant_id_column: Column name for plant ID.
-    @param timestamp_column: Column name for timestamp/date partitioning.
-    @param group_by_product: If True, groups by sap_plant_id, process_prefix, and product.
-    @return: DataFrame with latest modification times.
+    @param plant_id_column: Column name for plant IDs.
+    @param timestamp_column: Column name for the timestamp of modification.
+    @return: DataFrame with latest modification times per plant.
     """
-    if not timestamp_column:
-        raise ValueError("timestamp_column must be provided to avoid full table scan")
+    try:
+        last_24h = datetime.now() - timedelta(days=1)
+        last_2days = datetime.now() - timedelta(days=2)
 
-    now = datetime.now()
-    last_24h_time = now - timedelta(days=1)
-    last_2days_date = (now - timedelta(days=2)).date()
-
-    # Base read + filters (maximize predicate pushdown)
-    df = (
-        spark.read.table(table_name)
-        .filter(F.col(plant_id_column).isin(plant_id_list))
-        .filter(F.col(timestamp_column) >= F.lit(last_2days_date))
-        .filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
-    )
-
-    # Common columns
-    last_modified_col = F.col("_metadata.file_modification_time").alias("last_modified")
-
-    if group_by_product:
-        df = (
-            df.select(
+        return (
+            spark.read.table(table_name)
+            .filter(F.col(plant_id_column).isin(plant_id_list) &
+                    (F.to_date(F.col(timestamp_column)) >= F.lit(last_2days)) &
+                    (F.col("_metadata.file_modification_time") >= F.lit(last_24h)))
+            .select(
                 F.col(plant_id_column).alias("sap_plant_id"),
-                F.coalesce(F.col("product"), F.lit("UNKNOWN")).alias("product"),
-                last_modified_col,
-            )
-            .groupBy("sap_plant_id", "product")
-            .agg(F.max("last_modified").alias("last_modified"))
-        )
-    else:
-        df = (
-            df.select(
-                F.col(plant_id_column).alias("sap_plant_id"),
-                last_modified_col,
+                F.col("_metadata.file_modification_time").alias("last_modified")
             )
             .groupBy("sap_plant_id")
             .agg(F.max("last_modified").alias("last_modified"))
         )
-
-    return df
+    except Exception as e:
+        logger.error(f"Error fetching data from table '{table_name}': {e}", exc_info=True)
+        return spark.createDataFrame([], StructType([
+            StructField("sap_plant_id", StringType(), True),
+            StructField("last_modified", TimestampType(), True)
+        ]))
 
 
 def process_single_table(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame,
@@ -147,7 +119,6 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     """
     input_table = table_config["table"]
     excluded_plants = set(table_config.get("exclude_plants", []))
-    group_by_product = table_config.get("group_by_product", False)
     included_plants = {n: p for n, p in plants.items() if n not in excluded_plants}
 
     if not included_plants:
@@ -158,8 +129,7 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     modification_df = fetch_latest_modification_times(
         input_table, plant_id_list,
         table_config.get("plant_id_column", pipeline_plant_id_column),
-        table_config.get("timestamp_column", pipeline_timestamp_column),
-        group_by_product
+        table_config.get("timestamp_column", pipeline_timestamp_column)
     )
 
     # Build threshold expression with plant-specific overrides
@@ -168,72 +138,87 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     for plant_name, threshold in table_config.get("plant_thresholds", {}).items():
         threshold_expr = F.when(F.col("plant_name") == plant_name, threshold).otherwise(threshold_expr)
 
-    pipeline_col = (F.col("product") if group_by_product else F.lit(pipeline_name))
-
     result_df = (
         modification_df
         .join(plant_mapping_df, "sap_plant_id", "inner")
         .select(
-            pipeline_col.alias("pipeline"),
-            "plant_name",
-            "sap_plant_id",
-            F.lit(input_table).alias("table_name"),
-            "last_modified",
+            F.lit(pipeline_name).alias("pipeline"), "plant_name", "sap_plant_id",
+            F.lit(input_table).alias("table_name"), "last_modified",
             F.current_timestamp().alias("current_timestamp"),
             threshold_expr.alias("threshold_minutes"),
-            F.current_date().alias("date")
+            F.to_date(F.current_timestamp()).alias("date")
         )
     )
 
     result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
-
     logger.info(f"[{input_table}] Monitoring data written successfully")
+
+    try:
+        spark.catalog.clearCache()
+        gc.collect()
+        time.sleep(0.2)
+    except Exception as e:
+        logger.warning(f"Cleanup failed after table {input_table}: {e}")
+
+
+def extract_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[Dict]]:
+    """
+    Normalize pipeline configuration by applying defaults and expanding table name patterns into explicit table entries.
+
+    @param pipeline_data: Raw pipeline configuration dictionary.
+    @return: Tuple containing:
+             - plant_id_column (str): Plant ID column name.
+             - threshold_minutes (int): Threshold in minutes.
+             - timestamp_column (str): Partitioned date column.
+             - table_config_list (List[Dict]): Expanded table-level configurations with fully qualified table names.
+    """
+    plant_id_column = pipeline_data.get("plant_id_column", "sap_plant_id")
+    threshold_minutes = pipeline_data.get("threshold_minutes", 60)
+    timestamp_column = pipeline_data.get("partitioned_date_column")
+    table_configs = pipeline_data.get("tables") or pipeline_data.get("items", [])
+
+    table_config_list = []
+    for table_config in table_configs:
+        table_name = table_config.get("table")
+        if table_name and ("*" in table_name or table_name.endswith("$")):
+            discovered = discover_tables_from_pattern(table_name, table_config.get("exclude_tables", []))
+            table_config_list.extend({**table_config, "table": t} for t in discovered)
+        else:
+            table_config_list.append(table_config)
+
+    return plant_id_column, threshold_minutes, timestamp_column, table_config_list
 
 
 def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
     """
-    Process all tables in pipelines concurrently or sequentially depending on pipeline mode
-    and write monitoring data. Table patterns are expanded to actual tables here.
+    Process all tables in pipelines concurrently or sequentially depending on pipeline mode and write monitoring data.
 
     @param config: Pipeline configuration dictionary.
     @param output_table: Fully qualified Delta table to write results.
     @param max_workers: Maximum threads for concurrent processing.
     """
-    plants = config.get("plants", {})
+    plants = config["plants"]
     plant_mapping_df = spark.createDataFrame(
         [(p["sap_plant_id"], name) for name, p in plants.items()],
         ["sap_plant_id", "plant_name"]
     )
 
-    pipelines = filter_pipelines(config.get("pipelines", {}))
+    pipelines = filter_pipelines(config["pipelines"])
     logger.info(f"Processing {len(pipelines)} pipelines")
 
     for pipeline_name, pipeline_data in pipelines.items():
         execution_mode = pipeline_data.get("mode", "parallel").lower()
-        plant_id_col, threshold, timestamp_col, table_configs = normalize_pipeline_config(pipeline_data)
+        plant_id_col, threshold, timestamp_col, table_configs = extract_pipeline_config(pipeline_data)
 
-        table_config_list: List[Dict] = []
-        for table_config in table_configs:
-            table_name = table_config.get("table")
-            if table_name and ("*" in table_name or table_name.endswith("$")):
-                discovered = discover_tables_from_pattern(
-                    table_name, table_config.get("exclude_tables", [])
-                )
-                table_config_list.extend({**table_config, "table": t} for t in discovered)
-            else:
-                table_config_list.append(table_config)
-
-        total_tables = len(table_config_list)
+        total_tables = len(table_configs)
         processed_count = skipped_count = 0
         logger.info(f"[{pipeline_name}] Execution mode: {execution_mode}, Tables: {total_tables}")
 
         if execution_mode == "sequential":
-            for table_config in table_config_list:
+            for table_config in table_configs:
                 try:
-                    process_single_table(
-                        pipeline_name, table_config, plants, plant_mapping_df,
-                        output_table, plant_id_col, threshold, timestamp_col
-                    )
+                    process_single_table(pipeline_name, table_config, plants, plant_mapping_df,
+                                         output_table, plant_id_col, threshold, timestamp_col)
                     processed_count += 1
                 except Exception as e:
                     skipped_count += 1
@@ -241,12 +226,9 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
         else:
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 futures = {
-                    executor.submit(
-                        process_single_table,
-                        pipeline_name, t, plants, plant_mapping_df,
-                        output_table, plant_id_col, threshold, timestamp_col
-                    ): t["table"]
-                    for t in table_config_list
+                    executor.submit(process_single_table, pipeline_name, t, plants, plant_mapping_df,
+                                    output_table, plant_id_col, threshold, timestamp_col): t["table"]
+                    for t in table_configs
                 }
                 for future in as_completed(futures):
                     try:
@@ -257,9 +239,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                         logger.error(f"[{futures[future]}] FAILED: {e}", exc_info=True)
 
         logger.info(
-            f"[{pipeline_name}] Completed: Processed={processed_count}, "
-            f"Skipped={skipped_count}, Total={total_tables}"
-        )
+            f"[{pipeline_name}] Completed: Processed={processed_count}, Skipped={skipped_count}, Total={total_tables}")
 
 
 def main() -> None:
@@ -281,4 +261,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
