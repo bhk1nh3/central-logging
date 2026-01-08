@@ -40,6 +40,7 @@ def get_output_table_name(config: Dict[str, Any], config_key: str = None, output
     @return: Fully qualified Delta table name as a string.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
+    bundle = os.getenv("DATABRICKS_BUNDLE_SUFFIX")
     if catalog:
         logger.info(f"Catalog used from env: {catalog}")
     else:
@@ -52,7 +53,7 @@ def get_output_table_name(config: Dict[str, Any], config_key: str = None, output
         if not table_str:
             logger.error(f"Configuration key '{config_key}' not found")
             raise ValueError(f"Configuration key '{config_key}' not found")
-        output_table = f"{catalog}.{table_str}"
+        output_table = f"{catalog}.{table_str}.{bundle}"
     else:
         logger.error("Either config_key or output_table_str must be provided")
         raise ValueError("Either config_key or output_table_str must be provided")
