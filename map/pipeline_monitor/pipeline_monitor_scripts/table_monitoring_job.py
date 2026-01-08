@@ -190,7 +190,6 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     logger.info(f"[{input_table}] Monitoring data written successfully")
 
 
-
 def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
     """
     Process all tables in pipelines concurrently or sequentially depending on pipeline mode
