@@ -190,36 +190,51 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     logger.info(f"[{input_table}] Monitoring data written successfully")
 
 
+
 def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
     """
-    Process all tables in pipelines concurrently or sequentially depending on pipeline mode and write monitoring data.
+    Process all tables in pipelines concurrently or sequentially depending on pipeline mode
+    and write monitoring data. Table patterns are expanded to actual tables here.
 
     @param config: Pipeline configuration dictionary.
     @param output_table: Fully qualified Delta table to write results.
     @param max_workers: Maximum threads for concurrent processing.
     """
-    plants = config["plants"]
+    plants = config.get("plants", {})
     plant_mapping_df = spark.createDataFrame(
         [(p["sap_plant_id"], name) for name, p in plants.items()],
         ["sap_plant_id", "plant_name"]
     )
 
-    pipelines = filter_pipelines(config["pipelines"])
+    pipelines = filter_pipelines(config.get("pipelines", {}))
     logger.info(f"Processing {len(pipelines)} pipelines")
 
     for pipeline_name, pipeline_data in pipelines.items():
         execution_mode = pipeline_data.get("mode", "parallel").lower()
         plant_id_col, threshold, timestamp_col, table_configs = normalize_pipeline_config(pipeline_data)
 
-        total_tables = len(table_configs)
+        table_config_list: List[Dict] = []
+        for table_config in table_configs:
+            table_name = table_config.get("table")
+            if table_name and ("*" in table_name or table_name.endswith("$")):
+                discovered = discover_tables_from_pattern(
+                    table_name, table_config.get("exclude_tables", [])
+                )
+                table_config_list.extend({**table_config, "table": t} for t in discovered)
+            else:
+                table_config_list.append(table_config)
+
+        total_tables = len(table_config_list)
         processed_count = skipped_count = 0
         logger.info(f"[{pipeline_name}] Execution mode: {execution_mode}, Tables: {total_tables}")
 
         if execution_mode == "sequential":
-            for table_config in table_configs:
+            for table_config in table_config_list:
                 try:
-                    process_single_table(pipeline_name, table_config, plants, plant_mapping_df,
-                                         output_table, plant_id_col, threshold, timestamp_col)
+                    process_single_table(
+                        pipeline_name, table_config, plants, plant_mapping_df,
+                        output_table, plant_id_col, threshold, timestamp_col
+                    )
                     processed_count += 1
                 except Exception as e:
                     skipped_count += 1
@@ -227,9 +242,12 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
         else:
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 futures = {
-                    executor.submit(process_single_table, pipeline_name, t, plants, plant_mapping_df,
-                                    output_table, plant_id_col, threshold, timestamp_col): t["table"]
-                    for t in table_configs
+                    executor.submit(
+                        process_single_table,
+                        pipeline_name, t, plants, plant_mapping_df,
+                        output_table, plant_id_col, threshold, timestamp_col
+                    ): t["table"]
+                    for t in table_config_list
                 }
                 for future in as_completed(futures):
                     try:
@@ -240,7 +258,9 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                         logger.error(f"[{futures[future]}] FAILED: {e}", exc_info=True)
 
         logger.info(
-            f"[{pipeline_name}] Completed: Processed={processed_count}, Skipped={skipped_count}, Total={total_tables}")
+            f"[{pipeline_name}] Completed: Processed={processed_count}, "
+            f"Skipped={skipped_count}, Total={total_tables}"
+        )
 
 
 def main() -> None:

@@ -13,7 +13,6 @@ from unittest.mock import MagicMock, patch, mock_open
 
 pytest_plugins = ('pytest_asyncio',)
 sys.modules['logging_setup'] = MagicMock()
-sys.modules['table_monitoring_job'] = MagicMock()
 
 from map.pipeline_monitor.pipeline_monitor_scripts.common_functions import (
     load_config,
@@ -58,12 +57,8 @@ def test_get_output_table_name_with_config_key():
         assert result == "test_catalog.schema.table_name"
 
 
-@patch(
-    "map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.discover_tables_from_pattern"
-)
-def test_normalize_pipeline_config_dict_with_tables(mock_discover):
-    mock_discover.return_value = []
-
+def test_normalize_pipeline_config_dict_with_tables():
+    """Test case for normalise function."""
     pipeline_data = {
         "plant_id_column": "sap_plant_id",
         "tables": [
