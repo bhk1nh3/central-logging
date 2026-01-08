@@ -1,0 +1,51 @@
+# Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+# This is a Databricks asset bundle definition according to the schema:
+# yaml-language-server: $schema=/usr/share/schemas/databricks-bundle-configuration.schema.json
+# See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
+
+resources:
+  jobs:
+    mws-ds-mon-pipeline-cleanup:
+      name: DS-MON Pipeline Cleanup
+      description: Remove tables, views and others related to DS-MON Pipeline.
+      queue:
+        enabled: true
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: Cleanup_DS_MON_Pipeline_Objects
+          description: Drop all related DS-MON Pipeline tables, views and functions.
+          libraries:
+            - jar: ../artifacts/mws-pipelines_2.13-*-assembly.jar
+          spark_jar_task:
+            main_class_name: com.bosch.asc.pipelines.dsmon.MLResults
+            parameters: [
+              map-mws-ds-mon/cleanup.catalog.application.conf
+            ]
+          job_cluster_key: dbw-jc-dbr-16-4lts-sn
+          health:
+            rules:
+              - metric: RUN_DURATION_SECONDS
+                op: GREATER_THAN
+                value: 300
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-16-4lts-sn
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            spark_env_vars:
+              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+            azure_attributes:
+              availability: ON_DEMAND_AZURE
+            node_type_id: Standard_D4d_v4
+            runtime_engine: STANDARD
+            enable_elastic_disk: true
+            kind: CLASSIC_PREVIEW
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
+            single_user_name: ${workspace.current_user.userName}
+            is_single_node: true
+            num_workers: 1
