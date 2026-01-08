@@ -334,3 +334,17 @@ pipelines:
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.*_process_.*$"
         exclude_plants: ["MdP", "JuP", "SzhP", "WujP", "HtvP", "BrgP", "PgP", "CeaP"]
+
+  DMS_ENERGYDATA:
+     partitioned_date_column:
+     tables:
+       - table: "bmlpdp_x_me_emea_p.x_energydata_raw_structured.dms_meter_data"
+         topic: "kfkhwshared00.{plant}.{plant}.pull.dms-api-meter-data.json.processed"
+         threshold_minutes: 30
+         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP" ]
+
+       - table: "bmlpdp_x_me_emea_p.x_energydata_raw_structured.dms_object_data"
+         topic: "kfkhwshared00.{plant}.{plant}.pull.dms-api-meter-data.json.processed"
+         threshold_minutes: 30
+         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP" ]
+
