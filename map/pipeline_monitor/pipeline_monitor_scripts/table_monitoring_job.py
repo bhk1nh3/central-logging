@@ -41,7 +41,8 @@ def discover_tables_from_pattern(pattern: str, exclude_tables: List[str] = None)
         matched_tables = [
             f"{catalog}.{schema}.{t.name}"
             for t in spark.catalog.listTables(f"{catalog}.{schema}")
-            if compiled_regex.match(t.name) and (not exclude_tables or f"{catalog}.{schema}.{t.name}" not in exclude_tables)
+            if compiled_regex.match(t.name) and (
+                        not exclude_tables or f"{catalog}.{schema}.{t.name}" not in exclude_tables)
         ]
 
         logger.info("Discovery completed. %d tables matched.", len(matched_tables))
@@ -72,21 +73,28 @@ from pyspark.sql import DataFrame, functions as F
 
 
 def fetch_latest_modification_times(
-    table_name: str,
-    plant_id_list: list,
-    plant_id_column: str,
-    timestamp_column: str,
-    group_by_product: bool = False
+        table_name: str,
+        plant_id_list: list,
+        plant_id_column: str,
+        timestamp_column: str,
+        group_by_product: bool = False
 ) -> DataFrame:
     """
-    Fetch the latest file modification times for given plants from the specified table.
-    Optionally groups by product and process_prefix for multi-pipeline tables.
-    @param table_name: Fully qualified table name.
-    @param plant_id_list: List of plant IDs to filter.
-    @param plant_id_column: Column name for plant ID.
-    @param timestamp_column: Column name for timestamp/date partitioning.
-    @param group_by_product: If True, groups by sap_plant_id, process_prefix, and product.
-    @return: DataFrame with latest modification times.
+    Fetches the latest file modification times for the given plants from the specified table.
+    Optionally, the results can be grouped by product for multi-pipeline tables.
+
+    @param table_name: str - The fully qualified name of the table from which data is fetched.
+    @param plant_id_list: list - A list of plant IDs to filter the records.
+    @param plant_id_column: str - The name of the column that stores plant IDs.
+    @param timestamp_column: str - The name of the column representing the timestamp or date for filtering.
+    @param group_by_product: bool - If True, groups by plant ID, process prefix, and product (for multi-pipeline tables). Default is False.
+
+    @return: DataFrame - A DataFrame containing the latest modification times for the specified plants.
+
+    **Note**:
+    - The function ensures that only records from the past 24 hours and the last 2 days are considered.
+    - If `group_by_product` is set to True, the results will be grouped by plant ID and product (i.e., for multi-pipeline scenarios).
+    - If False, the results will only be grouped by plant ID.
     """
     if not timestamp_column:
         raise ValueError("timestamp_column must be provided to avoid full table scan")
@@ -95,32 +103,33 @@ def fetch_latest_modification_times(
     last_24h_time = now - timedelta(days=1)
     last_2days_date = (now - timedelta(days=2)).date()
 
-    # Base read + filters (maximize predicate pushdown)
     df = (
         spark.read.table(table_name)
         .filter(F.col(plant_id_column).isin(plant_id_list))
-        .filter(F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
+        .filter(
+            F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
         .filter(F.col(timestamp_column) >= F.lit(last_2days_date))
     )
 
-    # Common columns
     last_modified_col = F.col("_metadata.file_modification_time").alias("last_modified")
 
     if group_by_product:
+        # Group by plant ID and product (typically used in multi-pipeline scenarios like OPP)
         df = (
             df.select(
                 F.col(plant_id_column).alias("sap_plant_id"),
                 F.coalesce(F.col("product"), F.lit("UNKNOWN")).alias("product"),
-                last_modified_col,
+                last_modified_col
             )
             .groupBy("sap_plant_id", "product")
             .agg(F.max("last_modified").alias("last_modified"))
         )
     else:
+        # Group by plant ID only (for single pipeline scenarios)
         df = (
             df.select(
                 F.col(plant_id_column).alias("sap_plant_id"),
-                last_modified_col,
+                last_modified_col
             )
             .groupBy("sap_plant_id")
             .agg(F.max("last_modified").alias("last_modified"))
