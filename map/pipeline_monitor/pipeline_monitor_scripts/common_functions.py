@@ -53,7 +53,7 @@ def get_output_table_name(config: Dict[str, Any], config_key: str = None, output
         if not table_str:
             logger.error(f"Configuration key '{config_key}' not found")
             raise ValueError(f"Configuration key '{config_key}' not found")
-        output_table = f"{catalog}.{table_str}.{bundle}"
+        output_table = f"{catalog}.{table_str}_{bundle}"
     else:
         logger.error("Either config_key or output_table_str must be provided")
         raise ValueError("Either config_key or output_table_str must be provided")
