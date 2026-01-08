@@ -173,18 +173,18 @@ def compute_kafka_offset_stats(
     @param kafka_offset: Kafka offset column name
     @param kafka_partition : Kafka partition column name
 
-    @return: DataFrame with stats [min, max, actual_count ], previous_date and current_date
+    @return: DataFrame with stats [min, max, actual_count ], start_date and end_date
 
     """
     spark.conf.set("spark.sql.adaptive.enabled", "true")
     spark.conf.set("spark.sql.optimizer.dynamicPartitionPruning", "true")
     spark.conf.set("spark.sql.shuffle.partitions", 25)
 
-    current_date = datetime.now().date() - timedelta(days=1)
-    previous_date = current_date - timedelta(days=1)
+    end_date = datetime.now().date() - timedelta(days=1)
+    start_date = end_date - timedelta(days=1)
 
-    # Considering year from both previous_date and current_date so the filtering does not break during the first day of the year
-    year_list = [previous_date.year,current_date.year]
+    # Considering year from both start_date and end_date so the filtering does not break during the first day of the year
+    year_list = [start_date.year,end_date.year]
 
     input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list) & F.year(F.col(partition_year)).isin(year_list))
 
@@ -203,71 +203,57 @@ def compute_kafka_offset_stats(
             F.col(kafka_offset).cast("int").alias("kafka_offset")
         )
         .filter(
-            F.col("pipeline_process_date").between(previous_date, current_date)
+            F.col("pipeline_process_date").between(start_date, end_date)
         )
         .dropDuplicates(
             ["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"]
         )
-        .cache()
+    ).cache()
+
+    agg_df = (
+        base_df
+        .groupBy(
+            "sap_plant_id",
+            "pipeline_process_date",
+            "kafka_partition"
+        )
+        .agg(
+            F.collect_set("kafka_offset").alias("actual_offsets"),
+            F.countDistinct("kafka_offset").alias("actual_count"),
+            F.max("kafka_offset").alias("max_offset"),
+            F.min("kafka_offset").alias("current_min_offset")
+        )
     )
 
+    # Create a window specification for partitioning by 'sap_plant_id','kafka_partition' and ordering by 'pipeline_process_date' to compute min based on previous_dates
+    window_spec = (
+        Window
+        .partitionBy("sap_plant_id", "kafka_partition")
+        .orderBy("pipeline_process_date")
+    )
+
+    stats_df = (
+        agg_df
+        .withColumn(
+            "prev_min_offset",
+            F.lag(F.col("max_offset") + 1).over(window_spec)
+        )
+        .withColumn(
+            "min_offset",
+            F.coalesce(
+                F.col("prev_min_offset"),F.col("current_min_offset")
+            )
+        )
+    ).filter(F.col("pipeline_process_date") != F.lit(start_date))
+
+    # required only for mapping the missing partitions in compute_full_missing_record() method.
     plant_partitions_df = (
         base_df
         .select("sap_plant_id","kafka_partition")
         .distinct()
     )
 
-    previous_day_df = (
-        base_df
-        .filter(F.col("pipeline_process_date") == previous_date)
-        .groupBy("sap_plant_id", "kafka_partition")
-        .agg((F.max("kafka_offset") + 1).alias("min_offset_prev"))
-    )
-
-    current_day_df = (
-        base_df
-        .filter(F.col("pipeline_process_date") == current_date)
-        .groupBy("sap_plant_id", "kafka_partition")
-        .agg(
-            F.collect_set("kafka_offset").alias("actual_offsets"),
-            F.countDistinct("kafka_offset").alias("actual_count"),
-            F.max("kafka_offset").alias("max_offset"),
-            F.min("kafka_offset").alias("min_offset_current")
-        )
-    )
-
-    result_df = (
-        current_day_df.alias("cur")
-        .join(
-            previous_day_df.alias("prev"),
-            on=[
-                F.col("cur.sap_plant_id") == F.col("prev.sap_plant_id"),
-                F.col("cur.kafka_partition") == F.col("prev.kafka_partition")
-            ],
-            how="left"
-        )
-        .withColumn(
-            "min_offset",
-            F.when(
-                F.col("prev.min_offset_prev").isNotNull(),
-                F.col("prev.min_offset_prev")
-            ).otherwise(
-                F.col("cur.min_offset_current")
-            )
-        )
-        .select(
-            F.col("cur.sap_plant_id"),
-            F.lit(current_date).alias("pipeline_process_date"),
-            F.col("cur.kafka_partition"),
-            F.col("min_offset"),
-            F.col("cur.actual_offsets"),
-            F.col("cur.actual_count"),
-            F.col("cur.max_offset")
-        )
-        .cache()
-    )
-
-    return result_df,plant_partitions_df,previous_date,current_date
+    return stats_df,plant_partitions_df,start_date,end_date
 
 def compute_offset_completeness(df: DataFrame) -> DataFrame:
     """
@@ -322,9 +308,9 @@ def compute_offset_completeness(df: DataFrame) -> DataFrame:
 
     return df
 
-def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFrame, previous_date:str, current_date:str) -> DataFrame:
+def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFrame, start_date:str, end_date:str) -> DataFrame:
     """
-    Fetch the dates where the kafka offsets for the entire day and partition is missing [ 100% missing condition ]
+    Fetch the dates where the kafka offsets for the entire day and partition is missing [ no record in stats_df  ]
     @param stats_df: provides min and max kafka_offset
 
     @return: DataFrame containing missing dates and partition
@@ -333,8 +319,13 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
 
     date_df = (
         spark.range(1)
-        .select(F.sequence(F.lit(previous_date), F.lit(current_date)).alias("dates"))
+        .select(
+            F.sequence(
+                F.lit(start_date),F.lit(end_date)
+            ).alias("dates")
+        )
         .withColumn("pipeline_process_date", F.explode("dates"))
+        .filter(F.col("pipeline_process_date") != F.lit(start_date))
         .drop("dates")
     )
 
@@ -385,7 +376,7 @@ def calculate_completeness_metrics_for_tables(
     @return: Tuple of aggregated and detailed results DataFrames
     """
 
-    stats_df, plant_partitions_df, previous_date, current_date = compute_kafka_offset_stats(
+    stats_df, plant_partitions_df, start_date, end_date = compute_kafka_offset_stats(
         pipeline=pipeline_name,
         input_table=input_table,
         plant_id_list=included_plants,
@@ -397,7 +388,7 @@ def calculate_completeness_metrics_for_tables(
     )
 
     completeness_df = compute_offset_completeness(stats_df).cache()
-    compute_full_missing_df = compute_full_missing_record(stats_df, plant_partitions_df, previous_date, current_date).cache()
+    compute_full_missing_df = compute_full_missing_record(stats_df, plant_partitions_df, start_date, end_date).cache()
 
     union_df = completeness_df.unionByName(compute_full_missing_df)
 
