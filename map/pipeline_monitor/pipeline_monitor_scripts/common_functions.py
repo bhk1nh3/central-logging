@@ -41,23 +41,40 @@ def get_output_table_name(config: Dict[str, Any], config_key: str = None, output
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
     bundle = os.getenv("DATABRICKS_BUNDLE_SUFFIX", "")
-    if catalog:
-        logger.info(f"Catalog used from env: {catalog}")
-    else:
+
+    if not catalog:
         logger.error("DATABRICKS_CATALOG_NAME not set.")
+        raise ValueError("DATABRICKS_CATALOG_NAME not set.")
+
+    logger.info(f"Catalog used from env: {catalog}, Bundle suffix: '{bundle}'")
 
     if output_table_str:
-        output_table = f"{catalog}.{output_table_str}"
+        parts = output_table_str.split(".")
+        if len(parts) == 2:
+            schema, table = parts
+            output_table = f"{catalog}.{schema}.{table}{bundle}"
+        else:
+            logger.error(f"output_table_str must be in 'schema.table' format, got: {output_table_str}")
+            raise ValueError(f"output_table_str must be in 'schema.table' format")
+
     elif config_key:
         table_str = config.get(config_key)
         if not table_str:
             logger.error(f"Configuration key '{config_key}' not found")
             raise ValueError(f"Configuration key '{config_key}' not found")
-        output_table = f"{catalog}.{table_str}.{bundle}"
+
+        parts = table_str.split(".")
+        if len(parts) == 2:
+            schema, table = parts
+            output_table = f"{catalog}.{schema}.{table}{bundle}"
+        else:
+            logger.error(f"table_str must be in 'schema.table' format, got: {table_str}")
+            raise ValueError(f"table_str must be in 'schema.table' format")
     else:
         logger.error("Either config_key or output_table_str must be provided")
         raise ValueError("Either config_key or output_table_str must be provided")
 
+    logger.info(f"Full output table name: {output_table}")
     return output_table
 
 
