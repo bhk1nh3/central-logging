@@ -55,14 +55,14 @@ plants:
 pipelines:
   MWS:
     pipeline_process_timestamp_column: "kafka_timestamp"
-    partition_year_column: "result_date"
+    partition_column: "result_date"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
         exclude_plants: ["CaP"]
 
   MATDB:
     pipeline_process_timestamp_column: "pipeline_process_ts"
-    partition_year_column: "partition_year"
+    partition_column: "partition_year"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
         exclude_plants: ["CeaP"]
@@ -96,7 +96,7 @@ pipelines:
 
   Tooldb:
     pipeline_process_timestamp_column: "pipeline_processed_timestamp"
-    partition_year_column: "partition_year"
+    partition_column: "partition_year"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_info"
         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]

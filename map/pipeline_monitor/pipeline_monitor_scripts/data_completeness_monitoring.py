@@ -461,7 +461,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
             included_plants=included_plants,
             excluded_plants=list(excluded_plants),
             pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
-            partition_year=pipeline_info.get("partition_year_column",pipeline_info.get("pipeline_process_timestamp_column")),
+            partition_year=pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column")),
             kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
             kafka_offset=pipeline_info.get("kafka_offset_column", "kafka_offset"),
             plant_mapping_df=plant_mapping_df
