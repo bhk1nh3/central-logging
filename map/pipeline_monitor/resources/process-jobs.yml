@@ -61,6 +61,7 @@ resources:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D4d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true

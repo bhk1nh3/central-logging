@@ -40,7 +40,7 @@ def get_output_table_name(config: Dict[str, Any], config_key: str = None, output
     @return: Fully qualified Delta table name as a string.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    bundle = os.getenv("DATABRICKS_BUNDLE_SUFFIX")
+    bundle = os.getenv("DATABRICKS_BUNDLE_SUFFIX", "")
     if catalog:
         logger.info(f"Catalog used from env: {catalog}")
     else:
