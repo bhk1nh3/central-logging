@@ -6,15 +6,15 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-import re
 import gc
 import time
-from typing import Optional, List, Dict, Tuple
-from pyspark.sql import functions as F, DataFrame
+import re
+from typing import List, Dict, Optional, Tuple
+from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
 from datetime import datetime, timedelta
-from pyspark.sql.types import StructType, StructField, StringType, TimestampType
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from logging_setup import setup_logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from common_functions import load_config, get_output_table_name, filter_pipelines
 
 logger = setup_logging()
@@ -41,7 +41,8 @@ def discover_tables_from_pattern(pattern: str, exclude_tables: List[str] = None)
         matched_tables = [
             f"{catalog}.{schema}.{t.name}"
             for t in spark.catalog.listTables(f"{catalog}.{schema}")
-            if compiled_regex.match(t.name) and (not exclude_tables or f"{catalog}.{schema}.{t.name}" not in exclude_tables)
+            if compiled_regex.match(t.name) and (
+                        not exclude_tables or f"{catalog}.{schema}.{t.name}" not in exclude_tables)
         ]
 
         logger.info("Discovery completed. %d tables matched.", len(matched_tables))
@@ -67,39 +68,70 @@ def create_monitoring_table(output_table: str) -> None:
     logger.info("Monitoring table is ready")
 
 
-def fetch_latest_modification_times(table_name: str, plant_id_list: list, plant_id_column: str,
-                                    timestamp_column: str) -> DataFrame:
+def fetch_latest_modification_time(
+        table_name: str,
+        plant_id_list: list,
+        plant_id_column: str,
+        timestamp_column: str,
+        group_by_product: bool = False
+) -> DataFrame:
     """
-    Fetch the latest modification times for plants from a table.
+    Fetches the latest file modification times for the given plants from the specified table.
+    Optionally, the results can be grouped by product for multi-pipeline tables.
 
-    @param table_name: Delta table name to query.
-    @param plant_id_list: List of plant IDs to filter.
-    @param plant_id_column: Column name for plant IDs.
-    @param timestamp_column: Column name for the timestamp of modification.
-    @return: DataFrame with latest modification times per plant.
+    @param table_name: str - The fully qualified name of the table from which data is fetched.
+    @param plant_id_list: list - A list of plant IDs to filter the records.
+    @param plant_id_column: str - The name of the column that stores plant IDs.
+    @param timestamp_column: str - The name of the column representing the timestamp or date for filtering.
+    @param group_by_product: bool - If True, groups by plant ID, process prefix, and product (for multi-pipeline tables). Default is False.
+
+    @return: DataFrame - A DataFrame containing the latest modification times for the specified plants.
+
+    **Note**:
+    - The function ensures that only records from the past 24 hours and the last 2 days are considered.
+    - If `group_by_product` is set to True, the results will be grouped by plant ID and product (i.e., for multi-pipeline scenarios).
+    - If False, the results will only be grouped by plant ID.
     """
-    try:
-        last_24h = datetime.now() - timedelta(days=1)
-        last_2days = datetime.now() - timedelta(days=2)
+    if not timestamp_column:
+        raise ValueError("timestamp_column must be provided to avoid full table scan")
 
-        return (
-            spark.read.table(table_name)
-            .filter(F.col(plant_id_column).isin(plant_id_list) &
-                    (F.to_date(F.col(timestamp_column)) >= F.lit(last_2days)) &
-                    (F.col("_metadata.file_modification_time") >= F.lit(last_24h)))
-            .select(
+    now = datetime.now()
+    last_24h_time = now - timedelta(days=1)
+    last_2days_date = (now - timedelta(days=2)).date()
+
+    df = (
+        spark.read.table(table_name)
+        .filter(F.col(plant_id_column).isin(plant_id_list))
+        .filter(
+            F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
+        .filter(F.col(timestamp_column) >= F.lit(last_2days_date))
+    )
+
+    last_modified_col = F.col("_metadata.file_modification_time").alias("last_modified")
+
+    if group_by_product:
+        # Group by plant ID and product (typically used in multi-pipeline scenarios like OPP)
+        df = (
+            df.select(
                 F.col(plant_id_column).alias("sap_plant_id"),
-                F.col("_metadata.file_modification_time").alias("last_modified")
+                F.coalesce(F.col("product"), F.lit("UNKNOWN")).alias("product"),
+                last_modified_col
+            )
+            .groupBy("sap_plant_id", "product")
+            .agg(F.max("last_modified").alias("last_modified"))
+        )
+    else:
+        # Group by plant ID only (for single pipeline scenarios)
+        df = (
+            df.select(
+                F.col(plant_id_column).alias("sap_plant_id"),
+                last_modified_col
             )
             .groupBy("sap_plant_id")
             .agg(F.max("last_modified").alias("last_modified"))
         )
-    except Exception as e:
-        logger.error(f"Error fetching data from table '{table_name}': {e}", exc_info=True)
-        return spark.createDataFrame([], StructType([
-            StructField("sap_plant_id", StringType(), True),
-            StructField("last_modified", TimestampType(), True)
-        ]))
+
+    return df
 
 
 def process_single_table(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame,
@@ -119,6 +151,7 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     """
     input_table = table_config["table"]
     excluded_plants = set(table_config.get("exclude_plants", []))
+    group_by_product = table_config.get("group_by_product", False)
     included_plants = {n: p for n, p in plants.items() if n not in excluded_plants}
 
     if not included_plants:
@@ -126,10 +159,11 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
         return
 
     plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
-    modification_df = fetch_latest_modification_times(
+    modification_df = fetch_latest_modification_time(
         input_table, plant_id_list,
         table_config.get("plant_id_column", pipeline_plant_id_column),
-        table_config.get("timestamp_column", pipeline_timestamp_column)
+        table_config.get("timestamp_column", pipeline_timestamp_column),
+        group_by_product
     )
 
     # Build threshold expression with plant-specific overrides
@@ -138,21 +172,26 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     for plant_name, threshold in table_config.get("plant_thresholds", {}).items():
         threshold_expr = F.when(F.col("plant_name") == plant_name, threshold).otherwise(threshold_expr)
 
+    pipeline_col = (F.col("product") if group_by_product else F.lit(pipeline_name))
+
     result_df = (
         modification_df
         .join(plant_mapping_df, "sap_plant_id", "inner")
         .select(
-            F.lit(pipeline_name).alias("pipeline"), "plant_name", "sap_plant_id",
-            F.lit(input_table).alias("table_name"), "last_modified",
+            pipeline_col.alias("pipeline"),
+            "plant_name",
+            "sap_plant_id",
+            F.lit(input_table).alias("table_name"),
+            "last_modified",
             F.current_timestamp().alias("current_timestamp"),
             threshold_expr.alias("threshold_minutes"),
-            F.to_date(F.current_timestamp()).alias("date")
+            F.current_date().alias("date")
         )
     )
 
     result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
-    logger.info(f"[{input_table}] Monitoring data written successfully")
 
+    logger.info(f"[{input_table}] Monitoring data written successfully")
     try:
         spark.catalog.clearCache()
         gc.collect()
@@ -161,7 +200,7 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
         logger.warning(f"Cleanup failed after table {input_table}: {e}")
 
 
-def normalize_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[Dict]]:
+def extract_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[Dict]]:
     """
     Normalize pipeline configuration by applying defaults and expanding table name patterns into explicit table entries.
 
@@ -208,7 +247,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
 
     for pipeline_name, pipeline_data in pipelines.items():
         execution_mode = pipeline_data.get("mode", "parallel").lower()
-        plant_id_col, threshold, timestamp_col, table_configs = normalize_pipeline_config(pipeline_data)
+        plant_id_col, threshold, timestamp_col, table_configs = extract_pipeline_config(pipeline_data)
 
         total_tables = len(table_configs)
         processed_count = skipped_count = 0
@@ -261,4 +300,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

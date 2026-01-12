@@ -149,7 +149,7 @@ def test_create_monitoring_table_success(mock_spark, monkeypatch):
     assert "plant_name STRING" in sql_call_arg
 
 
-def test_fetch_latest_modification_times_success(
+def test_fetch_latest_modification_time_success(
         mock_spark, mock_pyspark_functions, monkeypatch
 ):
     inject_spark(monkeypatch, mock_spark)
@@ -166,7 +166,7 @@ def test_fetch_latest_modification_times_success(
 
     mock_spark.createDataFrame.return_value = mock_final_df
 
-    result = table_monitoring_job.fetch_latest_modification_times(
+    result = table_monitoring_job.fetch_latest_modification_time(
         table_name="test_table",
         plant_id_list=["0850", "6580"],
         plant_id_column="sap_plant_id",
@@ -177,7 +177,7 @@ def test_fetch_latest_modification_times_success(
     mock_spark.read.table.assert_called_once_with("test_table")
 
 
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_times')
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_time')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.filter_pipelines')
 def test_process_pipeline_monitoring_data_success(
         mock_filter, mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
