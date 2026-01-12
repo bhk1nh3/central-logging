@@ -15,40 +15,9 @@ from delta.tables import DeltaTable
 from functools import reduce
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pyspark.sql.utils import AnalysisException
-from common_functions import load_config
+from common_functions import load_config, get_output_table_name
 
 logger = setup_logging()
-
-def load_pipeline_config(filename: str = "plant_config.yml") -> dict:
-    """
-    Load the pipeline configuration from a YAML file.
-
-    @param filename: Name of the YAML configuration file (default: 'plant_config.yml').
-    @return: Dictionary containing the pipeline configuration.
-    """
-    parent_dir = os.path.dirname(os.getcwd())
-    yaml_path = os.path.join(parent_dir, "config", filename)
-
-    with open(yaml_path, "r") as f:
-        config = yaml.safe_load(f)
-    return config
-
-def get_output_table_names(config: dict) -> list:
-    """
-    Build the fully qualified output table name using the catalog and config.
-
-    @param config: Dictionary containing the configuration with 'AGGREGATED_OUTPUT_TABLE' and 'DETAILS_OUTPUT_TABLE' keys.
-    @return: Fully qualified Delta table name as a string.
-    """
-    catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    if catalog:
-        logger.info(f"Catalog used from env: {catalog}")
-    else:
-        logger.error("DATABRICKS_CATALOG_NAME not set.")
-
-    output_tables = [f"{catalog}.{config['AGGREGATED_OUTPUT_TABLE']}",f"{catalog}.{config['DETAILS_OUTPUT_TABLE']}"]
-
-    return output_tables
 
 def get_schemas() -> tuple[StructType, StructType, StructType] :
     """
@@ -615,7 +584,8 @@ def main() -> None:
 
     # Load config, create tables, process data, and write to output tables
     config = load_config("plant_config.yml")
-    aggregated_output_table, details_output_table = get_output_table_names(config)
+    aggregated_output_table = get_output_table_name(config, config_key="AGGREGATED_OUTPUT_TABLE")
+    details_output_table = get_output_table_name(config, config_key="DETAILS_OUTPUT_TABLE")
     create_monitoring_tables(config,aggregated_output_table,details_output_table)
     final_agg_df, final_detail_df = process_all_pipeline_monitoring_data(config)
     write_to_output_tables(aggregated_output_table,details_output_table,final_agg_df,final_detail_df)
