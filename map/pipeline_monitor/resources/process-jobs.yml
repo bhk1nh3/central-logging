@@ -22,11 +22,14 @@ resources:
         pause_status: ${var.databricks_pause_status}
       tasks:
         # Task 1: Run Pipeline Monitor
-        - task_key: pipeline_monitor_task
+        - task_key: pipeline_monitor_task_all
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+            parameters:
+              - INCLUDE=ALL
+              - EXCLUDE=SMT,SMT_ND
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
 
         # Task 2: Run Kafka Monitor (parallel with Task 1)
         - task_key: kafka_monitor_task
@@ -36,19 +39,105 @@ resources:
           libraries:
             - pypi:
                 package: aiohttp==3.12.15
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
 
         # Task 3: Run Table-Topic Mapping (depends on Task 1 & 2)
         - task_key: table_topic_mapping_task
           depends_on:
-            - task_key: pipeline_monitor_task
+            - task_key: pipeline_monitor_task_all
             - task_key: kafka_monitor_task
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/monitoring_final_table_builder.py
             source: WORKSPACE
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+            parameters:
+              - INCLUDE=ALL
+              - EXCLUDE=SMT,SMT_ND
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
       job_clusters:
-        - job_cluster_key: dbw-jc-dbr-32-8lts-sn
+        - job_cluster_key: dbw-jc-dbr-16-4lts-all
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            azure_attributes:
+              availability: ON_DEMAND_AZURE
+            spark_env_vars:
+              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+            node_type_id: Standard_D4d_v4
+            runtime_engine: STANDARD
+            enable_elastic_disk: true
+            kind: CLASSIC_PREVIEW
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
+            single_user_name: ${workspace.current_user.userName}
+            is_single_node: true
+            num_workers: 1
+    smt-pipeline-monitoring-orchestrator:
+      name: SMT Pipeline Monitoring Orchestrator
+      description: Orchestrates pipeline monitor, table-topic mapping in sequence for SMT.
+      queue:
+        enabled: true
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0 0/3 ? * * *"
+        timezone_id: UTC
+        pause_status: ${var.databricks_pause_status}
+      tasks:
+        # Task 1: Run Pipeline Monitor
+        - task_key: pipeline_monitor_task_smt
+          spark_python_task:
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
+            source: WORKSPACE
+            parameters:
+              - INCLUDE=SMT
+              - EXCLUDE=ALL
+          job_cluster_key: dbw-jc-dbr-32-8lts-smt
+
+        #task2 only mapping since kafka will run every one hour with above job
+        - task_key: table_topic_mapping_task
+          depends_on:
+            - task_key: pipeline_monitor_task_smt
+          spark_python_task:
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/monitoring_final_table_builder.py
+            source: WORKSPACE
+            parameters:
+              - INCLUDE=SMT
+              - EXCLUDE=ALL
+          job_cluster_key: dbw-jc-dbr-32-8lts-smt
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-32-8lts-smt
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            azure_attributes:
+              availability: ON_DEMAND_AZURE
+            spark_env_vars:
+              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+            node_type_id: Standard_D8d_v4
+            runtime_engine: STANDARD
+            enable_elastic_disk: true
+            kind: CLASSIC_PREVIEW
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
+            single_user_name: ${workspace.current_user.userName}
+            is_single_node: true
+            num_workers: 1
+    smt-nd-tables-monitoring:
+      name: SMT ND Tables Monitoring
+      description: Job runs everyday once to check ND tables status.
+      queue:
+        enabled: true
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 30 6 ? * * *" #Every day at 12pm IST
+        timezone_id: UTC
+        pause_status: ${var.databricks_pause_status}
+      tasks:
+        - task_key: pipeline_monitor_task_smt_nd
+          spark_python_task:
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
+            source: WORKSPACE
+            parameters:
+              - INCLUDE=SMT_ND
+              - EXCLUDE=ALL
+          job_cluster_key: dbw-jc-dbr-32-8lts-nd
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-32-8lts-nd
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
