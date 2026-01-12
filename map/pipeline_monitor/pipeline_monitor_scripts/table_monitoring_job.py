@@ -5,6 +5,7 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
+
 import gc
 import time
 import re
@@ -12,7 +13,6 @@ from typing import List, Dict, Optional, Tuple
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from datetime import datetime, timedelta
-from pyspark.sql.types import StructType, StructField, StringType, TimestampType
 from logging_setup import setup_logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from common_functions import load_config, get_output_table_name, filter_pipelines
@@ -66,10 +66,6 @@ def create_monitoring_table(output_table: str) -> None:
         ) USING DELTA
     """)
     logger.info("Monitoring table is ready")
-
-
-from datetime import datetime, timedelta
-from pyspark.sql import DataFrame, functions as F
 
 
 def fetch_latest_modification_times(
