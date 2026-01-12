@@ -39,7 +39,14 @@
           ]
         }
       },
-      "cleanup_jobs": {},
+      "cleanup_jobs": {
+        "monitoring_jobs_cleanup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart"
+          ]
+        }
+      },
       "cleanup_volume_paths": []
     },
     "quality-assurance": {
@@ -80,7 +87,14 @@
           ]
         }
       },
-      "cleanup_jobs": {},
+      "cleanup_jobs": {
+        "monitoring_jobs_cleanup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart"
+          ]
+        }
+      },
       "cleanup_volume_paths": []
     },
     "production": {

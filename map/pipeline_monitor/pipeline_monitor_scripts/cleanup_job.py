@@ -38,7 +38,7 @@ def list_tables_by_bundle_suffix() -> List[str]:
         schemas_df = spark.sql(f"SHOW SCHEMAS IN {catalog_name}")
         schemas = [row.databaseName for row in schemas_df.collect() if row.databaseName.startswith('x_ops')]
 
-        logger.info(f"Fetching {len(schemas)} schemas starting with 'x_ops' in catalog '{catalog_name}'")
+        logger.info(f"Fetching {schemas} schemas starting with 'x_ops' in catalog '{catalog_name}'")
 
         for schema in schemas:
             try:
@@ -95,6 +95,7 @@ def drop_tables(table_list: List[str]) -> Dict[str, List[str]]:
     logger.info(f"Drop operation summary:")
     logger.info(f"Successfully dropped: {len(dropped_tables)}")
     logger.info(f"Failed: {len(failed_tables)}")
+    return {"dropped": dropped_tables, "failed": failed_tables}
 
 
 def main():

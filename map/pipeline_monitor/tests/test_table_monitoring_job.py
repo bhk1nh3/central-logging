@@ -10,12 +10,11 @@ import pytest
 import os
 import sys
 from unittest.mock import Mock, patch, MagicMock, AsyncMock, mock_open
-from map.pipeline_monitor.pipeline_monitor_scripts import table_monitoring_job
 
 pytest_plugins = ('pytest_asyncio',)
 sys.modules['logging_setup'] = MagicMock()
 sys.modules['common_functions'] = MagicMock()
-
+from map.pipeline_monitor.pipeline_monitor_scripts import table_monitoring_job
 
 @pytest.fixture
 def sample_config():
