@@ -1,4 +1,7 @@
-# Assign code owners for changes in the repo
+# .github/CODEOWNERS
 
-# Assign code owners for the /map folder
-/map  @krm1nh3 @gru2nh3 @SJE1SI
+# Default owners
+* @krm1nh3 @gru2nh3
+
+# code owners for map folders
+/map/ @krm1nh3 @gru2nh3 @kr88rt @SJE1SI
