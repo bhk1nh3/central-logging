@@ -335,6 +335,13 @@ pipelines:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.*_process_.*$"
         exclude_plants: ["MdP", "JuP", "SzhP", "WujP", "HtvP", "BrgP", "PgP", "CeaP"]
 
+  OPP_TABLES:
+    partitioned_date_column: "pipeline_processed_date"
+    tables:
+      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.opp_base"
+        group_by_product: true
+
+
   DMS_ENERGYDATA:
      partitioned_date_column: "process_date"
      tables:
