@@ -169,8 +169,8 @@ def compute_kafka_offset_stats(
         .select(
             F.col(plant_id_column).alias("sap_plant_id"),
             F.to_date(F.col(pipeline_process_date)).alias("pipeline_process_date"),
-            F.col(kafka_partition).cast("int").alias("kafka_partition"),
-            F.col(kafka_offset).cast("int").alias("kafka_offset")
+            F.col(kafka_partition).cast("bigint").alias("kafka_partition"),
+            F.col(kafka_offset).cast("bigint").alias("kafka_offset")
         )
         .filter(
             F.col("pipeline_process_date").between(start_date, end_date)
@@ -321,8 +321,7 @@ def calculate_completeness_metrics_for_tables(
         pipeline_name: str,
         input_table: str,
         plant_id_column: str,
-        included_plants: list[str],
-        excluded_plants: list[str],
+        plants: list[str],
         pipeline_process_date: str,
         partition_year:str,
         kafka_partition: str,
@@ -336,8 +335,7 @@ def calculate_completeness_metrics_for_tables(
     @param pipeline_name: Name of the pipeline
     @param input_table: Name of the input table
     @param plant_id_column: Name of the plant ID column
-    @param included_plants: List of plants to include
-    @param excluded_plants: List of plants to exclude
+    @param plants: List of plants to include
     @param pipeline_process_date: Name of the pipeline processing date column
     @param kafka_partition : Name of the Kafka partition column
     @param kafka_offset: Name of the Kafka offset column
@@ -349,7 +347,7 @@ def calculate_completeness_metrics_for_tables(
     stats_df, plant_partitions_df, start_date, end_date = compute_kafka_offset_stats(
         pipeline=pipeline_name,
         input_table=input_table,
-        plant_id_list=included_plants,
+        plant_id_list=plants,
         plant_id_column=plant_id_column,
         pipeline_process_date=pipeline_process_date,
         partition_year=partition_year,
@@ -365,7 +363,6 @@ def calculate_completeness_metrics_for_tables(
     agg_df = (
         union_df
         .join(F.broadcast(plant_mapping_df), "sap_plant_id")
-        .filter(~F.col("plant_name").isin(excluded_plants))
         .select(
             F.lit(pipeline_name).alias("pipeline"),
             "plant_name",
@@ -384,7 +381,6 @@ def calculate_completeness_metrics_for_tables(
         .filter(F.col("missing_count") > 0)
         .withColumn("missing_kafka_offsets", F.explode("missing_offsets"))
         .join(F.broadcast(plant_mapping_df), "sap_plant_id")
-        .filter(~F.col("plant_name").isin(excluded_plants))
         .select(
             F.lit(pipeline_name).alias("pipeline"),
             "plant_name",
@@ -415,21 +411,18 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
     AGGREGATED_SCHEMA, DETAILS_SCHEMA, _ = get_schemas()
 
     def job_for_table(pipeline_name: str, table_info: dict, pipeline_info: dict):
-        excluded_plants = set(table_info.get("exclude_plants", []))
-        included_plants = [
+        plants = [
             p["sap_plant_id"] for name, p in plants.items()
-            if name not in excluded_plants
         ]
 
-        if not included_plants:
+        if not plants:
             return None, None
 
         return calculate_completeness_metrics_for_tables(
             pipeline_name=pipeline_name,
             input_table=table_info["name"],
             plant_id_column=pipeline_info.get("plant_id_column", "sap_plant_id"),
-            included_plants=included_plants,
-            excluded_plants=list(excluded_plants),
+            plants=plants,
             pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
             partition_year=pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column")),
             kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
@@ -466,7 +459,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
 
     return final_agg_df, final_detail_df
 
-def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table: str, date_col: str, cutoff_date : datetime) -> None:
+def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table: str) -> None:
     """
     Performs MERGE operation into existing Delta tables and handles old data cleanup.
 
@@ -518,13 +511,8 @@ def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table
         )
         .whenMatchedUpdateAll()
         .whenNotMatchedInsertAll()
-        .whenNotMatchedBySourceDelete()
         .execute()
     )
-
-    # Delete records greater than 30 days
-    delta_table.delete(F.col(date_col) < F.lit(str(cutoff_date)))
-    logger.info(f"Deleted records older than {cutoff_date} from {output_table}")
 
 def write_to_output_tables(aggregated_output_table : str, details_output_table : str, final_agg_df : DataFrame, final_detail_df : DataFrame) -> None:
     """
@@ -538,10 +526,6 @@ def write_to_output_tables(aggregated_output_table : str, details_output_table :
     @param final_detail_df: DataFrame containing detailed results
     """
     tables_to_write = [ (final_agg_df, aggregated_output_table), (final_detail_df, details_output_table) ]
-
-    date_col = "pipeline_process_date"
-    today = datetime.now().date()
-    cutoff_date = today - timedelta(days=31)
     insert_ts = datetime.now()
 
     for df, output_table in tables_to_write:
@@ -571,7 +555,7 @@ def write_to_output_tables(aggregated_output_table : str, details_output_table :
             continue
 
         # If table exists, perform merge
-        merge_into_tables(df, output_table, aggregated_output_table, date_col, cutoff_date)
+        merge_into_tables(df, output_table, aggregated_output_table)
 
 def main() -> None:
     """
