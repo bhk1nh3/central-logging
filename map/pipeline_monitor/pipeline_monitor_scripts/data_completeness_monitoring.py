@@ -321,7 +321,7 @@ def calculate_completeness_metrics_for_tables(
         pipeline_name: str,
         input_table: str,
         plant_id_column: str,
-        plants: list[str],
+        included_plants: list[str],
         pipeline_process_date: str,
         partition_year:str,
         kafka_partition: str,
@@ -335,7 +335,7 @@ def calculate_completeness_metrics_for_tables(
     @param pipeline_name: Name of the pipeline
     @param input_table: Name of the input table
     @param plant_id_column: Name of the plant ID column
-    @param plants: List of plants to include
+    @param included_plants: List of included_plants to include
     @param pipeline_process_date: Name of the pipeline processing date column
     @param kafka_partition : Name of the Kafka partition column
     @param kafka_offset: Name of the Kafka offset column
@@ -347,7 +347,7 @@ def calculate_completeness_metrics_for_tables(
     stats_df, plant_partitions_df, start_date, end_date = compute_kafka_offset_stats(
         pipeline=pipeline_name,
         input_table=input_table,
-        plant_id_list=plants,
+        plant_id_list=included_plants,
         plant_id_column=plant_id_column,
         pipeline_process_date=pipeline_process_date,
         partition_year=partition_year,
@@ -401,28 +401,32 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
     @param config: Configuration dictionary containing pipeline details
     @return: Tuple of aggregated and detailed results DataFrames
     """
-    plants = config["plants"]
-    plant_mapping_df = spark.createDataFrame(
-        [(p["sap_plant_id"], name) for name, p in plants.items()],
-        ["sap_plant_id", "plant_name"]
-    ).cache()
+    plants_config = config["plants"]
+    included_plants = [
+        p["sap_plant_id"] for p in plants_config.values()
+    ]
+
+    plant_mapping_df = (
+        spark.createDataFrame(
+            [(p["sap_plant_id"], name) for name, p in plants_config.items()],
+            ["sap_plant_id", "plant_name"]
+        )
+        .cache()
+    )
 
     all_agg, all_detail = [], []
     AGGREGATED_SCHEMA, DETAILS_SCHEMA, _ = get_schemas()
 
     def job_for_table(pipeline_name: str, table_info: dict, pipeline_info: dict):
-        plants = [
-            p["sap_plant_id"] for name, p in plants.items()
-        ]
 
-        if not plants:
+        if not included_plants:
             return None, None
 
         return calculate_completeness_metrics_for_tables(
             pipeline_name=pipeline_name,
             input_table=table_info["name"],
             plant_id_column=pipeline_info.get("plant_id_column", "sap_plant_id"),
-            plants=plants,
+            included_plants=included_plants,
             pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
             partition_year=pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column")),
             kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
