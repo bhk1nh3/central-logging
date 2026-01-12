@@ -1,3 +1,11 @@
+"""
+Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
+"""
+
 import os
 from typing import List, Dict
 from logging_setup import setup_logging
@@ -30,7 +38,7 @@ def list_tables_by_bundle_suffix() -> List[str]:
         schemas_df = spark.sql(f"SHOW SCHEMAS IN {catalog_name}")
         schemas = [row.databaseName for row in schemas_df.collect() if row.databaseName.startswith('x_ops')]
 
-        logger.info(f"Scanning {len(schemas)} schemas starting with 'x_ops' in catalog '{catalog_name}'")
+        logger.info(f"Fetching {len(schemas)} schemas starting with 'x_ops' in catalog '{catalog_name}'")
 
         for schema in schemas:
             try:
@@ -78,10 +86,10 @@ def drop_tables(table_list: List[str]) -> Dict[str, List[str]]:
             logger.info(f"[{i}/{len(table_list)}] Dropping table: {full_table_name}")
             spark.sql(f"DROP TABLE IF EXISTS {full_table_name}")
             dropped_tables.append(full_table_name)
-            logger.info(f"✓ Successfully dropped: {full_table_name}")
+            logger.info(f"Successfully dropped: {full_table_name}")
 
         except Exception as e:
-            logger.error(f"✗ Failed to drop table {full_table_name}: {str(e)}")
+            logger.error(f"Failed to drop table {full_table_name}: {str(e)}")
             failed_tables.append(full_table_name)
 
     logger.info(f"Drop operation summary:")
