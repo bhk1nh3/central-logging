@@ -15,6 +15,7 @@ from delta.tables import DeltaTable
 from functools import reduce
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pyspark.sql.utils import AnalysisException
+from common_functions import load_config
 
 logger = setup_logging()
 
@@ -613,7 +614,7 @@ def main() -> None:
     logger.info(f"Script started at: {log_start_time}")
 
     # Load config, create tables, process data, and write to output tables
-    config = load_pipeline_config()
+    config = load_config("plant_config.yml")
     aggregated_output_table, details_output_table = get_output_table_names(config)
     create_monitoring_tables(config,aggregated_output_table,details_output_table)
     final_agg_df, final_detail_df = process_all_pipeline_monitoring_data(config)
