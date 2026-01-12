@@ -68,7 +68,7 @@ def create_monitoring_table(output_table: str) -> None:
     logger.info("Monitoring table is ready")
 
 
-def fetch_latest_modification_times(
+def fetch_latest_modification_time(
         table_name: str,
         plant_id_list: list,
         plant_id_column: str,
@@ -159,7 +159,7 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
         return
 
     plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
-    modification_df = fetch_latest_modification_times(
+    modification_df = fetch_latest_modification_time(
         input_table, plant_id_list,
         table_config.get("plant_id_column", pipeline_plant_id_column),
         table_config.get("timestamp_column", pipeline_timestamp_column),
