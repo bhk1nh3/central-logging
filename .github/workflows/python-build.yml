@@ -3,20 +3,22 @@ name: Python Continuous Integration - Basic Flow
 
 # When to trigger action
 on:
-  # Triggers for every push and pull requests on main and develop branches
-  # Triggers for every push to a tag, including hierarchical tags like v1.0/beta
+  # Triggers for push on develop branch only when monitoring_scripts folder changes
   push:
     branches:
       - develop
-      - main
+    paths:
+      - 'monitoring_scripts/**'
 
     tags:
       - "**"
 
+  # Triggers for pull requests to develop branch only when monitoring_scripts folder changes
   pull_request:
     branches:
-      - "**"
-
+      - develop
+    paths:
+      - 'monitoring_scripts/**'
 env:
   BUILD_CONTEXT_PATH: monitoring_scripts
   BUILD_CONFIG_FILE_NAME: build.properties.json
@@ -192,7 +194,7 @@ jobs:
   prepare-docker-image-build-push:
     name: 'Prepare Docker image build and push'
     needs: python-build
-    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/main') }}
+    if: ${{ github.ref == 'refs/heads/develop' }}
     # Set GitHub token permissions needed for the preparation steps
     permissions:
       contents: read
@@ -275,7 +277,7 @@ jobs:
   call-prt-docker-build:
     name: 'Call Docker image build'
     uses: bios-asc/imagen/.github/workflows/shared-docker-image-build.yml@v2.0.0
-    if: ${{ (github.ref == 'refs/heads/develop') || (github.ref == 'refs/heads/main') }}
+    if: ${{ github.ref == 'refs/heads/develop' }}
     needs: prepare-docker-image-build-push
     permissions:
       contents: read
