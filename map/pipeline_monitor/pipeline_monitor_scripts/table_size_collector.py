@@ -149,19 +149,15 @@ def main():
       8. Logs all progress, warnings, and errors for operational traceability.
     """
     logger.info("Starting table size collection process.")
-
-    fetcher_config = load_config("data_volume_fetcher.yml").get("DataVolumeFetcher", {})
-    catalogs = fetcher_config.get("catalogs", [])
-    output_table_str = fetcher_config.get("output_table")
-
-    if not catalogs or not output_table_str:
+    config = load_config("data_volume_fetcher.yml")
+    output_table = get_output_table_name(config, config_key="table_size_output")
+    catalogs = config.get("DataVolumeFetcher", {}).get("catalogs", [])
+    if not catalogs or not output_table:
         logger.error("Missing 'catalogs' or 'output_table' in configuration file.")
         return
-
     logger.info(f"Catalogs loaded from config: {catalogs}")
-    logger.info(f"Output table configured: {output_table_str}")
+    logger.info(f"Output table configured: {output_table}")
 
-    output_table = get_output_table_name(config={}, output_table_str=output_table_str)
     tables_df = get_table_list(catalogs)
     process_and_append_tables(tables_df, output_table)
 

@@ -30,49 +30,35 @@ def load_config(filename: str = "table_topic_config.yml") -> Dict[str, Any]:
     return config
 
 
-def get_output_table_name(config: Dict[str, Any], config_key: str = None, output_table_str: str = None) -> str:
+def get_output_table_name(config: Dict[str, Any], config_key: str = None) -> str:
     """
     Build the fully qualified output table name using catalog and configuration.
 
     @param config: Dictionary containing the configuration.
     @param config_key: Optional key in config to retrieve table name.
-    @param output_table_str: Optional direct table string (schema.table format).
     @return: Fully qualified Delta table name as a string.
     """
     catalog = os.getenv("DATABRICKS_CATALOG_NAME")
-    bundle = os.getenv("DATABRICKS_BUNDLE_SUFFIX", "")
+    bundle_suffix = os.getenv("DATABRICKS_BUNDLE_SUFFIX", "")
 
     if not catalog:
         logger.error("DATABRICKS_CATALOG_NAME not set.")
         raise ValueError("DATABRICKS_CATALOG_NAME not set.")
 
-    logger.info(f"Catalog used from env: {catalog}, Bundle suffix: '{bundle}'")
+    logger.info(f"Catalog used from env: {catalog}, Bundle suffix: '{bundle_suffix}'")
 
-    if output_table_str:
-        parts = output_table_str.split(".")
-        if len(parts) == 2:
-            schema, table = parts
-            output_table = f"{catalog}.{schema}.{table}{bundle}"
-        else:
-            logger.error(f"output_table_str must be in 'schema.table' format, got: {output_table_str}")
-            raise ValueError(f"output_table_str must be in 'schema.table' format")
+    output_table_string = config.get(config_key)
+    if not output_table_string:
+        logger.error(f"Configuration key '{config_key}' not found")
+        raise ValueError(f"Configuration key '{config_key}' not found")
 
-    elif config_key:
-        table_str = config.get(config_key)
-        if not table_str:
-            logger.error(f"Configuration key '{config_key}' not found")
-            raise ValueError(f"Configuration key '{config_key}' not found")
+    try:
+        schema, table_name = output_table_string.split(".")
+    except ValueError:
+        logger.error(f"Table definition must be in 'schema.table_name' format. Got: {output_table_string}")
+        raise ValueError(f"Table definition must be in 'schema.table_name' format. Got: {output_table_string}")
 
-        parts = table_str.split(".")
-        if len(parts) == 2:
-            schema, table = parts
-            output_table = f"{catalog}.{schema}.{table}{bundle}"
-        else:
-            logger.error(f"table_str must be in 'schema.table' format, got: {table_str}")
-            raise ValueError(f"table_str must be in 'schema.table' format")
-    else:
-        logger.error("Either config_key or output_table_str must be provided")
-        raise ValueError("Either config_key or output_table_str must be provided")
+    output_table = f"{catalog}.{schema}.{table_name}{bundle_suffix}"
 
     logger.info(f"Full output table name: {output_table}")
     return output_table
