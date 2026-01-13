@@ -37,6 +37,13 @@
             "--restart",
             "--no-wait"
           ]
+        },
+        "data-completeness-setup" : {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
         }
       },
       "cleanup_jobs": {
@@ -85,6 +92,13 @@
             "--restart",
             "--no-wait"
           ]
+        },
+        "data-completeness-setup" : {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
         }
       },
       "cleanup_jobs": {
@@ -128,6 +142,13 @@
           ]
         },
         "table-size-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "data-completeness-setup" : {
           "run_flags": [
             "--refresh-all",
             "--restart",

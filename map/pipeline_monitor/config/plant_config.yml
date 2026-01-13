@@ -1,0 +1,86 @@
+# Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+# This program and the accompanying materials are made available under
+# the terms of the Bosch Internal Open Source License v4
+# which accompanies this distribution, and is available at
+# http://bios.intranet.bosch.com/bioslv4.txt
+
+AGGREGATED_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness_aggregated
+DETAILS_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness
+
+plants:
+  AnP:
+    sap_plant_id: "0850"
+  HtvP:
+    sap_plant_id: "6580"
+  CljP:
+    sap_plant_id: "53F0"
+  MdP:
+    sap_plant_id: "9650"
+  BrgP:
+    sap_plant_id: "8150"
+  SzP:
+    sap_plant_id: "8100"
+  RtP:
+    sap_plant_id: "0780"
+  CeaP:
+    sap_plant_id: "3020"
+  CaP:
+    sap_plant_id: "908A"
+  PgP:
+    sap_plant_id: "9050"
+  JuP:
+    sap_plant_id: "8640"
+  NhP:
+    sap_plant_id: "1760"
+  SzhP:
+    sap_plant_id: "369W"
+  WujP:
+    sap_plant_id: "369V"
+
+
+# MOCK EXAMPLE FOR REFERENCE
+
+#mock_pipeline_example:
+#  PIPELINE_1:
+#    tables:
+#      pipeline_process_timestamp_column: kafka_timestamp  # pipeline-specific timestamp column
+#      partition_column: "result_date" #optional 
+#      kafka_partition_column : sourcepartition   #optional --> required only when the name of kafka_partition column is not "kafka_partition"
+#      kafka_offset_column : sourceoffset #optional --> required only when the name of kafka_offset column is not "kafka_offset"
+#      plant_id_column: mesplantid #optional --> required only when the name of sap_plant_id column is not "sap_plant_id"
+#      - name: "example_table_1"
+#      - name: "example_table_2"
+
+pipelines:
+  MWS:
+    pipeline_process_timestamp_column: "kafka_timestamp"
+    partition_column: "result_date"
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
+
+  MATDB:
+    pipeline_process_timestamp_column: "pipeline_process_ts"
+    partition_column: "partition_year"
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_job_control"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_blocks"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_params"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_history"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msd_history"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msl_definition"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_setup_history"
+
+  Curvedata_generic:
+    pipeline_process_timestamp_column: "machine_processed_date"
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
+
+  Tooldb:
+    pipeline_process_timestamp_column: "pipeline_processed_timestamp"
+    partition_column: "partition_year"
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_info"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_family"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_history"
+      - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
