@@ -4,6 +4,7 @@
 # which accompanies this distribution, and is available at
 # http://bios.intranet.bosch.com/bioslv4.txt
 
+table_size_output: x_ops_raw_structured.table_size_info
 
 DataVolumeFetcher:
   catalogs:
@@ -13,4 +14,4 @@ DataVolumeFetcher:
     - bmlpdp_me_emea_d
     - bmlpdp_me_emea_q
     - bmlpdp_me_emea_p
-  output_table: x_ops_raw_structured.table_size_info
+

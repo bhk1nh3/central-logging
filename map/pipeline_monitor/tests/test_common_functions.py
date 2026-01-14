@@ -51,10 +51,10 @@ pipelines:
 
 def test_get_output_table_name_with_config_key():
     """Test output table name generation using config key."""
-    with patch.dict(os.environ, {"DATABRICKS_CATALOG_NAME": "test_catalog"}):
+    with patch.dict(os.environ, {"DATABRICKS_CATALOG_NAME": "test_catalog", "DATABRICKS_BUNDLE_SUFFIX":"test_bundle"}):
         config = {"kafka_monitoring_output": "schema.table_name"}
         result = get_output_table_name(config, config_key="kafka_monitoring_output")
-        assert result == "test_catalog.schema.table_name"
+        assert result == "test_catalog.schema.table_nametest_bundle"
 
 
 def test_normalize_pipeline_config_dict_with_tables():

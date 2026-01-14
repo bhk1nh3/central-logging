@@ -31,7 +31,7 @@ resources:
               - EXCLUDE=SMT,SMT_ND
           job_cluster_key: dbw-jc-dbr-16-4lts-all
 
-        # Task 2: Run Kafka Monitor (parallel with Task 1)
+#         Task 2: Run Kafka Monitor (parallel with Task 1)
         - task_key: kafka_monitor_task
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/kafka_monitoring_job.py
@@ -61,6 +61,7 @@ resources:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D4d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
@@ -109,6 +110,7 @@ resources:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D8d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
@@ -144,6 +146,7 @@ resources:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D8d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
@@ -176,6 +179,7 @@ resources:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D4d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
