@@ -9,17 +9,16 @@ http://bios.intranet.bosch.com/bioslv4.txt
 import os
 from typing import List, Dict
 from logging_setup import setup_logging
-
 logger = setup_logging()
 
 
 def list_tables_by_bundle_suffix() -> List[str]:
     """
     List all tables with a specific bundle suffix across schemas starting with 'x_ops' in a catalog.
+    If no bundle suffix is provided, returns all tables in x_ops schemas.
 
     @return: List of fully qualified table names matching the bundle suffix
     """
-    # Get catalog and bundle from environment if not provided
     catalog_name = os.getenv("DATABRICKS_CATALOG_NAME")
     bundle_suffix = os.getenv("DATABRICKS_BUNDLE_SUFFIX", "")
 
@@ -27,10 +26,9 @@ def list_tables_by_bundle_suffix() -> List[str]:
         raise ValueError("catalog_name must be provided or DATABRICKS_CATALOG_NAME must be set")
 
     if not bundle_suffix:
-        logger.warning("No bundle suffix provided. Returning empty list for safety.")
-        return []
-
-    logger.info(f"Listing tables with suffix '{bundle_suffix}' in catalog '{catalog_name}'")
+        logger.warning("No bundle suffix provided. Listing all tables in x_ops schemas.")
+    else:
+        logger.info(f"Listing tables with suffix '{bundle_suffix}' in catalog '{catalog_name}'")
 
     matching_tables = []
 
@@ -38,7 +36,7 @@ def list_tables_by_bundle_suffix() -> List[str]:
         schemas_df = spark.sql(f"SHOW SCHEMAS IN {catalog_name}")
         schemas = [row.databaseName for row in schemas_df.collect() if row.databaseName.startswith('x_ops')]
 
-        logger.info(f"Fetching {schemas} schemas starting with 'x_ops' in catalog '{catalog_name}'")
+        logger.info(f"Fetching {len(schemas)} schemas starting with 'x_ops' in catalog '{catalog_name}'")
 
         for schema in schemas:
             try:
@@ -59,7 +57,8 @@ def list_tables_by_bundle_suffix() -> List[str]:
         logger.error(f"Error accessing catalog {catalog_name}: {str(e)}")
         raise
 
-    logger.info(f"Summary for catalog '{catalog_name}' with suffix '{bundle_suffix}':")
+    suffix_info = f"with suffix '{bundle_suffix}'" if bundle_suffix else "in x_ops schemas (no suffix filter)"
+    logger.info(f"Summary for catalog '{catalog_name}' {suffix_info}:")
     logger.info(f"Total matching tables found: {len(matching_tables)}")
 
     return matching_tables
@@ -105,4 +104,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
