@@ -39,7 +39,6 @@ plants:
 
 
 # MOCK EXAMPLE FOR REFERENCE
-
 #mock_pipeline_example:
 #  PIPELINE_1:
 #    tables:
