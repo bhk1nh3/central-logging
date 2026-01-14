@@ -362,6 +362,7 @@ pipelines:
 
   QDAS:
     partitioned_date_column: "processDate"
+    plant_id_column: "sapPlantId"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.qdas_wli"
         threshold_minutes: 1440
@@ -384,6 +385,6 @@ pipelines:
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.ml_results"
         topic: "kfkhwshared00.{plant}.{plant}.stream.mws-xml-radar.json.enriched"
-        exclude_plants: [ "AnP", "SzP" "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
+        exclude_plants: [ "AnP", "SzP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
 
 
