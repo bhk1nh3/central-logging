@@ -10,9 +10,6 @@
 - pipeline.id: hdfs_alert
   path.config: "${LOGSTASH_BASE}/pipeline/hdfs_alert.conf"
   queue.type: persisted
-- pipeline.id: group_validator
-  path.config: "${LOGSTASH_BASE}/pipeline/group_validator.conf"
-  queue.type: persisted
 - pipeline.id: python_app_logs
   path.config: "${LOGSTASH_BASE}/pipeline/python_app.conf"
   queue.type: persisted
@@ -37,9 +34,6 @@
 - pipeline.id: kpi_logs
   path.config: "${LOGSTASH_BASE}/pipeline/kpi_logs.conf"
   queue.type: persisted
-- pipeline.id: cluster_health
-  path.config: "${LOGSTASH_BASE}/pipeline/cluster_health.conf"
-  queue.type: persisted
 - pipeline.id: tpt_logs
   path.config: "${LOGSTASH_BASE}/pipeline/tpt_logs.conf"
   queue.type: persisted
@@ -48,9 +42,6 @@
   queue.type: persisted
 - pipeline.id: rbem_winlog_events
   path.config: "${LOGSTASH_BASE}/pipeline/rbem_winlog.conf"
-  queue.type: persisted
-- pipeline.id: merger_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/merger_logs.conf"
   queue.type: persisted
 - pipeline.id: webscada_stream
   path.config: "${LOGSTASH_BASE}/pipeline/webscada_stream.conf"
@@ -61,44 +52,11 @@
 - pipeline.id: vasapi_stream
   path.config: "${LOGSTASH_BASE}/pipeline/vasapi_stream.conf"
   queue.type: persisted
-- pipeline.id: solace_nh
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_nh.conf"
-  queue.type: persisted
-- pipeline.id: solace_sz
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_sz.conf"
-  queue.type: persisted
-- pipeline.id: solace_htv
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_htv.conf"
-  queue.type: persisted
-- pipeline.id: solace_clj
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_clj.conf"
-  queue.type: persisted
-- pipeline.id: solace_ju
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_ju.conf"
-  queue.type: persisted
-- pipeline.id: solace_md
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_md.conf"
-  queue.type: persisted
 - pipeline.id: solace_an
   path.config: "${LOGSTASH_BASE}/pipeline/solace_an.conf"
   queue.type: persisted
 - pipeline.id: solace_rt
   path.config: "${LOGSTASH_BASE}/pipeline/solace_rt.conf"
-  queue.type: persisted
-- pipeline.id: solace_szh
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_szh.conf"
-  queue.type: persisted
-- pipeline.id: solace_brg
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_brg.conf"
-  queue.type: persisted
-- pipeline.id: solace_mop
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_mop.conf"
-  queue.type: persisted
-- pipeline.id: solace_pg
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_pg.conf"
-  queue.type: persisted
-- pipeline.id: solace_wuj
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_wuj.conf"
   queue.type: persisted
 - pipeline.id: adapter_stream
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_stream.conf"
