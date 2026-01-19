@@ -146,9 +146,9 @@ pipelines:
     partitioned_date_column: "eventheader.eventcreatedat"
     plant_id_column: "mesplantid"
     tables:
-      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
-        topic: "kfkhwshared00.{plant}.{plant}.push.inspections-part-processed.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+#      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
+#        topic: "kfkhwshared00.{plant}.{plant}.push.inspections-part-processed.json.standardized"
+#        exclude_plants: ["CaP", "CeaP", "WujP"]
 
 #      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.lmp_markings"
 #        topic: "kfkhwshared00.{plant}.{plant}.push.lmp-part-processed.json.standardized"
