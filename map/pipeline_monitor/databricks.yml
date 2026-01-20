@@ -78,7 +78,6 @@ targets:
     variables:
       databricks_bundle_suffix: "_${var.DATABRICKS_BUNDLE_MODIFIER}"
       databricks_pause_status: PAUSED
-      databricks_cluster_policy: "_${var.databricks_cluster_policy}"
   # The target for quality assessment and testing purposes.
   quality-assurance:
     run_as:
