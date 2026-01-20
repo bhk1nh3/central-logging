@@ -30,6 +30,11 @@ variables:
   databricks_pause_status:
     description: The Databricks pause status for job triggers
     default: UNPAUSED
+  databricks_cluster_policy:
+    description: The Databricks cluster policy for job triggers
+    default: 000CE0EA7BE11AA6
+
+
 
 # These are the default workspace settings
 workspace:
@@ -73,6 +78,7 @@ targets:
     variables:
       databricks_bundle_suffix: "_${var.DATABRICKS_BUNDLE_MODIFIER}"
       databricks_pause_status: PAUSED
+      databricks_cluster_policy: "_${var.databricks_cluster_policy}"
   # The target for quality assessment and testing purposes.
   quality-assurance:
     run_as:

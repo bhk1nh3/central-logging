@@ -63,6 +63,7 @@ resources:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D4d_v4
+            policy_id: ${var.databricks_cluster_policy}
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
@@ -112,6 +113,7 @@ resources:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D8d_v4
+            policy_id: ${var.databricks_cluster_policy}
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
@@ -148,6 +150,7 @@ resources:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D8d_v4
+            policy_id: ${var.databricks_cluster_policy}
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
@@ -181,6 +184,7 @@ resources:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D4d_v4
+            policy_id: ${var.databricks_cluster_policy}
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
@@ -214,6 +218,7 @@ resources:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_D8ds_v5
+            policy_id: ${var.databricks_cluster_policy}
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
