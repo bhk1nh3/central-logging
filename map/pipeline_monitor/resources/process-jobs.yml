@@ -62,15 +62,18 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D4d_v4
+            node_type_id: Standard_D4ds_v4
             policy_id: ${var.databricks_cluster_policy}
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 1
+            autoscale:
+              min_workers: 1
+              max_workers: 1
+            custom_tags:
+              space_name: BYOX_MONITORING
     smt-pipeline-monitoring-orchestrator:
       name: SMT Pipeline Monitoring Orchestrator
       description: Orchestrates pipeline monitor, table-topic mapping in sequence for SMT.
@@ -112,15 +115,18 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8d_v4
+            node_type_id: Standard_D8ds_v4
             policy_id: ${var.databricks_cluster_policy}
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 1
+            autoscale:
+              min_workers: 1
+              max_workers: 1
+            custom_tags:
+              space_name: BYOX_MONITORING
     smt-nd-tables-monitoring:
       name: SMT ND Tables Monitoring
       description: Job runs everyday once to check ND tables status.
@@ -149,15 +155,18 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8d_v4
+            node_type_id: Standard_D8ds_v4
             policy_id: ${var.databricks_cluster_policy}
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 1
+            autoscale:
+              min_workers: 1
+              max_workers: 1
+            custom_tags:
+              space_name: BYOX_MONITORING
     table-size-monitor-setup:
       name: Table Size Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
@@ -183,15 +192,18 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D4d_v4
+            node_type_id: Standard_D4ds_v4
             policy_id: ${var.databricks_cluster_policy}
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 1
+            autoscale:
+              min_workers: 1
+              max_workers: 1
+            custom_tags:
+              space_name: BYOX_MONITORING
     data-completeness-setup:
       name: Data Completeness Setup
       description: Initial setup of tables, views and others for the all pipeline monitor.
@@ -224,5 +236,8 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 3
+            autoscale:
+              min_workers: 1
+              max_workers: 3
+            custom_tags:
+              space_name: BYOX_MONITORING
