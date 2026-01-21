@@ -363,7 +363,7 @@ pipelines:
 
 
   AGV:
-  topics:
+    topics:
       - topic: "kfkhwshared00.prodanpae.prodanpae.pull.loi-agv-errors.json.raw"
         exclude_plants: [ "BrgP", "CeaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "CaP" ]
       - topic: "kfkhwshared00.prodanpae.prodanpae.pull.loi-agv-jobs.json.raw"
