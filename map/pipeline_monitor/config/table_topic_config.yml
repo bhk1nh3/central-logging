@@ -23,6 +23,10 @@ plants:
   NhP: { sap_plant_id: "1760", kafka_name: "prodnhpae" }
   SzhP: { sap_plant_id: "369W", kafka_name: "prodszhpae" }
   WujP: { sap_plant_id: "369V", kafka_name: "prodwujpae" }
+  BhP: { sap_plant_id: "050M", kafka_name: "prodanpae" }
+  RtP1: { sap_plant_id: "0800", kafka_name: "prodanpae" }
+  BueP: { sap_plant_id: "0580", kafka_name: "prodanpae" }
+  FeP: { sap_plant_id: "0110", kafka_name: "prodanpae" }
 
 kafka_config:
   kafka_cluster_id: "lkc-rzkm91"
@@ -45,7 +49,7 @@ pipelines:
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
         topic: "kfkhwshared00.{plant}.{plant}.push.sftp2mb-mws-xml.binary.raw"
-        exclude_plants: ["CaP"]
+        exclude_plants: ["CaP","BhP", "RtP1", "BueP", "FeP"]
         plant_specific:
           WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.sftp2mb-mws-xml.wujp.binary.raw"
 
@@ -54,7 +58,7 @@ pipelines:
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_mat_data"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.matdb-matdata.json.raw"
-        exclude_plants: ["CeaP"]
+        exclude_plants: ["CeaP", "BhP", "RtP1", "BueP", "FeP"]
         plant_specific:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-matdata.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-matdata.json.raw"
@@ -64,7 +68,7 @@ pipelines:
 
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_job_control"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.matdb-jobcontrol.json.raw"
-        exclude_plants: ["CeaP", "AnP"]
+        exclude_plants: ["CeaP", "AnP", "BhP", "RtP1", "BueP", "FeP"]
         plant_specific:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-jobcontrol.json.raw"
           MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-jobcontrol.json.raw"
@@ -80,7 +84,7 @@ pipelines:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-matblocks.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-matblocks.json.raw"
           MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-matblocks.json.raw"
-        exclude_plants: ["CeaP"]
+        exclude_plants: ["CeaP", "BhP", "RtP1", "BueP", "FeP"]
         plant_thresholds:
           RtP: 1440
           MdP: 1440
@@ -92,7 +96,7 @@ pipelines:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-matparams.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-matparams.json.raw"
           MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-matparams.json.raw"
-        exclude_plants: ["CeaP"]
+        exclude_plants: ["CeaP", "BhP", "RtP1", "BueP", "FeP"]
         plant_thresholds:
           RtP: 1440
 
@@ -102,7 +106,7 @@ pipelines:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-mathistory.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-mathistory.json.raw"
           MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-mathistory.json.raw"
-        exclude_plants: ["CeaP"]
+        exclude_plants: ["CeaP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_msd_history"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.matdb-msdhistory.json.raw"
@@ -110,7 +114,7 @@ pipelines:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-msdhistory.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-msdhistory.json.raw"
           MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-msdhistory.json.raw"
-        exclude_plants: ["CeaP", "BrgP"]
+        exclude_plants: ["CeaP", "BrgP", "BhP", "RtP1", "BueP", "FeP"]
         plant_thresholds:
           RtP: 1440
 
@@ -119,7 +123,7 @@ pipelines:
         plant_specific:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-msldefinition.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-msldefinition.json.raw"
-        exclude_plants: ["CeaP", "BrgP", "RtP", "PgP", "MdP", "AnP"]
+        exclude_plants: ["CeaP", "BrgP", "RtP", "PgP", "MdP", "AnP", "BhP", "RtP1", "BueP", "FeP"]
         plant_thresholds:
           SzhP: 17280
           SzP: 21600
@@ -134,129 +138,132 @@ pipelines:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-setuphistory.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-setuphistory.json.raw"
           MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-setuphistory.json.raw"
-        exclude_plants: ["CeaP", "MdP"]
+        exclude_plants: ["CeaP", "MdP", "BhP", "RtP1", "BueP", "FeP"]
         plant_thresholds:
           RtP: 1440
 
   SMT:
+    mode: sequential
     partitioned_date_column: "eventheader.eventcreatedat"
     plant_id_column: "mesplantid"
     tables:
-#      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
-#        topic: "kfkhwshared00.{plant}.{plant}.push.inspections-part-processed.json.standardized"
-#        exclude_plants: ["CaP", "CeaP", "WujP"]
+      - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
+        topic: "kfkhwshared00.{plant}.{plant}.push.inspections-part-processed.json.standardized"
+        exclude_plants: ["CaP", "CeaP", "WujP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.lmp_markings"
         topic: "kfkhwshared00.{plant}.{plant}.push.lmp-part-processed.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+        exclude_plants: ["CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.mae_telegrams"
         topic: "kfkhwshared00.{plant}.{plant}.push.maetelegram.json.standardized"
         threshold_minutes: 1440
-        exclude_plants: ["CaP","CeaP", "WujP"]
+        exclude_plants: ["CaP","CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim521"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim521.json.standardized"
         threshold_minutes: 1440
-        exclude_plants: [ "CeaP", "CaP" , "WujP"]
+        exclude_plants: [ "CeaP", "CaP" , "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim591"
         threshold_minutes: 1440
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim591.json.standardized"
-        exclude_plants: [ "BrgP", "CeaP", "CaP", "JuP", "SzhP", "WujP" ]
+        exclude_plants: [ "BrgP", "CeaP", "CaP", "JuP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_processing_started"
         topic: "kfkhwshared00.{plant}.{plant}.push.partprocessingstarted.json.standardized"
-        exclude_plants: [ "BrgP", "CeaP", "CaP", "JuP", "SzhP", "WujP" ]
+        exclude_plants: [ "BrgP", "CeaP", "CaP", "JuP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.parts_received"
         topic: "kfkhwshared00.{plant}.{plant}.push.partreceived.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+        exclude_plants: ["CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_errors"
         threshold_minutes: 1440
         topic: "kfkhwshared00.{plant}.{plant}.push.plcerror.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+        exclude_plants: ["CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.rfl_solderings"
         topic: "kfkhwshared00.{plant}.{plant}.push.rfl-part-processed.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+        exclude_plants: ["CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_programs"
+        threshold_minutes: 1440
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-asm-programdataevent.json.standardized"
-        exclude_plants: [ "SzP","RtP","CaP", "CeaP", "WujP" ]
+        exclude_plants: [ "SzP","RtP","CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_traces"
+        threshold_minutes: 1440
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-asm-tracedataevent.json.standardized"
-        exclude_plants: [ "SzP","RtP","CaP", "CeaP", "WujP" ]
+        exclude_plants: [ "SzP","RtP","CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_programs"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-programdataevent.json.standardized"
         threshold_minutes: 1440
-        exclude_plants: [ "MdP","CeaP","CaP","SzhP","WujP" ]
+        exclude_plants: [ "MdP","CeaP","CaP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_traces"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-tracedataevent.json.standardized"
-        exclude_plants: [ "CeaP","CaP","SzhP","WujP" ]
+        exclude_plants: [ "CeaP","CaP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
         topic: "kfkhwshared00.{plant}.{plant}.push.spp-ekra-part-processed.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+        exclude_plants: ["CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
         topic: "kfkhwshared00.{plant}.{plant}.push.spi-kohyoung-spievent.json.standardized"
-        exclude_plants: ["CaP", "CeaP", "WujP"]
+        exclude_plants: ["CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_machineevents"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-machineevent.json.standardized"
-        exclude_plants: [ "MdP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP" ]
+        exclude_plants: [ "MdP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_pana_lineparameters"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-lineparameterevent.json.standardized"
         threshold_minutes: 1440
-        exclude_plants: [ "MdP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP" ]
+        exclude_plants: [ "MdP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim1001"
         topic: "kfkhwshared00.{plant}.{plant}.smd-panasonic-panacim1001.json.standardized"
         threshold_minutes: 1440
-        exclude_plants: [ "MdP", "RtP", "CeaP", "CaP", "WujP"]
+        exclude_plants: [ "MdP", "RtP", "CeaP", "CaP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim520"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim520.json.standardized"
         threshold_minutes: 1440
-        exclude_plants: [ "CeaP", "CaP", "WujP" ]
+        exclude_plants: [ "CeaP", "CaP", "WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim590"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim590.json.standardized"
         threshold_minutes: 1440
-        exclude_plants: [ "BrgP", "CeaP", "CaP", "SzhP", "WujP" ]
+        exclude_plants: [ "BrgP", "CeaP", "CaP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim570"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim570.json.standardized"
         threshold_minutes: 1440
-        exclude_plants: [ "AnP","CljP","MdP","BrgP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP" ]
+        exclude_plants: [ "AnP","CljP","MdP","BrgP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim571"
         topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim571.json.standardized"
         threshold_minutes: 1440
-        exclude_plants: [ "AnP","CljP","MdP","BrgP","SzP","RtP","CeaP","CaP","PgP","JuP","SzhP","WujP" ]
+        exclude_plants: [ "AnP","CljP","MdP","BrgP","SzP","RtP","CeaP","CaP","PgP","JuP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.sji_mirtec_machineinspectionresults"
         topic: "kfkhwshared00.{plant}.{plant}.push.sji-mirtec-machineinspectionresults.json.standardized"
-        exclude_plants: [ "AnP","HtvP","CljP","MdP","SzP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP" ]
+        exclude_plants: [ "AnP","HtvP","CljP","MdP","SzP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.sja_mirtec_analysisstationresults"
         topic: "kfkhwshared00.{plant}.{plant}.push.sja-mirtec-analysisstationresults.json.standardized"
-        exclude_plants: [ "AnP","HtvP","CljP","MdP","SzP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP" ]
+        exclude_plants: [ "AnP","HtvP","CljP","MdP","SzP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.plc_changeover"
         threshold_minutes: 1440
         topic: "kfkhwshared00.{plant}.{plant}.push.plcchangeover.json.standardized"
-        exclude_plants: [ "BrgP","CaP", "CeaP", "WujP"]
+        exclude_plants: [ "BrgP","CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.ict_tests"
         topic: "kfkhwshared00.{plant}.{plant}.push.ict-part-processed.json.standardized"
-        exclude_plants: [ "AnP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "NhP", "SzhP", "WujP"]
+        exclude_plants: [ "AnP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP"]
 
   SMT_ND:
     mode: sequential
@@ -265,7 +272,7 @@ pipelines:
     tables:
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.nd_*"
         threshold_minutes: 1440
-        exclude_plants: [ "CaP", "CeaP", "WujP" ]
+        exclude_plants: [ "CaP", "CeaP", "WujP", "BhP", "RtP1", "BueP", "FeP" ]
         exclude_tables:
           - "bmlpdp_x_me_emea_p.x_smt_raw_structured.nd_parts_processing_started"
           - "bmlpdp_x_me_emea_p.x_smt_raw_structured.nd_parts_received"
@@ -276,7 +283,7 @@ pipelines:
     tables:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
         topic: "kfkhwshared00.{plant}.{plant}.stream.machine-conn-generic.json.processed"
-        exclude_plants: ["CaP", "JuP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP", "RtP"]
+        exclude_plants: ["CaP", "JuP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "PgP", "NhP", "SzhP", "WujP", "RtP", "BhP", "RtP1", "BueP", "FeP"]
         threshold_minutes: 1440
 
   Tooldb:
@@ -284,56 +291,56 @@ pipelines:
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_info"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.push.tooldb-toolinfo.json.raw"
-        exclude_plants: ["AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP"]
+        exclude_plants: ["AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_history"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.push.tooldb-toolhistory.json.raw"
-        exclude_plants: ["AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP"]
+        exclude_plants: ["AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP"]
 
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.push.tooldb-toolcurrentlocation.json.raw"
-        exclude_plants: ["AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP"]
+        exclude_plants: ["AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP"]
 
   MES:
     topics:
       - topic: "kfkhwshared00.me-datapublisher-p-additionalinfo-v1-{sap_plant_id}"
-        exclude_plants: [ "CaP" ]
+        exclude_plants: [ "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-blocks-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP","JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+        exclude_plants: [ "BrgP","JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-changeover-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "WujP", "CaP" ]
+        exclude_plants: [ "BrgP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-componenttrace-v1-{sap_plant_id}"
-        exclude_plants: [ "CaP" ]
+        exclude_plants: [ "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-error-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "CaP" ]
+        exclude_plants: [ "BrgP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-groups-v1-{sap_plant_id}"
         exclude_plants: [ "CaP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-jam-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "SzhP", "WujP", "CaP" ]
+        exclude_plants: [ "BrgP", "SzhP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-modechanged-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "WujP", "CaP" ]
+        exclude_plants: [ "BrgP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-packaging-v1-{sap_plant_id}"
-        exclude_plants: [ "CaP" ]
+        exclude_plants: [ "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-partdetails-v1-{sap_plant_id}"
-        exclude_plants: [ "CaP" ]
+        exclude_plants: [ "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-partmissing-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "SzhP", "WujP", "CaP" ]
+        exclude_plants: [ "BrgP", "SzhP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-processresult-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "WujP", "CaP" ]
+        exclude_plants: [ "BrgP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-sessions-v1-{sap_plant_id}"
-        exclude_plants: [ "CljP", "MdP", "PgP", "SzP", "NhP", "CaP" ]
+        exclude_plants: [ "CljP", "MdP", "PgP", "SzP", "NhP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-productionlot-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" , "RTP2" ]
+        exclude_plants: [ "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" , "RtP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-performancedata-v1-{sap_plant_id}"
-        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "PgP", "RTP2", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "PgP", "RtP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-quantities-v1-{sap_plant_id}"
-        exclude_plants: [ "AnP", "BrgP", "RTP2",  "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" ]
+        exclude_plants: [ "AnP", "BrgP", "RtP",  "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
 
   MES-PIVOTING:
     partitioned_date_column: "result_date"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.*_process_.*$"
-        exclude_plants: ["MdP", "JuP", "SzhP", "WujP", "HtvP", "BrgP", "PgP", "CeaP"]
+        exclude_plants: ["MdP", "JuP", "SzhP", "WujP", "HtvP", "BrgP", "PgP", "CeaP", "BhP", "RtP1", "BueP", "FeP"]
 
   OPP_TABLES:
     partitioned_date_column: "pipeline_processed_date"
@@ -347,9 +354,28 @@ pipelines:
      tables:
        - table: "bmlpdp_x_me_emea_p.x_energydata_raw_structured.dms_meter_data"
          topic: "kfkhwshared00.{plant}.{plant}.pull.dms-api-meter-data.json.processed"
-         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP" ]
+         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
 
        - table: "bmlpdp_x_me_emea_p.x_energydata_raw_structured.dms_object_data"
-         topic: "kfkhwshared00.{plant}.{plant}.pull.dms-api-meter-data.json.processed"
-         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP" ]
+         topic: "kfkhwshared00.{plant}.{plant}.pull.dms-api-object-data.json.processed"
+         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
+
+  AGV:
+    partitioned_date_column: "kafka_timestamp"
+    tables:
+      - table: "bmlpdp_x_me_emea_p.x_loi_raw_structured.agv_errors_data"
+        topic: "kfkhwshared00.prodanpae.prodanpae.pull.loi-agv-errors.json.raw"
+        exclude_plants: [ "BrgP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP" ]
+
+      - table: "bmlpdp_x_me_emea_p.x_loi_raw_structured.agv_jobs_data"
+        topic: "kfkhwshared00.prodanpae.prodanpae.pull.loi-agv-jobs.json.raw"
+        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP" ]
+
+
+  DS_MON:
+    partitioned_date_column: "pipeline_processed_date"
+    tables:
+      - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.ml_results"
+        topic: "kfkhwshared00.{plant}.{plant}.stream.mws-xml-radar.json.enriched"
+        exclude_plants: [ "AnP", "SzP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
 
