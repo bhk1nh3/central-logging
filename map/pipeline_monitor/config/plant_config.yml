@@ -84,3 +84,31 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_family"
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_history"
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
+
+  SMT:
+    pipeline_process_timestamp_column: eventheader.eventcreatedat
+    partition_column: eventcreatedon
+    kafka_partition_column : sourcepartition
+    kafka_offset_column : sourceoffset
+    plant_id_column: mesplantid
+    tables:
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spi_tests"
+        partition_type: "daily"
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.spp_prints"
+        partition_type: "yearly"
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.lmp_markings"
+        partition_type: "yearly"
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.rfl_solderings"
+        partition_type: "yearly"
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_traces"
+        partition_type: "monthly"
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_programs"
+        partition_type: "yearly"
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_traces"
+        partition_type: "monthly"
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_programs"
+        partition_type: "yearly"
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.ict_tests"
+        partition_type: "yearly"
+      - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
+        partition_type: "yearly"
