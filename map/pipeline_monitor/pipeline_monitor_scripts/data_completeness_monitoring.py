@@ -127,7 +127,7 @@ def compute_kafka_offset_stats(
         plant_id_list: list[str],
         plant_id_column: str,
         pipeline_process_date: str,
-        partition_year: str,
+        partition_column: str,
         kafka_offset: str,
         kafka_partition: str,
 ) -> tuple[DataFrame, datetime.date, datetime.date]:
@@ -139,7 +139,7 @@ def compute_kafka_offset_stats(
     @param plant_id_list: List of plant IDs to include
     @param plant_id_column: Column name for plant ID
     @param pipeline_process_date: Timestamp/date column for pipeline processing
-    @param partition_year : Partition year column name
+    @param partition_column : Partition year column name
     @param kafka_offset: Kafka offset column name
     @param kafka_partition : Kafka partition column name
 
@@ -156,7 +156,7 @@ def compute_kafka_offset_stats(
     # Considering year from both start_date and end_date so the filtering does not break during the first day of the year
     year_list = [start_date.year,end_date.year]
 
-    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list) & F.year(F.col(partition_year)).isin(year_list))
+    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list) & F.year(F.col(partition_column)).isin(year_list))
 
     # handling tables without kafka_partition
     if kafka_partition not in input_df.columns:
@@ -323,7 +323,7 @@ def calculate_completeness_metrics_for_tables(
         plant_id_column: str,
         included_plants: list[str],
         pipeline_process_date: str,
-        partition_year:str,
+        partition_column:str,
         kafka_partition: str,
         kafka_offset: str,
         plant_mapping_df: DataFrame
@@ -350,7 +350,7 @@ def calculate_completeness_metrics_for_tables(
         plant_id_list=included_plants,
         plant_id_column=plant_id_column,
         pipeline_process_date=pipeline_process_date,
-        partition_year=partition_year,
+        partition_column=partition_column,
         kafka_partition=kafka_partition,
         kafka_offset=kafka_offset
     )
@@ -421,14 +421,20 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
 
         if not included_plants:
             return None, None
-
+        
+        # Handling partition_column for the below tables as rest of the tables in this pipeline are "pipelineProcessedMonth"
+        if table_info["name"] == "bmlpdp_x_me_emea_p.x_machine_raw_structured.oi_viscom_xml_events":
+            partition_column = "pipelineProcessedYear"
+        else:
+            partition_column = pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column"))
+            
         return calculate_completeness_metrics_for_tables(
             pipeline_name=pipeline_name,
             input_table=table_info["name"],
             plant_id_column=pipeline_info.get("plant_id_column", "sap_plant_id"),
             included_plants=included_plants,
             pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
-            partition_year=pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column")),
+            partition_column=partition_column,
             kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
             kafka_offset=pipeline_info.get("kafka_offset_column", "kafka_offset"),
             plant_mapping_df=plant_mapping_df
