@@ -81,7 +81,7 @@ def compute_kafka_offset_stats(
     # Considering year from both start_date and end_date so the filtering does not break during the first day of the year
     year_list = [start_date.year,end_date.year]
 
-    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list)
+    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
     
     filtered_df = apply_date_filter(input_df,partition_column,granularity)
 
