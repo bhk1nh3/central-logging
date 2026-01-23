@@ -22,20 +22,20 @@ plants:
     sap_plant_id: "8100"
   RtP:
     sap_plant_id: "0780"
-  CeaP:
-    sap_plant_id: "3020"
+#  CeaP:
+#    sap_plant_id: "3020"
   CaP:
     sap_plant_id: "908A"
   PgP:
     sap_plant_id: "9050"
-  JuP:
-    sap_plant_id: "8640"
+#  JuP:
+#    sap_plant_id: "8640"
   NhP:
     sap_plant_id: "1760"
-  SzhP:
-    sap_plant_id: "369W"
-  WujP:
-    sap_plant_id: "369V"
+#  SzhP:
+#    sap_plant_id: "369W"
+#  WujP:
+#    sap_plant_id: "369V"
 
 
 # MOCK EXAMPLE FOR REFERENCE
