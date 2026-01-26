@@ -131,6 +131,7 @@ pipelines:
   AoiMesViscom:
     pipeline_process_timestamp_column: "insertTimestamp"
     partition_column: "pipelineProcessedMonth"
+    plant_id_column: "sapPlantId"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.viscom_haran_xml_events"
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.oi_viscom_xml_events"
