@@ -132,5 +132,3 @@ pipelines:
     pipeline_process_timestamp_column: "pipeline_processed_date"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.opp_base"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.opp_measurement_series"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.opp_process_values"
