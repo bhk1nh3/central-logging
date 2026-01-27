@@ -27,6 +27,7 @@ plants:
   RtP1: { sap_plant_id: "0800", kafka_name: "prodanpae" }
   BueP: { sap_plant_id: "0580", kafka_name: "prodanpae" }
   FeP: { sap_plant_id: "0110", kafka_name: "prodanpae" }
+  AdP: { sap_plant_id: "982A", kafka_name: "prodanpae" }
 
 kafka_config:
   kafka_cluster_id: "lkc-rzkm91"
@@ -354,22 +355,19 @@ pipelines:
      tables:
        - table: "bmlpdp_x_me_emea_p.x_energydata_raw_structured.dms_meter_data"
          topic: "kfkhwshared00.{plant}.{plant}.pull.dms-api-meter-data.json.processed"
-         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
+         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
 
        - table: "bmlpdp_x_me_emea_p.x_energydata_raw_structured.dms_object_data"
          topic: "kfkhwshared00.{plant}.{plant}.pull.dms-api-object-data.json.processed"
-         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
+         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP" ]
+
 
   AGV:
-    partitioned_date_column: "kafka_timestamp"
-    tables:
-      - table: "bmlpdp_x_me_emea_p.x_loi_raw_structured.agv_errors_data"
-        topic: "kfkhwshared00.prodanpae.prodanpae.pull.loi-agv-errors.json.raw"
-        exclude_plants: [ "BrgP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_loi_raw_structured.agv_jobs_data"
-        topic: "kfkhwshared00.prodanpae.prodanpae.pull.loi-agv-jobs.json.raw"
-        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP" ]
+    topics:
+      - topic: "kfkhwshared00.prodanpae.prodanpae.pull.loi-agv-errors.json.raw"
+        exclude_plants: [ "BrgP", "CeaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "CaP" ]
+      - topic: "kfkhwshared00.prodanpae.prodanpae.pull.loi-agv-jobs.json.raw"
+        exclude_plants: [ "BrgP", "CeaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "CaP" ]
 
 
   DS_MON:

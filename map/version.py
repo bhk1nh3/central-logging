@@ -6,4 +6,4 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-__version__ = "1.2.3"
+__version__ = "1.2.4"
