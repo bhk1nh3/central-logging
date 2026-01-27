@@ -422,19 +422,13 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
         if not included_plants:
             return None, None
         
-        # Handling partition_column for the below tables as rest of the tables in this pipeline are "pipelineProcessedMonth"
-        if table_info["name"] == "bmlpdp_x_me_emea_p.x_machine_raw_structured.oi_viscom_xml_events":
-            partition_column = "pipelineProcessedYear"
-        else:
-            partition_column = pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column"))
-            
         return calculate_completeness_metrics_for_tables(
             pipeline_name=pipeline_name,
             input_table=table_info["name"],
             plant_id_column=pipeline_info.get("plant_id_column", "sap_plant_id"),
             included_plants=included_plants,
             pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
-            partition_column=partition_column,
+            partition_column = pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column")),
             kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
             kafka_offset=pipeline_info.get("kafka_offset_column", "kafka_offset"),
             plant_mapping_df=plant_mapping_df
