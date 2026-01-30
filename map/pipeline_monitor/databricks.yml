@@ -30,6 +30,11 @@ variables:
   databricks_pause_status:
     description: The Databricks pause status for job triggers
     default: UNPAUSED
+  databricks_cluster_policy:
+    description: The Databricks cluster policy for job triggers
+    default: 000CE0EA7BE11AA6
+
+
 
 # These are the default workspace settings
 workspace:
