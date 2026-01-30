@@ -30,7 +30,7 @@ env:
   BUILD_CONFIG_FILE_NAME: build.properties.json
   BUILD_ARTIFACT_NAME: central-logging-image-build-artifact
   BUILD_ARGUMENTS: '--no-cache'
-  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/cluster_health_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/group_validator_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/hdfs_monitoring_webhdfs,bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/smt_hdfs_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/tableau_monitoring'
+  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/hdfs_monitoring_webhdfs,bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/tableau_monitoring'
 
   # Enable manual runs from actions atab
   workflow_dispatch:
@@ -122,14 +122,6 @@ jobs:
           echo "Current version is : $CURRENT_VERSION"
           echo "::set-output name=current_release_version::$CURRENT_VERSION"
 
-      - name: Execute Cluster health monitoring test cases
-        working-directory: ./monitoring_scripts/cluster_health_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Group validator test cases
-        working-directory: ./monitoring_scripts/group_validator_monitoring/
-        run: python run_tests.py
-
       - name: Execute HDFS monitoring webhdfs test cases
         working-directory: ./monitoring_scripts/hdfs_monitoring_webhdfs/
         run: python run_tests.py
@@ -140,10 +132,6 @@ jobs:
 
       - name: Execute Kafka Metrics monitoring test cases
         working-directory: ./monitoring_scripts/kafka_metrics_monitoring/
-        run: python run_tests.py
-
-      - name: Execute SMT HDFS monitoring test cases
-        working-directory: ./monitoring_scripts/smt_hdfs_monitoring/
         run: python run_tests.py
 
       - name: Execute Tableau monitoring test cases

@@ -13,37 +13,22 @@ ENV LOGSTASH_DEBUG=false \
     WEBSCADA_STREAM_INDEX="webscada_stream" \
         #HDFS MONITORING CONFIGURATION
     HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
-    HDFS_MONITOR_MES_DP_INDEX="hdfs_monitor_mes_dp"\
-    HDFS_MONITOR_SMT_INDEX="hdfs_monitor_smt"\
     HDFS_MONITOR_RADAR_INDEX="hdfs_monitor_radar"\
-    HDFS_MONITOR_MWS_INDEX="hdfs_monitor_mws"\
     HDFS_MONITOR_WEBSCADA_INDEX="hdfs_monitor_webscada"\
-    HDFS_MONITOR_VCU_INDEX="hdfs_monitor_vcu"\
-    HDFS_MONITOR_MATDB_INDEX="hdfs_monitor_matdb"\
-    HDFS_MONITOR_ACTALI_INDEX="hdfs_monitor_activealignment"\
-    HDFS_MONITOR_MES_PDAMDA_INDEX="hdfs_monitor_mes_pdamda"\
     HDFS_ALERT_INDEX="hdfs_alerts_index"\
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
-    # SOLACE CONFIGURATION
-    SOLACE_MONITOR_SCHEDULE_INTERVAL=180\
-    SOLACE_MONITOR_SCHEDULE_INTERVAL_FMIN=240\
-    SOLACE_ENDPOINTS_QUEUES_INDEX="solace_endpoints_queues" \
-    SOLACE_ENDPOINTS_TOPICS_INDEX="solace_endpoints_topics" \
-    SOLACE_HEALTH_INDEX="solace_health" \
     #DATA PUBLISHER CONFIGURATION
     DATAPUBLISHER_INDEX="data_publisher_index" \
     IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
     IMAGE_PIPELINEV2_INDEX="image_pipelinev2_logs"\
-    GROUP_VALIDATOR_INDEX="group_validator_logs"\
     SHIFTBOOK_INDEX="shiftbook_logs"\
     SHIFTBOOK_FOLDER_MONITOR_INDEX="shiftbook_folder_logs"\
     #TPT_LOGS_INDEX="tpt_logs"\
     TPTLOGS_INDEX="tptlogs_index"\
     TASK_LOGS_INDEX="task_logs"\
     RBEM_WINLOG_INDEX="rbem_winlog_logs"\
-    CLUSTER_HEALTH_INDEX="cluster_health_index"\
-    INDEX_STORAGE_REPORT_INDEX="index_storage_report"\
+      INDEX_STORAGE_REPORT_INDEX="index_storage_report"\
     KPILOGS_INDEX="kpi_logs_index"\
     TABLEAU_VIEW_INDEX="tableau_view_index"\
     PYTHON_APP_INDEX="python_apps_logs"\
