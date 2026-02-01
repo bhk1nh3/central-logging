@@ -450,21 +450,21 @@ pipelines:
         exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
 
-  PMX_Aoi_Mes_Viscom:
-    partitioned_date_column: "insertTimestamp"
-    plant_id_column: "sapPlantId"
-    tables:
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.viscom_haran_xml_events"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6-haran.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+  #PMX_Aoi_Mes_Viscom:
+  #  partitioned_date_column: "insertTimestamp"
+  #  plant_id_column: "sapPlantId"
+  #  tables:
+  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.viscom_haran_xml_events"
+  #      topic: "kfkhwshared00.{plant}.{plant}.push.pm6-haran.json.raw"
+  #      exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.viscom_aoi_xml_events"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6-viscomaoi.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.viscom_aoi_xml_events"
+  #      topic: "kfkhwshared00.{plant}.{plant}.push.pm6-viscomaoi.json.raw"
+  #      exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.oi_viscom_xml_events"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-        threshold_minutes: 1440
+  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.oi_viscom_xml_events"
+  #      exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+  #      threshold_minutes: 1440
 
 
   CLDA:
