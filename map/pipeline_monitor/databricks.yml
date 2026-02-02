@@ -30,6 +30,9 @@ variables:
   databricks_pause_status:
     description: The Databricks pause status for job triggers
     default: UNPAUSED
+  byox_space_name:
+    description: The Databricks space name of the BYOX use case to implement the tagging policy.
+    default: "ops"
 
 # These are the default workspace settings
 workspace:
@@ -70,6 +73,7 @@ targets:
         bundle_target: ${bundle.target}
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
+        space_name: ${var.byox_space_name}
     variables:
       databricks_bundle_suffix: "_${var.DATABRICKS_BUNDLE_MODIFIER}"
       databricks_pause_status: PAUSED
@@ -87,6 +91,7 @@ targets:
         bundle_target: ${bundle.target}
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
+        space_name: ${var.byox_space_name}
   # The target for production deployment.
   production:
     mode: production
@@ -102,3 +107,4 @@ targets:
         bundle_target: ${bundle.target}
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
+        space_name: ${var.byox_space_name}
