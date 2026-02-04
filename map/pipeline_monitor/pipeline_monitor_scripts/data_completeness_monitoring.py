@@ -15,9 +15,48 @@ from delta.tables import DeltaTable
 from functools import reduce
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pyspark.sql.utils import AnalysisException
-from common_functions import load_config, get_output_table_name
+from common_functions import load_config, get_output_table_name, filter_pipelines
+from pyspark.sql.functions import (current_date, date_trunc, add_years, add_months, date_sub, col, to_date)
 
 logger = setup_logging()
+
+def apply_date_filter(df, date_col, granularity):
+    # Normalize 'yyyy' -> 'yyyy-01-01' and 'yyyy-mm' -> 'yyyy-mm-01'
+    df = df.withColumn(
+        date_col,
+        when(
+            col(date_col).rlike("^[0-9]{4}$"),
+            concat(col(date_col), lit("-01-01"))
+        ).when(
+            col(date_col).rlike("^[0-9]{4}-[0-9]{2}$"),
+            concat(col(date_col), lit("-01"))
+        ).otherwise(col(date_col))
+    )
+
+    # Cast to DATE
+    df = df.withColumn(date_col,to_date(col(date_col), "yyyy-MM-dd"))
+
+    if granularity == "yearly":
+        # 2026-01-01
+        # 2025-01-01 will be considered only incase of curr = '2026-01-01'
+        curr = date_trunc("year", current_date())
+        prev = add_years(curr, -1)
+        return df.filter(col(date_col).isin(curr, prev))
+
+    elif granularity == "monthly":
+        # 2026-01-01, 2025-12-01
+        curr = date_trunc("month", current_date())
+        prev = add_months(curr, -1)
+        return df.filter(col(date_col).isin(curr, prev))
+
+    elif granularity == "daily":
+        # 2026-01-20, 2026-01-19
+        curr = current_date()
+        prev = date_sub(curr, 1)
+        return df.filter(col(date_col).isin(curr, prev))
+
+    else:
+        raise ValueError(f"Unsupported granularity: {granularity}")
 
 def get_schemas() -> tuple[StructType, StructType, StructType] :
     """
@@ -124,6 +163,7 @@ def create_monitoring_tables(config : dict, aggregated_output_table : str, detai
 def compute_kafka_offset_stats(
         pipeline: str,
         input_table: str,
+        granularity:str,
         plant_id_list: list[str],
         plant_id_column: str,
         pipeline_process_date: str,
@@ -153,19 +193,26 @@ def compute_kafka_offset_stats(
     end_date = datetime.now().date() - timedelta(days=1)
     start_date = end_date - timedelta(days=1)
 
-    # Considering year from both start_date and end_date so the filtering does not break during the first day of the year
-    year_list = [start_date.year,end_date.year]
+    # SMT plant ID mapping
+    merge_map = {
+        "3020": "CEAP-JUP",
+        "8640": "CEAP-JUP",
+        "369V": "SZHP-WUJ",
+        "369W": "SZHP-WUJ"
+    }
+    mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
 
-    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list) & F.year(F.col(partition_column)).isin(year_list))
+    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
+    filtered_df = apply_date_filter(input_df,partition_column,granularity)
 
     # handling tables without kafka_partition
-    if kafka_partition not in input_df.columns:
+    if kafka_partition not in filtered_df.columns:
         logger.info(f"Column {kafka_partition} not found in {input_table}. Creating with 0 value.")
-        input_df = input_df.withColumn(kafka_partition, F.lit(0))
+        filtered_df = filtered_df.withColumn(kafka_partition, F.lit(0))
 
     # using to_date() to maintain "pipeline_process_date" in date format for all pipelines
     base_df = (
-        input_df
+        filtered_df
         .select(
             F.col(plant_id_column).alias("sap_plant_id"),
             F.to_date(F.col(pipeline_process_date)).alias("pipeline_process_date"),
@@ -177,15 +224,21 @@ def compute_kafka_offset_stats(
         )
         .dropDuplicates(
             ["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"]
+        ).withColumn(
+            "normalized_sap_plant_id",
+            F.coalesce(
+                mapping_expr[F.col("sap_plant_id")],
+                F.col("sap_plant_id")
+            )
         )
     ).cache()
 
     agg_df = (
         base_df
         .groupBy(
-            "sap_plant_id",
-            "pipeline_process_date",
-            "kafka_partition"
+            F.when(F.lit(pipeline == "SMT"),F.col("normalized_sap_plant_id")).otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
+            F.col("pipeline_process_date"),
+            F.col("kafka_partition")
         )
         .agg(
             F.collect_set("kafka_offset").alias("actual_offsets"),
@@ -320,6 +373,7 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
 def calculate_completeness_metrics_for_tables(
         pipeline_name: str,
         input_table: str,
+        granularity:str,
         plant_id_column: str,
         included_plants: list[str],
         pipeline_process_date: str,
@@ -347,6 +401,7 @@ def calculate_completeness_metrics_for_tables(
     stats_df, plant_partitions_df, start_date, end_date = compute_kafka_offset_stats(
         pipeline=pipeline_name,
         input_table=input_table,
+        granularity=granularity,
         plant_id_list=included_plants,
         plant_id_column=plant_id_column,
         pipeline_process_date=pipeline_process_date,
@@ -414,6 +469,9 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
         .cache()
     )
 
+    pipelines = filter_pipelines(config["pipelines"])
+    logger.info(f"Processing {pipelines} pipelines")
+
     all_agg, all_detail = [], []
     AGGREGATED_SCHEMA, DETAILS_SCHEMA, _ = get_schemas()
 
@@ -425,6 +483,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
         return calculate_completeness_metrics_for_tables(
             pipeline_name=pipeline_name,
             input_table=table_info["name"],
+            granularity=table_info.get("partition_type",pipeline_info.get("partition_type")),
             plant_id_column=pipeline_info.get("plant_id_column", "sap_plant_id"),
             included_plants=included_plants,
             pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
