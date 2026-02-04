@@ -24,13 +24,13 @@ def apply_date_filter(df, date_col, granularity):
     # Normalize 'yyyy' -> 'yyyy-01-01' and 'yyyy-mm' -> 'yyyy-mm-01'
     df = df.withColumn(
         date_col,
-        when(
-            col(date_col).rlike("^[0-9]{4}$"),
-            concat(col(date_col), lit("-01-01"))
+        F.when(
+            F.col(date_col).rlike("^[0-9]{4}$"),
+            F.concat(F.col(date_col), F.lit("-01-01"))
         ).when(
-            col(date_col).rlike("^[0-9]{4}-[0-9]{2}$"),
-            concat(col(date_col), lit("-01"))
-        ).otherwise(col(date_col))
+            F.col(date_col).rlike("^[0-9]{4}-[0-9]{2}$"),
+            F.concat(F.col(date_col), F.lit("-01"))
+        ).otherwise(F.col(date_col))
     )
 
     # Cast to DATE
