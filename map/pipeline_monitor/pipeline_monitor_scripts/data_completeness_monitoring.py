@@ -39,8 +39,8 @@ def apply_date_filter(df, date_col, granularity):
     if granularity == "yearly":
         # 2026-01-01
         # 2025-01-01 will be considered only incase of curr = '2026-01-01'
-        curr = date_trunc("year", current_date())
-        prev = add_years(curr, -1)
+        curr  = date_trunc("year", current_date())
+        prev = date_trunc("year", date_sub(current_date(), 1))
         return df.filter(col(date_col).isin(curr, prev))
 
     elif granularity == "monthly":
