@@ -16,6 +16,20 @@
             "--restart",
             "--no-wait"
           ]
+        },
+        "data-completeness-setup-bigdata-channels" : {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "data-completeness-setup-smt" : {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
         }
       },
       "cleanup_jobs": {
