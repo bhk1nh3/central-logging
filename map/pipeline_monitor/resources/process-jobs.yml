@@ -28,7 +28,7 @@ resources:
             parameters:
               - INCLUDE=ALL
               - EXCLUDE=SMT,AtlasCopco,OPP,HybridOpticalBonding,TransferAutomold,CLDA
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
 
         - task_key: data_completeness_bigdata_channel
           depends_on:
@@ -39,7 +39,7 @@ resources:
             parameters:
               - INCLUDE=ALL
               - EXCLUDE=SMT,Curvedata_generic,Tooldb,MATDB,MWS
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
 
         - task_key: data_completeness_smt
           depends_on:
@@ -50,9 +50,9 @@ resources:
             parameters:
               - INCLUDE=SMT
               - EXCLUDE=ALL
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
       job_clusters:
-        - job_cluster_key: dbw-jc-dbr-32-8lts-sn
+        - job_cluster_key: dbw-jc-dbr-64-8lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
@@ -60,7 +60,7 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8ds_v5
+            node_type_id: Standard_E8_v3
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
