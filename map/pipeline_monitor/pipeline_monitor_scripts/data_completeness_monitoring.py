@@ -10,11 +10,11 @@ from pyspark.sql import DataFrame, Window, functions as F
 from datetime import datetime, timedelta, date
 from logging_setup import setup_logging
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType, DateType, IntegerType, DoubleType, ArrayType
-from delta.tables import DeltaTable
 from functools import reduce
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pyspark.sql.utils import AnalysisException
 from common_functions import load_config, get_output_table_name, filter_pipelines
+from typing import List
 
 logger = setup_logging()
 
@@ -519,78 +519,43 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
 
     return final_agg_df, final_detail_df
 
-def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table: str) -> None:
+def build_replace_where(df: DataFrame, partition_cols: List[str]) -> str:
     """
-    Performs MERGE operation into existing Delta tables and handles old data cleanup.
+    Builds a replaceWhere predicate covering all partition values in the DF.
+    """
+    predicates = []
 
-    @param df: DataFrame to be merged
-    @param output_table: Name of the output table
-    @param aggregated_output_table: Name of the aggregated output table
-    @param date_col: Name of the date column
-    @param cutoff_date: Date cutoff for old data cleanup
+    for col in partition_cols:
+        values = [row[col] for row in df.select(col).distinct().collect()]
+        if len(values) == 1:
+            predicates.append(f"{col} = '{values[0]}'")
+        else:
+            quoted = ",".join([f"'{v}'" for v in values])
+            predicates.append(f"{col} IN ({quoted})")
+
+    return " AND ".join(predicates)
+
+def write_to_output_tables(
+        aggregated_output_table: str,
+        details_output_table: str,
+        final_agg_df: DataFrame,
+        final_detail_df: DataFrame
+) -> None:
+    """
+    Writes DataFrames to Delta tables using overwrite + replaceWhere
+    to ensure idempotency for reruns.
     """
 
-    delta_table = DeltaTable.forName(spark, output_table)
+    tables_to_write = [
+        (final_agg_df, aggregated_output_table),
+        (final_detail_df, details_output_table)
+    ]
 
-    # Match data types to existing schema
-    existing_schema = delta_table.toDF().schema
-    for field in existing_schema:
-        if field.name in df.columns:
-            df = df.withColumn(field.name, F.col(field.name).cast(field.dataType))
-
-    # Define merge keys
-    if output_table == aggregated_output_table:
-        key_cols = [
-            "pipeline",
-            "plant_name",
-            "sap_plant_id",
-            "pipeline_process_date",
-            "table_name",
-            "kafka_partition"
-        ]
-    else:
-        key_cols = [
-            "pipeline",
-            "plant_name",
-            "sap_plant_id",
-            "pipeline_process_date",
-            "table_name",
-            "kafka_partition",
-            "missing_kafka_offsets"
-        ]
-
-    merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])
-
-    logger.info(f"Performing MERGE into {output_table}")
-
-    (
-        delta_table.alias("target")
-        .merge(
-            source=df.alias("source"),
-            condition=merge_condition
-        )
-        .whenMatchedUpdateAll()
-        .whenNotMatchedInsertAll()
-        .execute()
-    )
-
-def write_to_output_tables(aggregated_output_table : str, details_output_table : str, final_agg_df : DataFrame, final_detail_df : DataFrame) -> None:
-    """
-    Handles writing DataFrames to Delta tables.
-    If the table does not exist, performs initial write.
-    Otherwise, delegates merging to merge_into_tables().
-
-    @param aggregated_output_table: Name of the aggregated output table
-    @param details_output_table: Name of the details output table
-    @param final_agg_df: DataFrame containing aggregated results
-    @param final_detail_df: DataFrame containing detailed results
-    """
-    tables_to_write = [ (final_agg_df, aggregated_output_table), (final_detail_df, details_output_table) ]
     insert_ts = datetime.now()
+    partition_cols = ["pipeline", "sap_plant_id", "pipeline_process_date"]
 
     for df, output_table in tables_to_write:
         df = df.withColumn("insert_timestamp", F.lit(insert_ts).cast("timestamp"))
-        df.cache()
 
         # Filter missing Kafka offsets only for details table
         if output_table == details_output_table:
@@ -609,13 +574,19 @@ def write_to_output_tables(aggregated_output_table : str, details_output_table :
             table_exists = False
 
         if not table_exists:
-            # Initial full load
+            # First-time write behaves like append
             df.write.format("delta").mode("append").saveAsTable(output_table)
-            logger.info(f"Initial full load completed for {output_table}")
+            logger.info(f"Initial load completed for {output_table}")
             continue
 
-        # If table exists, perform merge
-        merge_into_tables(df, output_table, aggregated_output_table)
+        # Build replaceWhere dynamically
+        replace_where = build_replace_where(df, partition_cols)
+
+        logger.info(
+            f"Overwriting partitions in {output_table} with replaceWhere: {replace_where}"
+        )
+
+        df.write.format("delta").mode("overwrite").option("replaceWhere", replace_where).saveAsTable(output_table)
 
 def main() -> None:
     """
