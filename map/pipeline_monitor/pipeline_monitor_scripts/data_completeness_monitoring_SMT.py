@@ -13,7 +13,7 @@ from pyspark.sql.types import StructType, StructField, StringType, TimestampType
 from functools import reduce
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pyspark.sql.utils import AnalysisException
-from common_functions import load_config, get_output_table_name
+from common_functions import load_config, get_output_table_name, filter_pipelines
 from pyspark.sql.functions import (
     current_date, date_trunc, add_months, date_sub, col, to_date
 )
@@ -444,6 +444,9 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
         .cache()
     )
 
+    pipelines = filter_pipelines(config["pipelines"])
+    logger.info(f"Processing {pipelines} pipelines")
+    
     all_agg, all_detail = [], []
     AGGREGATED_SCHEMA, DETAILS_SCHEMA, _ = get_schemas()
 
@@ -472,7 +475,6 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
             executor.submit(job_for_table, pipeline_name, table, pipeline_info)
             for pipeline_name, pipeline_info in config["pipelines"].items()
             # Skip pipelines where tables is not defined or empty
-            if pipeline_name == "SMT"
             for table in pipeline_info.get("tables", [])
         ]
 
