@@ -17,6 +17,7 @@ from common_functions import load_config, get_output_table_name, filter_pipeline
 from pyspark.sql.functions import (
     current_date, date_trunc, add_months, date_sub, col, to_date
 )
+from typing import List
 
 logger = setup_logging()
 
