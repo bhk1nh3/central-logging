@@ -189,6 +189,15 @@ def compute_kafka_offset_stats(
     end_date = datetime.now().date() - timedelta(days=1)
     start_date = end_date - timedelta(days=1)
 
+    # SMT plant ID mapping
+    merge_map = {
+        "3020": "CEAP-JUP",
+        "8640": "CEAP-JUP",
+        "369V": "SZHP-WUJ",
+        "369W": "SZHP-WUJ"
+    }
+    mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
+
     input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
     filtered_df = apply_date_filter(input_df,partition_column,granularity)
 
@@ -211,13 +220,19 @@ def compute_kafka_offset_stats(
         )
         .dropDuplicates(
             ["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"]
+        ).withColumn(
+            "normalized_sap_plant_id",
+            F.coalesce(
+                mapping_expr[F.col("sap_plant_id")],
+                F.col("sap_plant_id")
+            )
         )
     ).cache()
 
     agg_df = (
         base_df
         .groupBy(
-            F.col("sap_plant_id"),
+            F.when(F.lit(pipeline == "SMT"),F.col("normalized_sap_plant_id")).otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
             F.col("pipeline_process_date"),
             F.col("kafka_partition")
         )
@@ -479,7 +494,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
     with ThreadPoolExecutor(max_workers=6) as executor:
         futures = [
             executor.submit(job_for_table, pipeline_name, table, pipeline_info)
-            for pipeline_name, pipeline_info in config["pipelines"].items()
+            for pipeline_name, pipeline_info in pipelines.items()
             # Skip pipelines where tables is not defined or empty
             for table in pipeline_info.get("tables", [])
         ]
