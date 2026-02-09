@@ -5,8 +5,7 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
-import os
-import yaml
+
 from pyspark.sql import DataFrame, Window, functions as F
 from datetime import datetime, timedelta, date
 from logging_setup import setup_logging
@@ -16,47 +15,45 @@ from functools import reduce
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pyspark.sql.utils import AnalysisException
 from common_functions import load_config, get_output_table_name, filter_pipelines
-from pyspark.sql.functions import (current_date, date_trunc, add_months, date_sub, col, to_date,when)
 
 logger = setup_logging()
 
 def apply_date_filter(df, date_col, granularity):
-    # Normalize 'yyyy' -> 'yyyy-01-01' and 'yyyy-mm' -> 'yyyy-mm-01'
-    df = df.withColumn(
-        date_col,
-        F.when(
-            F.col(date_col).rlike("^[0-9]{4}$"),
-            F.concat(F.col(date_col), F.lit("-01-01"))
-        ).when(
-            F.col(date_col).rlike("^[0-9]{4}-[0-9]{2}$"),
-            F.concat(F.col(date_col), F.lit("-01"))
-        ).otherwise(F.col(date_col))
-    )
 
-    # Cast to DATE
-    df = df.withColumn(date_col,to_date(col(date_col), "yyyy-MM-dd"))
-
+    # ---- compute bounds ONCE ----
     if granularity == "yearly":
-        # 2026-01-01
-        # 2025-01-01 will be considered only incase of curr = '2026-01-01'
-        curr  = date_trunc("year", current_date())
-        prev = date_trunc("year", date_sub(current_date(), 1))
-        return df.filter(col(date_col).isin(curr, prev))
+        start_date = F.date_trunc("year", F.date_sub(F.current_date(), 1))
+        end_date   = F.date_trunc("year", F.current_date())
 
     elif granularity == "monthly":
-        # 2026-01-01, 2025-12-01
-        curr = date_trunc("month", current_date())
-        prev = add_months(curr, -1)
-        return df.filter(col(date_col).isin(curr, prev))
+        end_date   = F.date_trunc("month", F.current_date())
+        start_date = F.add_months(end_date, -1)
 
     elif granularity == "daily":
-        # 2026-01-20, 2026-01-19
-        curr = current_date()
-        prev = date_sub(curr, 1)
-        return df.filter(col(date_col).isin(curr, prev))
+        end_date   = F.current_date()
+        start_date = F.date_sub(end_date, 1)
 
     else:
         raise ValueError(f"Unsupported granularity: {granularity}")
+
+    # ---- extract strings for pruning-friendly filters ----
+    start_y  = F.date_format(start_date, "yyyy")
+    start_ym = F.date_format(start_date, "yyyy-MM")
+    start_ymd = F.date_format(start_date, "yyyy-MM-dd")
+
+    end_y  = F.date_format(end_date, "yyyy")
+    end_ym = F.date_format(end_date, "yyyy-MM")
+    end_ymd = F.date_format(end_date, "yyyy-MM-dd")
+
+    # ---- partition-safe filter ----
+    return df.filter(
+        (F.col(date_col) == start_y) |
+        (F.col(date_col) == start_ym) |
+        (F.col(date_col) == start_ymd) |
+        (F.col(date_col) == end_y) |
+        (F.col(date_col) == end_ym) |
+        (F.col(date_col) == end_ymd)
+    )
 
 def get_schemas() -> tuple[StructType, StructType, StructType] :
     """

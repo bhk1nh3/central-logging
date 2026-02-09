@@ -8,11 +8,10 @@
 # yaml-language-server: $schema=/usr/share/schemas/databricks-bundle-configuration.schema.json
 # See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
 
-
 resources:
   jobs:
     data-completeness-setup:
-      name: Data Completeness Setup Others
+      name: Data Completeness Setup
       description: Initial setup of tables, views and others for the all pipeline monitor.
       queue:
         enabled: true
@@ -29,83 +28,27 @@ resources:
             parameters:
               - INCLUDE=ALL
               - EXCLUDE=SMT,AtlasCopco,OPP,HybridOpticalBonding,TransferAutomold,CLDA
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
-      job_clusters:
-        - job_cluster_key: dbw-jc-dbr-32-8lts-sn
-          new_cluster:
-            spark_version: 16.4.x-scala2.13
-            azure_attributes:
-              availability: ON_DEMAND_AZURE
-            spark_env_vars:
-              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8ds_v5
-            runtime_engine: STANDARD
-            enable_elastic_disk: true
-            kind: CLASSIC_PREVIEW
-            data_security_mode: DATA_SECURITY_MODE_DEDICATED
-            single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 3
-  
-    data-completeness-setup-bigdata-channels:
-      name: Data Completeness Setup BigData Channels
-      description: Initial setup of tables, views and others for the all pipeline monitor.
-      queue:
-        enabled: true
-      max_concurrent_runs: 1
-      schedule:
-        quartz_cron_expression: "0 0 2 ? * * *"   # Every day at 2 AM
-        timezone_id: UTC
-        pause_status: ${var.databricks_pause_status}
-      tasks:
-        - task_key: data_completeness_others
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
+
+        - task_key: data_completeness_bigdata_channel
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
             source: WORKSPACE
             parameters:
               - INCLUDE=ALL
               - EXCLUDE=SMT,Curvedata_generic,Tooldb,MATDB,MWS
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
-      job_clusters:
-        - job_cluster_key: dbw-jc-dbr-32-8lts-sn
-          new_cluster:
-            spark_version: 16.4.x-scala2.13
-            azure_attributes:
-              availability: ON_DEMAND_AZURE
-            spark_env_vars:
-              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8ds_v5
-            runtime_engine: STANDARD
-            enable_elastic_disk: true
-            kind: CLASSIC_PREVIEW
-            data_security_mode: DATA_SECURITY_MODE_DEDICATED
-            single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 3
-    
-    data-completeness-setup-smt:
-      name: Data Completeness Setup SMT
-      description: Initial setup of tables, views and others for the all pipeline monitor.
-      queue:
-        enabled: true
-      max_concurrent_runs: 1
-      schedule:
-        quartz_cron_expression: "0 0 2 ? * * *"   # Every day at 2 AM
-        timezone_id: UTC
-        pause_status: ${var.databricks_pause_status}
-      tasks:
-        - task_key: data_completeness_others
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
+
+        - task_key: data_completeness_smt
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
             source: WORKSPACE
             parameters:
               - INCLUDE=SMT
               - EXCLUDE=ALL
-          job_cluster_key: dbw-jc-dbr-32-8lts-sn
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
       job_clusters:
-        - job_cluster_key: dbw-jc-dbr-32-8lts-sn
+        - job_cluster_key: dbw-jc-dbr-64-8lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
@@ -113,7 +56,7 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8ds_v5
+            node_type_id: Standard_E8_v3
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
