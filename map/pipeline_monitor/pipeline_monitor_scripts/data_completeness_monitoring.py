@@ -69,7 +69,7 @@ def schema_to_sql(schema: StructType) -> str:
     type_mapping = {
         "StringType": "STRING",
         "DateType": "DATE",
-        "IntegerType": "INT",
+        "IntegerType": "BIGINT",
         "DoubleType": "DOUBLE",
         "FloatType": "FLOAT",
         "TimestampType": "TIMESTAMP",
