@@ -69,11 +69,11 @@ def schema_to_sql(schema: StructType) -> str:
     type_mapping = {
         "StringType": "STRING",
         "DateType": "DATE",
-        "IntegerType": "BIGINT",
+        "IntegerType": "INT",
         "DoubleType": "DOUBLE",
         "FloatType": "FLOAT",
         "TimestampType": "TIMESTAMP",
-        "ArrayType(IntegerType())": "ARRAY<BIGINT>"
+        "ArrayType(IntegerType())": "ARRAY<INT>"
     }
     columns = []
     for field in schema.fields:
@@ -213,8 +213,8 @@ def compute_kafka_offset_stats(
         .select(
             F.col(plant_id_column).alias("sap_plant_id"),
             F.to_date(F.col(pipeline_process_date)).alias("pipeline_process_date"),
-            F.col(kafka_partition).cast("bigint").alias("kafka_partition"),
-            F.col(kafka_offset).cast("bigint").alias("kafka_offset")
+            F.col(kafka_partition).alias("kafka_partition"),
+            F.col(kafka_offset).alias("kafka_offset")
         )
         .filter(
             F.col("pipeline_process_date").between(start_date, end_date)
