@@ -213,8 +213,8 @@ def compute_kafka_offset_stats(
         .select(
             F.col(plant_id_column).alias("sap_plant_id"),
             F.to_date(F.col(pipeline_process_date)).alias("pipeline_process_date"),
-            F.col(kafka_partition).alias("kafka_partition"),
-            F.col(kafka_offset).alias("kafka_offset")
+            F.col(kafka_partition).cast("int").alias("kafka_partition"),
+            F.col(kafka_offset).cast("int").alias("kafka_offset")
         )
         .filter(
             F.col("pipeline_process_date").between(start_date, end_date)
