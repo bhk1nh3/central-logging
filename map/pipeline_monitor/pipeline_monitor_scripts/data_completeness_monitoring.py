@@ -73,7 +73,7 @@ def schema_to_sql(schema: StructType) -> str:
         "DoubleType": "DOUBLE",
         "FloatType": "FLOAT",
         "TimestampType": "TIMESTAMP",
-        "ArrayType(IntegerType())": "ARRAY<INT>"
+        "ArrayType(IntegerType())": "ARRAY<BIGINT>"
     }
     columns = []
     for field in schema.fields:
