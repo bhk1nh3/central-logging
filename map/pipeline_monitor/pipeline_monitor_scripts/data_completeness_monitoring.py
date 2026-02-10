@@ -86,6 +86,14 @@ def schema_to_sql(schema: StructType) -> str:
             columns.append(f"{field.name} {sql_type}")
     return ",\n        ".join(columns)
 
+def apply_schema(df, schema):
+    return df.select([
+        F.col(f.name).cast(f.dataType).alias(f.name)
+        if f.name in df.columns
+        else F.lit(None).cast(f.dataType).alias(f.name)
+        for f in schema.fields
+    ])
+
 def create_monitoring_tables(config : dict, aggregated_output_table : str, details_output_table : str) -> None:
     """
     Create the monitoring tables if they don't exist.
@@ -507,13 +515,15 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
             if detail is not None:
                 all_detail.append(detail)
 
+    all_agg = [apply_schema(df, AGGREGATED_SCHEMA) for df in all_agg]
+    all_detail = [apply_schema(df, DETAILS_SCHEMA) for df in all_detail]
+    
     final_agg_df = (
-        reduce(lambda x, y: x.unionByName(y, allowMissingColumns=True), all_agg)
+        reduce(lambda x, y: x.unionByName(y), all_agg)
         if all_agg else spark.createDataFrame([], AGGREGATED_SCHEMA)
     )
-
     final_detail_df = (
-        reduce(lambda x, y: x.unionByName(y, allowMissingColumns=True), all_detail)
+        reduce(lambda x, y: x.unionByName(y), all_detail)
         if all_detail else spark.createDataFrame([], DETAILS_SCHEMA)
     )
 
