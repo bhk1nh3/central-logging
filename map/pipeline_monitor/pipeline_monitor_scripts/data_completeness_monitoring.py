@@ -17,85 +17,42 @@ from common_functions import load_config, get_output_table_name, filter_pipeline
 
 logger = setup_logging()
 
-def apply_date_filter(df, date_col, granularity, pipeline):
-    """
-    Partition-pruning-friendly date filter.
+def apply_date_filter(df, date_col, granularity):
 
-    Table-level contract:
-    - pipeline == 'SMT'
-        yearly  → yyyy-01-01
-        monthly → yyyy-MM-01
-        daily   → yyyy-MM-dd
+    # ---- compute bounds ONCE ----
+    if granularity == "yearly":
+        start_date = F.date_trunc("year", F.date_sub(F.current_date(), 1))
+        end_date   = F.date_trunc("year", F.current_date())
 
-    - pipeline != 'SMT'
-        yearly  → yyyy
-        monthly → yyyy-MM
-        daily   → yyyy-MM-dd
-    """
+    elif granularity == "monthly":
+        end_date   = F.date_trunc("month", F.current_date())
+        start_date = F.add_months(end_date, -1)
 
-    today = F.current_date()
+    elif granularity == "daily":
+        end_date   = F.current_date()
+        start_date = F.date_sub(end_date, 1)
 
-    # --------------------------------------------------
-    # PIPELINE = 'SMT'  (normalized partitions)
-    # --------------------------------------------------
-    if pipeline == "SMT":
-
-        if granularity == "yearly":
-            start = F.date_trunc("year", F.date_sub(today, 1))
-            end   = F.date_trunc("year", today)
-
-            values = [
-                F.date_format(start, "yyyy-MM-dd"),
-                F.date_format(end,   "yyyy-MM-dd"),
-            ]
-
-        elif granularity == "monthly":
-            end   = F.date_trunc("month", today)
-            start = F.add_months(end, -1)
-
-            values = [
-                F.date_format(start, "yyyy-MM-dd"),
-                F.date_format(end,   "yyyy-MM-dd"),
-            ]
-
-        elif granularity == "daily":
-            values = [
-                F.date_format(F.date_sub(today, 1), "yyyy-MM-dd"),
-                F.date_format(today, "yyyy-MM-dd"),
-            ]
-
-        else:
-            raise ValueError(f"Unsupported granularity: {granularity}")
-
-    # --------------------------------------------------
-    # PIPELINE != 'SMT'  (native partitions)
-    # --------------------------------------------------
     else:
+        raise ValueError(f"Unsupported granularity: {granularity}")
 
-        if granularity == "yearly":
-            values = [
-                F.date_format(F.date_sub(today, 1), "yyyy"),
-                F.date_format(today, "yyyy"),
-            ]
+    # ---- extract strings for pruning-friendly filters ----
+    start_y  = F.date_format(start_date, "yyyy")
+    start_ym = F.date_format(start_date, "yyyy-MM")
+    start_ymd = F.date_format(start_date, "yyyy-MM-dd")
 
-        elif granularity == "monthly":
-            values = [
-                F.date_format(F.add_months(today, -1), "yyyy-MM"),
-                F.date_format(today, "yyyy-MM"),
-            ]
+    end_y  = F.date_format(end_date, "yyyy")
+    end_ym = F.date_format(end_date, "yyyy-MM")
+    end_ymd = F.date_format(end_date, "yyyy-MM-dd")
 
-        elif granularity == "daily":
-            values = [
-                F.date_format(F.date_sub(today, 1), "yyyy-MM-dd"),
-                F.date_format(today, "yyyy-MM-dd"),
-            ]
-
-        else:
-            raise ValueError(f"Unsupported granularity: {granularity}")
-
-    # FINAL FILTER (partition pruning)
-    return df.filter(F.col(date_col).isin(*values))
-
+    # ---- partition-based filter ----
+    return df.filter(
+        (F.col(date_col) == start_y) |
+        (F.col(date_col) == start_ym) |
+        (F.col(date_col) == start_ymd) |
+        (F.col(date_col) == end_y) |
+        (F.col(date_col) == end_ym) |
+        (F.col(date_col) == end_ymd)
+    )
 
 def get_schemas() -> tuple[StructType, StructType, StructType] :
     """
@@ -242,7 +199,7 @@ def compute_kafka_offset_stats(
     mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
 
     input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
-    filtered_df = apply_date_filter(input_df,partition_column,granularity,pipeline)
+    filtered_df = apply_date_filter(input_df,partition_column,granularity)
 
     # handling tables without kafka_partition
     if kafka_partition not in filtered_df.columns:
