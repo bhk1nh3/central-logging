@@ -517,8 +517,8 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
         if all_detail else spark.createDataFrame([], DETAILS_SCHEMA)
     )
 
-    logger.info(f"Schema for agg : {final_agg_df.schema()}")
-    logger.info(f"Schema for details : {final_detail_df.schema()}")
+    logger.info(f"Schema for agg : {final_agg_df.schema}")
+    logger.info(f"Schema for details : {final_detail_df.schema}")
     return final_agg_df, final_detail_df
 
 def build_replace_where(df: DataFrame, partition_cols: List[str]) -> str:
