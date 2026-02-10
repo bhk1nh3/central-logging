@@ -5,18 +5,54 @@ the terms of the Bosch Internal Open Source License v4
 which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
-
 from pyspark.sql import DataFrame, Window, functions as F
 from datetime import datetime, timedelta, date
 from logging_setup import setup_logging
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType, DateType, IntegerType, DoubleType, ArrayType
+from delta.tables import DeltaTable
 from functools import reduce
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pyspark.sql.utils import AnalysisException
 from common_functions import load_config, get_output_table_name, filter_pipelines
-from typing import List
 
 logger = setup_logging()
+
+def apply_date_filter(df, date_col, granularity):
+
+    # ---- compute bounds ONCE ----
+    if granularity == "yearly":
+        start_date = F.date_trunc("year", F.date_sub(F.current_date(), 1))
+        end_date   = F.date_trunc("year", F.current_date())
+
+    elif granularity == "monthly":
+        end_date   = F.date_trunc("month", F.current_date())
+        start_date = F.add_months(end_date, -1)
+
+    elif granularity == "daily":
+        end_date   = F.current_date()
+        start_date = F.date_sub(end_date, 1)
+
+    else:
+        raise ValueError(f"Unsupported granularity: {granularity}")
+
+    # ---- extract strings for pruning-friendly filters ----
+    start_y  = F.date_format(start_date, "yyyy")
+    start_ym = F.date_format(start_date, "yyyy-MM")
+    start_ymd = F.date_format(start_date, "yyyy-MM-dd")
+
+    end_y  = F.date_format(end_date, "yyyy")
+    end_ym = F.date_format(end_date, "yyyy-MM")
+    end_ymd = F.date_format(end_date, "yyyy-MM-dd")
+
+    # ---- partition-based filter ----
+    return df.filter(
+        (F.col(date_col) == start_y) |
+        (F.col(date_col) == start_ym) |
+        (F.col(date_col) == start_ymd) |
+        (F.col(date_col) == end_y) |
+        (F.col(date_col) == end_ym) |
+        (F.col(date_col) == end_ymd)
+    )
 
 def get_schemas() -> tuple[StructType, StructType, StructType] :
     """
@@ -86,14 +122,6 @@ def schema_to_sql(schema: StructType) -> str:
             columns.append(f"{field.name} {sql_type}")
     return ",\n        ".join(columns)
 
-def apply_schema(df, schema):
-    return df.select([
-        F.col(f.name).cast(f.dataType).alias(f.name)
-        if f.name in df.columns
-        else F.lit(None).cast(f.dataType).alias(f.name)
-        for f in schema.fields
-    ])
-
 def create_monitoring_tables(config : dict, aggregated_output_table : str, details_output_table : str) -> None:
     """
     Create the monitoring tables if they don't exist.
@@ -127,85 +155,6 @@ def create_monitoring_tables(config : dict, aggregated_output_table : str, detai
     """)
 
     logger.info(f"Monitoring table created or already exists: {details_output_table}")
-
-def apply_date_filter(df, date_col, granularity, pipeline):
-    """
-    Partition-pruning-friendly date filter.
-
-    Table-level contract:
-    - pipeline == 'SMT'
-        yearly  → yyyy-01-01
-        monthly → yyyy-MM-01
-        daily   → yyyy-MM-dd
-
-    - pipeline != 'SMT'
-        yearly  → yyyy
-        monthly → yyyy-MM
-        daily   → yyyy-MM-dd
-    """
-
-    today = F.current_date()
-
-    # --------------------------------------------------
-    # PIPELINE = 'SMT'  (normalized partitions)
-    # --------------------------------------------------
-    if pipeline == "SMT":
-
-        if granularity == "yearly":
-            start = F.date_trunc("year", F.date_sub(today, 1))
-            end   = F.date_trunc("year", today)
-
-            values = [
-                F.date_format(start, "yyyy-MM-dd"),
-                F.date_format(end,   "yyyy-MM-dd"),
-            ]
-
-        elif granularity == "monthly":
-            end   = F.date_trunc("month", today)
-            start = F.add_months(end, -1)
-
-            values = [
-                F.date_format(start, "yyyy-MM-dd"),
-                F.date_format(end,   "yyyy-MM-dd"),
-            ]
-
-        elif granularity == "daily":
-            values = [
-                F.date_format(F.date_sub(today, 1), "yyyy-MM-dd"),
-                F.date_format(today, "yyyy-MM-dd"),
-            ]
-
-        else:
-            raise ValueError(f"Unsupported granularity: {granularity}")
-
-    # --------------------------------------------------
-    # PIPELINE != 'SMT'  (native partitions)
-    # --------------------------------------------------
-    else:
-
-        if granularity == "yearly":
-            values = [
-                F.date_format(F.date_sub(today, 1), "yyyy"),
-                F.date_format(today, "yyyy"),
-            ]
-
-        elif granularity == "monthly":
-            values = [
-                F.date_format(F.add_months(today, -1), "yyyy-MM"),
-                F.date_format(today, "yyyy-MM"),
-            ]
-
-        elif granularity == "daily":
-            values = [
-                F.date_format(F.date_sub(today, 1), "yyyy-MM-dd"),
-                F.date_format(today, "yyyy-MM-dd"),
-            ]
-
-        else:
-            raise ValueError(f"Unsupported granularity: {granularity}")
-
-    # FINAL FILTER (partition pruning)
-    return df.filter(F.col(date_col).isin(*values))
 
 def compute_kafka_offset_stats(
         pipeline: str,
@@ -250,7 +199,7 @@ def compute_kafka_offset_stats(
     mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
 
     input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
-    filtered_df = apply_date_filter(input_df,partition_column,granularity,pipeline)
+    filtered_df = apply_date_filter(input_df,partition_column,granularity)
 
     # handling tables without kafka_partition
     if kafka_partition not in filtered_df.columns:
@@ -263,8 +212,8 @@ def compute_kafka_offset_stats(
         .select(
             F.col(plant_id_column).alias("sap_plant_id"),
             F.to_date(F.col(pipeline_process_date)).alias("pipeline_process_date"),
-            F.col(kafka_partition).cast("int").alias("kafka_partition"),
-            F.col(kafka_offset).cast("int").alias("kafka_offset")
+            F.col(kafka_partition).cast("bigint").alias("kafka_partition"),
+            F.col(kafka_offset).cast("bigint").alias("kafka_offset")
         )
         .filter(
             F.col("pipeline_process_date").between(start_date, end_date)
@@ -420,7 +369,7 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
 def calculate_completeness_metrics_for_tables(
         pipeline_name: str,
         input_table: str,
-        granularity: str,
+        granularity:str,
         plant_id_column: str,
         included_plants: list[str],
         pipeline_process_date: str,
@@ -526,7 +475,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
 
         if not included_plants:
             return None, None
-        
+
         return calculate_completeness_metrics_for_tables(
             pipeline_name=pipeline_name,
             input_table=table_info["name"],
@@ -557,59 +506,90 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
             if detail is not None:
                 all_detail.append(detail)
 
-    all_agg = [apply_schema(df, AGGREGATED_SCHEMA) for df in all_agg]
-    all_detail = [apply_schema(df, DETAILS_SCHEMA) for df in all_detail]
-    
     final_agg_df = (
-        reduce(lambda x, y: x.unionByName(y), all_agg)
+        reduce(lambda x, y: x.unionByName(y, allowMissingColumns=True), all_agg)
         if all_agg else spark.createDataFrame([], AGGREGATED_SCHEMA)
     )
+
     final_detail_df = (
-        reduce(lambda x, y: x.unionByName(y), all_detail)
+        reduce(lambda x, y: x.unionByName(y, allowMissingColumns=True), all_detail)
         if all_detail else spark.createDataFrame([], DETAILS_SCHEMA)
     )
 
-    logger.info(f"Schema for agg : {final_agg_df.schema}")
-    logger.info(f"Schema for details : {final_detail_df.schema}")
     return final_agg_df, final_detail_df
 
-def build_replace_where(df: DataFrame, partition_cols: List[str]) -> str:
+def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table: str) -> None:
     """
-    Builds a replaceWhere predicate covering all partition values in the DF.
-    """
-    predicates = []
+    Performs MERGE operation into existing Delta tables and handles old data cleanup.
 
-    for col in partition_cols:
-        values = [row[col] for row in df.select(col).distinct().collect()]
-        if len(values) == 1:
-            predicates.append(f"{col} = '{values[0]}'")
-        else:
-            quoted = ",".join([f"'{v}'" for v in values])
-            predicates.append(f"{col} IN ({quoted})")
-
-    return " AND ".join(predicates)
-
-def write_to_output_tables(
-        aggregated_output_table: str,
-        details_output_table: str,
-        final_agg_df: DataFrame,
-        final_detail_df: DataFrame
-) -> None:
-    """
-    Writes DataFrames to Delta tables using overwrite + replaceWhere
-    to ensure idempotency for reruns.
+    @param df: DataFrame to be merged
+    @param output_table: Name of the output table
+    @param aggregated_output_table: Name of the aggregated output table
+    @param date_col: Name of the date column
+    @param cutoff_date: Date cutoff for old data cleanup
     """
 
-    tables_to_write = [
-        (final_agg_df, aggregated_output_table),
-        (final_detail_df, details_output_table)
-    ]
+    delta_table = DeltaTable.forName(spark, output_table)
 
+    # Match data types to existing schema
+    existing_schema = delta_table.toDF().schema
+    for field in existing_schema:
+        if field.name in df.columns:
+            df = df.withColumn(field.name, F.col(field.name).cast(field.dataType))
+
+    # Define merge keys
+    if output_table == aggregated_output_table:
+        key_cols = [
+            "pipeline",
+            "plant_name",
+            "sap_plant_id",
+            "pipeline_process_date",
+            "table_name",
+            "kafka_partition"
+        ]
+    else:
+        key_cols = [
+            "pipeline",
+            "plant_name",
+            "sap_plant_id",
+            "pipeline_process_date",
+            "table_name",
+            "kafka_partition",
+            "missing_kafka_offsets"
+        ]
+
+    merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])
+
+    logger.info(f"Performing MERGE into {output_table}")
+
+    (
+        delta_table.alias("target")
+        .merge(
+            source=df.alias("source"),
+            condition=merge_condition
+        )
+        .whenMatchedUpdateAll()
+        .whenNotMatchedInsertAll()
+        .execute()
+    )
+
+def write_to_output_tables(aggregated_output_table : str, details_output_table : str, final_agg_df : DataFrame, final_detail_df : DataFrame) -> None:
+    """
+    Handles writing DataFrames to Delta tables.
+    If the table does not exist, performs initial write.
+    Otherwise, delegates merging to merge_into_tables().
+
+    @param aggregated_output_table: Name of the aggregated output table
+    @param details_output_table: Name of the details output table
+    @param final_agg_df: DataFrame containing aggregated results
+    @param final_detail_df: DataFrame containing detailed results
+    """
+    tables_to_write = [ (final_agg_df, aggregated_output_table), (final_detail_df, details_output_table) ]
     insert_ts = datetime.now()
-    partition_cols = ["pipeline", "sap_plant_id", "pipeline_process_date", "table_name", "kafka_partition"]
 
     for df, output_table in tables_to_write:
         df = df.withColumn("insert_timestamp", F.lit(insert_ts).cast("timestamp"))
+        df.cache()
 
         # Filter missing Kafka offsets only for details table
         if output_table == details_output_table:
@@ -628,19 +608,13 @@ def write_to_output_tables(
             table_exists = False
 
         if not table_exists:
-            # First-time write behaves like append
+            # Initial full load
             df.write.format("delta").mode("append").saveAsTable(output_table)
-            logger.info(f"Initial load completed for {output_table}")
+            logger.info(f"Initial full load completed for {output_table}")
             continue
 
-        # Build replaceWhere dynamically
-        replace_where = build_replace_where(df, partition_cols)
-
-        logger.info(
-            f"Overwriting partitions in {output_table} with replaceWhere: {replace_where}"
-        )
-
-        df.write.format("delta").mode("overwrite").option("replaceWhere", replace_where).saveAsTable(output_table)
+        # If table exists, perform merge
+        merge_into_tables(df, output_table, aggregated_output_table)
 
 def main() -> None:
     """
