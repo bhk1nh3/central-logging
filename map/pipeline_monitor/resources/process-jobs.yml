@@ -23,6 +23,9 @@ resources:
       tasks:
         # Task 1: Run Pipeline Monitor
         - task_key: pipeline_monitor_task_all
+          webhook_notifications:
+            on_failure:
+              - id: ${var.job_monitoring_teams_notification_channel_id}
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
@@ -33,6 +36,9 @@ resources:
 
 #         Task 2: Run Kafka Monitor (parallel with Task 1)
         - task_key: kafka_monitor_task
+          webhook_notifications:
+            on_failure:
+              - id: ${var.job_monitoring_teams_notification_channel_id}
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/kafka_monitoring_job.py
             source: WORKSPACE
@@ -43,6 +49,9 @@ resources:
 
         # Task 3: Run Table-Topic Mapping (depends on Task 1 & 2)
         - task_key: table_topic_mapping_task
+          webhook_notifications:
+            on_failure:
+              - id: ${var.job_monitoring_teams_notification_channel_id}
           depends_on:
             - task_key: pipeline_monitor_task_all
             - task_key: kafka_monitor_task
@@ -83,6 +92,9 @@ resources:
       tasks:
         # Task 1: Run Pipeline Monitor
         - task_key: pipeline_monitor_task_smt
+          webhook_notifications:
+            on_failure:
+              - id: ${var.job_monitoring_teams_notification_channel_id}
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
@@ -93,6 +105,9 @@ resources:
 
         #task2 only mapping since kafka will run every one hour with above job
         - task_key: table_topic_mapping_task
+          webhook_notifications:
+            on_failure:
+              - id: ${var.job_monitoring_teams_notification_channel_id}
           depends_on:
             - task_key: pipeline_monitor_task_smt
           spark_python_task:
@@ -131,6 +146,9 @@ resources:
         pause_status: ${var.databricks_pause_status}
       tasks:
         - task_key: pipeline_monitor_task_smt_nd
+          webhook_notifications:
+            on_failure:
+              - id: ${var.job_monitoring_teams_notification_channel_id}
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
@@ -158,6 +176,9 @@ resources:
     table-size-monitor-setup:
       name: Table Size Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
+      webhook_notifications:
+        on_failure:
+          - id: ${var.job_monitoring_teams_notification_channel_id}
       queue:
         enabled: true
       max_concurrent_runs: 1

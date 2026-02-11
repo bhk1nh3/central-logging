@@ -30,6 +30,9 @@ variables:
   databricks_pause_status:
     description: The Databricks pause status for job triggers
     default: UNPAUSED
+  job_monitoring_teams_notification_channel_id:
+    description: The identifier of the MS Teams channel for observability specific notifications.
+    default: 9de91749-42bf-4581-9720-1e6118c6651c
   byox_space_name:
     description: The Databricks space name of the BYOX use case to implement the tagging policy.
     default: "ops"
@@ -77,6 +80,7 @@ targets:
     variables:
       databricks_bundle_suffix: "_${var.DATABRICKS_BUNDLE_MODIFIER}"
       databricks_pause_status: PAUSED
+      job_monitoring_teams_notification_channel_id: d38fd3c0-65f8-48cc-b757-14f790ed287a
   # The target for quality assessment and testing purposes.
   quality-assurance:
     run_as:
@@ -92,6 +96,8 @@ targets:
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
         space_name: ${var.byox_space_name}
+    variables:
+      job_monitoring_teams_notification_channel_id: d38fd3c0-65f8-48cc-b757-14f790ed287a
   # The target for production deployment.
   production:
     mode: production
