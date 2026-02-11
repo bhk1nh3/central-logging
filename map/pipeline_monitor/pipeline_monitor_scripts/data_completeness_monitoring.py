@@ -251,7 +251,7 @@ def compute_kafka_offset_stats(
     mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
 
     input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
-    filtered_df = apply_date_filter(input_df,partition_column,granularity)
+    filtered_df = apply_date_filter(input_df,partition_column,granularity,pipeline)
 
     # handling tables without kafka_partition
     if kafka_partition not in filtered_df.columns:
