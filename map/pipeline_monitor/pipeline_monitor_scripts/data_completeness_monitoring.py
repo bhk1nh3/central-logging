@@ -85,7 +85,14 @@ def schema_to_sql(schema: StructType) -> str:
             columns.append(f"{field.name} {sql_type}")
     return ",\n        ".join(columns)
 
-def apply_schema(df, schema):
+def apply_schema(df: DataFrame, schema: str) -> DataFrame:
+    """
+    Cast the DataFrame columns to match with target table schema.
+    @param df: final dataFrame which required casting
+    @param schema: PySpark StructType schema from get_schemas()
+
+    @return: DataFrame with matching schema w.r.t delta table.
+    """
     return df.select([
         F.col(f.name).cast(f.dataType).alias(f.name)
         if f.name in df.columns
@@ -582,8 +589,8 @@ def create_replacewhere_condition(df: DataFrame, partition_cols: List[str]) -> s
     """
     Creates a replaceWhere predicate covering required columns in the DF.
 
-    @params df : final_dataFrame, to be written to the table.
-    @params partition_cols : list of partition column names
+    @param df : final_dataFrame, to be written to the table.
+    @param partition_cols : list of partition column names
 
     returns predicates string
     """
