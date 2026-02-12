@@ -125,13 +125,21 @@ def apply_date_filter(
         granularity: str,
         pipeline: str,
         lookback_days: int = 2
-) -> Tuple[DataFrame, F.Column, F.Column]:
+) -> Tuple[DataFrame, date, date]:
 
     """
     Partition-friendly date filter.
 
+    @param df : data read from input table
+    @param date_col : partition column name
+    @param granularity : partition type : daily, monthly, yearly
+    @param pipeline : pipeline name
+    @param lookback_days : number of days to get the date range
+
+    returns filtered_df, start_date, end_date
+
     Window logic:
-    - end_date   = today - 1
+    - end_date   = today - 2
     - start_date = end_date - (lookback_days - 1)
 
     SMT tables:
@@ -144,9 +152,12 @@ def apply_date_filter(
         monthly → yyyy-MM
         daily   → yyyy-MM-dd
     """
-    today = F.current_date()
-    end_date = F.date_sub(today, 2)
-    start_date = F.date_sub(end_date, lookback_days - 1)
+    today = date.today()
+    end_date = today - timedelta(days=2)
+    start_date = end_date - timedelta(days=lookback_days - 1)
+
+    logger.info(f"start_date: {start_date}")
+    logger.info(f"end_date: {end_date}")
 
     col_type = dict(df.dtypes)[date_col]
 
@@ -154,44 +165,53 @@ def apply_date_filter(
     if pipeline == "SMT":
 
         if granularity == "yearly":
-            start = F.date_format(F.date_trunc("year", start_date), "yyyy-MM-dd")
-            end = F.date_format(F.date_trunc("year", end_date), "yyyy-MM-dd")
+            start_val = start_date.replace(month=1, day=1).strftime("%Y-%m-%d")
+            end_val = end_date.replace(month=1, day=1).strftime("%Y-%m-%d")
 
         elif granularity == "monthly":
-            start = F.date_format(F.date_trunc("month", start_date), "yyyy-MM-dd")
-            end = F.date_format(F.date_trunc("month", end_date), "yyyy-MM-dd")
+            start_val = start_date.replace(day=1).strftime("%Y-%m-%d")
+            end_val = end_date.replace(day=1).strftime("%Y-%m-%d")
 
         elif granularity == "daily":
-            start = F.date_format(start_date, "yyyy-MM-dd")
-            end = F.date_format(end_date, "yyyy-MM-dd")
+            start_val = start_date.strftime("%Y-%m-%d")
+            end_val = end_date.strftime("%Y-%m-%d")
 
         else:
             raise ValueError(f"Unsupported granularity: {granularity}")
 
-        filtered_df = df.filter(F.col(date_col).isin(start, end))
+        filtered_df = df.filter(F.col(date_col).isin(start_val, end_val))
 
     # NON-SMT PIPELINE
     else:
 
-        # TIMESTAMP column → range filter
+        # Timestamp column → convert to date, then range filter
         if col_type == "timestamp":
-            filtered_df = df.filter(F.to_date(F.col(date_col)).between(start_date, end_date))
+            filtered_df = df.filter(
+                F.to_date(F.col(date_col)).between(start_date, end_date)
+            )
+
         elif col_type == "date":
-            filtered_df = df.filter(F.col(date_col).between(start_date, end_date))
+            filtered_df = df.filter(
+                F.col(date_col).between(start_date, end_date)
+            )
+
         else:
             if granularity == "yearly":
-                start = F.date_format(start_date, "yyyy")
-                end = F.date_format(end_date, "yyyy")
+                start_val = start_date.strftime("%Y")
+                end_val = end_date.strftime("%Y")
+
             elif granularity == "monthly":
-                start = F.date_format(start_date, "yyyy-MM")
-                end = F.date_format(end_date, "yyyy-MM")
+                start_val = start_date.strftime("%Y-%m")
+                end_val = end_date.strftime("%Y-%m")
+
             elif granularity == "daily":
-                start = F.date_format(start_date, "yyyy-MM-dd")
-                end = F.date_format(end_date, "yyyy-MM-dd")
+                start_val = start_date.strftime("%Y-%m-%d")
+                end_val = end_date.strftime("%Y-%m-%d")
+
             else:
                 raise ValueError(f"Unsupported granularity: {granularity}")
 
-            filtered_df = df.filter(F.col(date_col).isin(start, end))
+            filtered_df = df.filter(F.col(date_col).isin(start_val, end_val))
 
     return filtered_df, start_date, end_date
 
