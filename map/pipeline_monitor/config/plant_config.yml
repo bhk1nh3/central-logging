@@ -128,13 +128,6 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_loader"
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_mitsplc"
 
-  AtlasCopco:
-    pipeline_process_timestamp_column: "message_header.event_timestamp"
-    partition_column: "pipeline_processed_month"
-    partition_type: "monthly"
-    tables:
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.scr_atlas_copco_tightening"
-
   OPP:
     pipeline_process_timestamp_column: "pipeline_processed_date"
     partition_type: "daily"
