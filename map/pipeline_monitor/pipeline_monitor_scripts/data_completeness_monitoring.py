@@ -244,6 +244,7 @@ def compute_kafka_offset_stats(
     spark.conf.set("spark.sql.shuffle.partitions", 25)
 
     # SMT plant ID mapping
+    # TODO [PJASC-15658]: SMT - separate Multi plant events Kafka topic
     merge_map = {
         "3020": "CEAP-JUP",
         "8640": "CEAP-JUP",
