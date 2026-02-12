@@ -14,6 +14,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from delta.tables import DeltaTable
 from common_functions import load_config, get_output_table_name, filter_pipelines
 from logging_setup import setup_logging
+from typing import Tuple
 
 logger = setup_logging()
 
@@ -118,94 +119,81 @@ def create_monitoring_tables(aggregated_output_table : str, details_output_table
 
     logger.info(f"Monitoring table created or already exists: {details_output_table}")
 
-def apply_date_filter(df: DataFrame,date_col: str,granularity: str ,pipeline: str,lookback_days=2)-> tuple[DataFrame, datetime.date, datetime.date]:
+def apply_date_filter(
+        df: DataFrame,
+        date_col: str,
+        granularity: str,
+        pipeline: str,
+        lookback_days: int = 2
+) -> Tuple[DataFrame, F.Column, F.Column]:
+
     """
-    @param df : input_df
-    @param date_col : partition date column name
-    @param granularity : partition type, mentioned in config. ( yearly, monthly, daily )
-    @param pipeline : pipeline name
-    @param lookback_days : number of days to get the date range
-
-    returns filtered_df, start_date, end_date
-
     Partition-friendly date filter.
 
     Window logic:
     - end_date   = today - 1
-    - start_date = end_date - (lookback_days - 1) # by default
+    - start_date = end_date - (lookback_days - 1)
 
-    Table-level date format of the partition columns:
-    - pipeline == 'SMT'
+    SMT tables:
         yearly  → yyyy-01-01
         monthly → yyyy-MM-01
         daily   → yyyy-MM-dd
 
-    - pipeline != 'SMT'
+    Non-SMT tables:
         yearly  → yyyy
         monthly → yyyy-MM
         daily   → yyyy-MM-dd
     """
-
     today = F.current_date()
-
-    end_date   = F.date_sub(today, 2)
+    end_date = F.date_sub(today, 2)
     start_date = F.date_sub(end_date, lookback_days - 1)
 
-    # PIPELINE = 'SMT'  (normalized partitions)
+    col_type = dict(df.dtypes)[date_col]
+
+    # SMT PIPELINE (normalized partitions)
     if pipeline == "SMT":
 
         if granularity == "yearly":
-            start = F.date_trunc("year", start_date)
-            end   = F.date_trunc("year", end_date)
-
-            values = [
-                F.date_format(start, "yyyy-MM-dd"),
-                F.date_format(end,   "yyyy-MM-dd"),
-            ]
+            start = F.date_format(F.date_trunc("year", start_date), "yyyy-MM-dd")
+            end = F.date_format(F.date_trunc("year", end_date), "yyyy-MM-dd")
 
         elif granularity == "monthly":
-            start = F.date_trunc("month", start_date)
-            end   = F.date_trunc("month", end_date)
-
-            values = [
-                F.date_format(start, "yyyy-MM-dd"),
-                F.date_format(end,   "yyyy-MM-dd"),
-            ]
+            start = F.date_format(F.date_trunc("month", start_date), "yyyy-MM-dd")
+            end = F.date_format(F.date_trunc("month", end_date), "yyyy-MM-dd")
 
         elif granularity == "daily":
-            values = [
-                F.date_format(start_date, "yyyy-MM-dd"),
-                F.date_format(end_date,   "yyyy-MM-dd"),
-            ]
+            start = F.date_format(start_date, "yyyy-MM-dd")
+            end = F.date_format(end_date, "yyyy-MM-dd")
 
         else:
             raise ValueError(f"Unsupported granularity: {granularity}")
 
-    # PIPELINE != 'SMT'
+        filtered_df = df.filter(F.col(date_col).isin(start, end))
+
+    # NON-SMT PIPELINE
     else:
 
-        if granularity == "yearly":
-            values = [
-                F.date_format(start_date, "yyyy"),
-                F.date_format(end_date,   "yyyy"),
-            ]
-
-        elif granularity == "monthly":
-            values = [
-                F.date_format(start_date, "yyyy-MM"),
-                F.date_format(end_date,   "yyyy-MM"),
-            ]
-
-        elif granularity == "daily":
-            values = [
-                F.date_format(start_date, "yyyy-MM-dd"),
-                F.date_format(end_date,   "yyyy-MM-dd"),
-            ]
-
+        # TIMESTAMP column → range filter
+        if col_type == "timestamp":
+            filtered_df = df.filter(F.to_date(F.col(date_col)).between(start_date, end_date))
+        elif col_type == "date":
+            filtered_df = df.filter(F.col(date_col).between(start_date, end_date))
         else:
-            raise ValueError(f"Unsupported granularity: {granularity}")
+            if granularity == "yearly":
+                start = F.date_format(start_date, "yyyy")
+                end = F.date_format(end_date, "yyyy")
+            elif granularity == "monthly":
+                start = F.date_format(start_date, "yyyy-MM")
+                end = F.date_format(end_date, "yyyy-MM")
+            elif granularity == "daily":
+                start = F.date_format(start_date, "yyyy-MM-dd")
+                end = F.date_format(end_date, "yyyy-MM-dd")
+            else:
+                raise ValueError(f"Unsupported granularity: {granularity}")
 
-    return df.filter(F.col(date_col).isin(*values)),start_date,end_date
+            filtered_df = df.filter(F.col(date_col).isin(start, end))
+
+    return filtered_df, start_date, end_date
 
 def compute_kafka_offset_stats(
         pipeline: str,
@@ -555,9 +543,6 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
                 all_agg.append(agg)
             if detail is not None:
                 all_detail.append(detail)
-
-    all_agg = [apply_schema(df, AGGREGATED_SCHEMA) for df in all_agg]
-    all_detail = [apply_schema(df, DETAILS_SCHEMA) for df in all_detail]
 
     final_agg_df = (
         reduce(lambda x, y: x.unionByName(y), all_agg)
