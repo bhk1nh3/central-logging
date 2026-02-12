@@ -139,7 +139,7 @@ def apply_date_filter(
     returns filtered_df, start_date, end_date
 
     Window logic:
-    - end_date   = today - 2
+    - end_date   = today - 1
     - start_date = end_date - (lookback_days - 1)
 
     SMT tables:
@@ -153,11 +153,8 @@ def apply_date_filter(
         daily   → yyyy-MM-dd
     """
     today = date.today()
-    end_date = today - timedelta(days=2)
+    end_date = today - timedelta(days=1)
     start_date = end_date - timedelta(days=lookback_days - 1)
-
-    logger.info(f"start_date: {start_date}")
-    logger.info(f"end_date: {end_date}")
 
     col_type = dict(df.dtypes)[date_col]
 
