@@ -563,11 +563,12 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
                 all_detail.append(detail)
 
     final_agg_df = (
-        reduce(lambda x, y: x.unionByName(y), all_agg)
+        reduce(lambda x, y: x.unionByName(y, allowMissingColumns=True), all_agg)
         if all_agg else spark.createDataFrame([], AGGREGATED_SCHEMA)
     )
+
     final_detail_df = (
-        reduce(lambda x, y: x.unionByName(y), all_detail)
+        reduce(lambda x, y: x.unionByName(y, allowMissingColumns=True), all_detail)
         if all_detail else spark.createDataFrame([], DETAILS_SCHEMA)
     )
 
