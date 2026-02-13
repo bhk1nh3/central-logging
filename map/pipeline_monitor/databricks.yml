@@ -97,7 +97,7 @@ targets:
         github_reference: ${var.GITHUB_REF}
         space_name: ${var.byox_space_name}
     variables:
-      job_monitoring_teams_notification_channel_id: d38fd3c0-65f8-48cc-b757-14f790ed287a
+      job_monitoring_teams_notification_channel_id: 1c60b21f-3a33-40dc-97af-1d7fc78a47f2
   # The target for production deployment.
   production:
     mode: production
