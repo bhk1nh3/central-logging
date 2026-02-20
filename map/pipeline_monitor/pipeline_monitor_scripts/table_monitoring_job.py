@@ -342,14 +342,14 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                 for table_config in table_configs:
                      if monitoring_type == "data_presence":
                          future = executor.submit(
-                             process_data_presence_alert_only,
+                             process_data_presence,
                              pipeline_name,
                              table_config["table"],
                              plants,
                              plant_mapping_df
                          )
                      else:
-                         futures = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
+                         future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
                                     output_table, plant_id_col, threshold, timestamp_col)
                      futures[future] = table_config["table"]
 
