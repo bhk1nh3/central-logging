@@ -133,7 +133,7 @@ def fetch_latest_modification_time(
 
     return df
 
-def process_data_presence(pipeline_name: str,table_config:dict,table_name: str,plants: dict,plant_mapping_df: DataFrame,
+def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plant_mapping_df: DataFrame,
     output_table: str,pipeline_plant_id_column: str = "sap_plant_id") -> None:
     """
     Perform data presence monitoring for a table.
@@ -152,17 +152,17 @@ def process_data_presence(pipeline_name: str,table_config:dict,table_name: str,p
     @param pipeline_plant_id_column: Column used as plant ID in source table.
     @return: None
     """
-    input_table = table_config["table"]
+    table_name = table_config["table"]
     excluded_plants = set(table_config.get("exclude_plants",[]))
     logger.info(f"[{table_name}] Starting data presence monitoring")
 
     try:
-        included_plants = {n: p for n, p in plants.items() if n not in excluded_plants}
+        included_plants = {name: p for name, p in plants.items() if name not in excluded_plants}
         if not included_plants:
             logger.info(f"[{input_table}] SKIPPED - All plants excluded")
             return
 
-        plant_id_list = [p["sap_plant_id"] for p in plants.values()]
+        plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
 
         if not plant_id_list:
             logger.warning(f"[{table_name}] No plant IDs configured. Skipping.")
@@ -344,9 +344,11 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                          future = executor.submit(
                              process_data_presence,
                              pipeline_name,
-                             table_config["table"],
+                             table_config,
                              plants,
-                             plant_mapping_df
+                             plant_mapping_df,
+                             output_table,
+                             plant_id_col
                          )
                      else:
                          future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
