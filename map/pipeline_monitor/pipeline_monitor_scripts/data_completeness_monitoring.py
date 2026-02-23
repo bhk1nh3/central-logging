@@ -253,12 +253,11 @@ def compute_kafka_offset_stats(
     }
     mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
 
-    try:
-        input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
-    except Exception as e:
-        logger.warning(f"Table not found or invalid: {input_table}")
-        logger.warning(str(e))
-        continue
+    if not spark.catalog.tableExists(input_table):
+        logger.warning(f"Table {input_table} does not exist. Skipping.")
+        return
+
+    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
 
     filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline)
     #filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline,5) pass lookback_days if required for range of dates
