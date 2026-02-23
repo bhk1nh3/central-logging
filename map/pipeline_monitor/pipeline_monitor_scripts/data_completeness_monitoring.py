@@ -6,8 +6,8 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 from pyspark.sql import DataFrame, Window, functions as F
-from pyspark.sql.utils import AnalysisException
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType, DateType, IntegerType, DoubleType, ArrayType
+from pyspark.sql.utils import AnalysisException
 from datetime import datetime, timedelta, date
 from functools import reduce
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -253,7 +253,13 @@ def compute_kafka_offset_stats(
     }
     mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
 
-    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
+    try:
+        input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
+    except AnalysisException as ae:
+        logger.error(f"Table not found or invalid: {input_table}")
+        logger.error(str(ae))
+        raise
+
     filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline)
     #filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline,5) pass lookback_days if required for range of dates
 
