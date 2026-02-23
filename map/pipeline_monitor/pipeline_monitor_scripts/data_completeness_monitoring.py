@@ -254,8 +254,7 @@ def compute_kafka_offset_stats(
     mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
 
     if not spark.catalog.tableExists(input_table):
-        logger.warning(f"Table {input_table} does not exist. Skipping.")
-        return
+        raise ValueError(f"Table {input_table} does not exist")
 
     input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
 
@@ -536,19 +535,22 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
 
         if not included_plants:
             return None, None
-        
-        return calculate_completeness_metrics_for_tables(
-            pipeline_name=pipeline_name,
-            input_table=table_info["name"],
-            granularity=table_info.get("partition_type",pipeline_info.get("partition_type")),
-            plant_id_column=pipeline_info.get("plant_id_column", "sap_plant_id"),
-            included_plants=included_plants,
-            pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
-            partition_column = pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column")),
-            kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
-            kafka_offset=pipeline_info.get("kafka_offset_column", "kafka_offset"),
-            plant_mapping_df=plant_mapping_df
-        )
+        try:
+            return calculate_completeness_metrics_for_tables(
+                pipeline_name=pipeline_name,
+                input_table=table_info["name"],
+                granularity=table_info.get("partition_type",pipeline_info.get("partition_type")),
+                plant_id_column=pipeline_info.get("plant_id_column", "sap_plant_id"),
+                included_plants=included_plants,
+                pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
+                partition_column = pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column")),
+                kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
+                kafka_offset=pipeline_info.get("kafka_offset_column", "kafka_offset"),
+                plant_mapping_df=plant_mapping_df
+            )
+        except ValueError as e:
+            logger.warning(str(e))
+            return None, None
 
     # Submit jobs
     # A "future" is an object that represents the result of an asynchronous computation, like a placeholder that will hold the function’s output when ready.
