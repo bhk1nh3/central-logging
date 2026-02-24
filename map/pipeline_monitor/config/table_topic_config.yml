@@ -439,15 +439,15 @@ pipelines:
     tables:
       - table: " bmlpdp_x_me_emea_p.x_machine_raw_structured.opp_base"
         topic: "kfkhwshared00.{plant}.{plant}.stream.machine-conn-opp.json.processed"
-        exclude_plants: [ "CeaP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "CeaP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP", "CljP", "MdP" ]
 
 
-  PMX_Atlas_copco:
-    partitioned_date_column: "message_header.event_timestamp"
-    tables:
-      - table: " bmlpdp_x_me_emea_p.x_machine_raw_structured.scr_atlas_copco_tightening"
-        topic: "kfkhwshared00.{plant}.{plant}.push.machine-scr-atlascopco.json.raw"
-        exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+  #PMX_Atlas_copco:
+  #  partitioned_date_column: "message_header.event_timestamp"
+  #  tables:
+  #    - table: " bmlpdp_x_me_emea_p.x_machine_raw_structured.scr_atlas_copco_tightening"
+  #      topic: "kfkhwshared00.{plant}.{plant}.push.machine-scr-atlascopco.json.raw"
+  #      exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
 
   #PMX_Aoi_Mes_Viscom:
@@ -514,8 +514,12 @@ pipelines:
         plant_specific:
           JuP: "kfkhwshared00.prodjupae.prodjupae.push.plc-environmentcabinet.json.raw"
 
+  LBW_VISION:
+    partitioned_date_column: "result_date"
+    tables:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.lbw_vision_dbc_eps"
         topic: "kfkhwshared00.prodanpae.prodanpae.pull.lbw-vision-dbc.json.raw"
         exclude_plants: [ "CljP", "MdP", "BrgP", "SzP", "RtP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
         plant_specific:
           HtvP: "kfkhwshared00.prodhtvpae.prodhtvpae.push.lbw-vision-dbc.json.enriched"
+
