@@ -246,10 +246,10 @@ def compute_kafka_offset_stats(
     # SMT plant ID mapping
     # TODO [PJASC-15658]: SMT - separate Multi plant events Kafka topic
     merge_map = {
-        "3020": "CEAP-JUP",
-        "8640": "CEAP-JUP",
-        "369V": "SZHP-WUJ",
-        "369W": "SZHP-WUJ"
+        "3020": "3020-8640",
+        "8640": "3020-8640",
+        "369V": "369V-369W",
+        "369W": "369V-369W"
     }
     mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
 
@@ -425,6 +425,27 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
 
     return spark.createDataFrame([], FULL_MISSING_SCHEMA) if full_missing_df.limit(1).count() == 0 else full_missing_df
 
+def add_merged_plants(plant_mapping_df: DataFrame) -> DataFrame:
+    """
+    Adds merged plant rows to the existing plant_mapping_df.
+
+    @param : plant_mapping_df (DataFrame): Original mapping DataFrame with columns ["sap_plant_id", "plant_name"]
+    @return : Updated plant_mapping_df including merged plant rows
+    """
+
+    # Create a set of unique merged rows (sap_plant_id, plant_name)
+    merged_plant_ids = [
+        ("3020-8640", "CEAP-JUP"),
+        ("369V-369W", "SZHP-WUJ")
+    ]
+
+    # Convert to Spark DataFrame
+    merged_df = spark.createDataFrame(merged_plant_ids, ["sap_plant_id", "plant_name"])
+
+    # Union with original mapping_df
+    updated_mapping_df = plant_mapping_df.unionByName(merged_df)
+
+    return updated_mapping_df
 
 def calculate_completeness_metrics_for_tables(
         pipeline_name: str,
@@ -471,6 +492,7 @@ def calculate_completeness_metrics_for_tables(
     compute_full_missing_df = compute_full_missing_record(stats_df, plant_partitions_df, start_date, end_date).cache()
 
     union_df = completeness_df.unionByName(compute_full_missing_df)
+    plant_mapping_df = add_merged_plants(plant_mapping_df)
 
     agg_df = (
         union_df
@@ -488,6 +510,11 @@ def calculate_completeness_metrics_for_tables(
         )
     )
 
+    if pipeline_name == 'SMT':
+        agg_df = agg_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
+    else:
+        agg_df
+
     detail_df = (
         union_df
         .filter(F.col("missing_count") > 0)
@@ -503,6 +530,11 @@ def calculate_completeness_metrics_for_tables(
             "missing_kafka_offsets"
         )
     )
+
+    if pipeline_name == 'SMT':
+        detail_df = detail_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
+    else:
+        detail_df
 
     return agg_df, detail_df
 
