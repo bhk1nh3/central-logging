@@ -133,6 +133,76 @@ def fetch_latest_modification_time(
 
     return df
 
+def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plant_mapping_df: DataFrame,
+    output_table: str,pipeline_plant_id_column: str = "sap_plant_id") -> None:
+    """
+    Perform data presence monitoring for a table.
+    If data is present:
+        - No record is written to the monitoring table.
+    If no data is found:
+        - A monitoring alert row is written to the output table
+          with placeholder values for freshness-related columns.
+    @param pipeline_name: Name of the pipeline.
+    @param table_name: Fully qualified input table name.
+    @param plants: Dictionary containing plant configuration.
+    @param plant_mapping_df: DataFrame mapping sap_plant_id to plant_name.
+    @param output_table: Fully qualified monitoring Delta table name.
+    @param pipeline_plant_id_column: Column used as plant ID in source table.
+    @return: None
+    """
+    table_name = table_config["table"]
+    excluded_plants = set(table_config.get("exclude_plants",[]))
+    logger.info(f"[{table_name}] Starting data presence monitoring")
+
+    try:
+        included_plants = {name: p for name, p in plants.items() if name not in excluded_plants}
+        if not included_plants:
+            logger.info(f"[{input_table}] SKIPPED - All plants excluded")
+            return
+
+        plant_id_list = [p["sap_plant_id"] for p in included_plants.values()]
+
+        if not plant_id_list:
+            logger.warning(f"[{table_name}] No plant IDs configured. Skipping.")
+            return
+
+        df_filtered = (
+            spark.read.table(table_name)
+            .filter(F.col(pipeline_plant_id_column).isin(plant_id_list))
+        )
+
+        # data presence check (avoids full scan)
+        data_exists = df_filtered.limit(1).count() > 0
+
+        if data_exists:
+            logger.info(f"[{table_name}] Data present.")
+            return
+
+        # No data
+        nodata_df = (
+            plant_mapping_df
+            .filter(F.col("sap_plant_id").isin(plant_id_list))
+            .select(
+                F.lit(pipeline_name).alias("pipeline"),
+                "plant_name",
+                "sap_plant_id",
+                F.lit(table_name).alias("table_name"),
+                F.lit("No data").alias("last_modified"),
+                F.current_timestamp().alias("current_timestamp"),
+                F.lit(0).alias("threshold_minutes"),
+                F.current_date().alias("date")
+            )
+        )
+
+        # Write to monitoring table
+        nodata_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+
+        logger.warning(f"[{table_name}] No data found. Alert written to monitoring table.")
+
+    except Exception:
+        logger.exception(f"[{table_name}] Data presence monitoring FAILED")
+        raise
+
 
 def process_single_table(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame,
                          output_table: str, pipeline_plant_id_column: str = "sap_plant_id",
@@ -247,11 +317,13 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
 
     for pipeline_name, pipeline_data in pipelines.items():
         execution_mode = pipeline_data.get("mode", "parallel").lower()
+        monitoring_type = pipeline_data.get("monitoring_type", "freshness")
         plant_id_col, threshold, timestamp_col, table_configs = extract_pipeline_config(pipeline_data)
 
         total_tables = len(table_configs)
         processed_count = skipped_count = 0
         logger.info(f"[{pipeline_name}] Execution mode: {execution_mode}, Tables: {total_tables}")
+        logger.info(f"[{pipeline_name}] Execution mode: {execution_mode}," f"Monitoring type:{monitoring_type}," f"Tables: {total_tables}")
 
         if execution_mode == "sequential":
             for table_config in table_configs:
@@ -264,11 +336,21 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                     logger.error(f"[{table_config['table']}] FAILED: {e}", exc_info=True)
         else:
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
-                futures = {
-                    executor.submit(process_single_table, pipeline_name, t, plants, plant_mapping_df,
-                                    output_table, plant_id_col, threshold, timestamp_col): t["table"]
-                    for t in table_configs
-                }
+                futures = {}
+                for table_config in table_configs:
+                    if monitoring_type == "data_presence":
+                        future = executor.submit(process_data_presence,
+                              pipeline_name,
+                              table_config,
+                              plants,
+                              plant_mapping_df,
+                              output_table,
+                              plant_id_col
+                          )
+                    else:
+                        future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
+                                     output_table, plant_id_col, threshold, timestamp_col)
+                c    futures[future] = table_config["table"]
                 for future in as_completed(futures):
                     try:
                         future.result()
