@@ -350,7 +350,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                     else:
                         future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
                                      output_table, plant_id_col, threshold, timestamp_col)
-                c    futures[future] = table_config["table"]
+                    futures[future] = table_config["table"]
                 for future in as_completed(futures):
                     try:
                         future.result()
