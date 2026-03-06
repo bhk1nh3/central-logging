@@ -1,0 +1,353 @@
+import re
+import os
+from pyspark.sql import DataFrame, functions as F
+from typing import List
+from concurrent.futures import ThreadPoolExecutor
+from pyspark.sql.functions import current_timestamp
+from datetime import date, timedelta, datetime
+from logging_setup import setup_logging
+
+logger = setup_logging()
+
+# defining the constants
+CATALOG = os.getenv("DATABRICKS_CATALOG_NAME")
+BUNDLE_SUFFIX = os.getenv("DATABRICKS_BUNDLE_SUFFIX", "")
+SCHEMA = "x_ops_raw_structured"
+TABLE_NAME = "process_tables_completeness_metrics"
+TARGET_TABLE = f"{CATALOG}.{SCHEMA}.{TABLE_NAME}{BUNDLE_SUFFIX}"
+
+DATABASE = "bmlpdp_x_me_emea_p.x_mesx_raw_structured"
+
+PROCESS_REFERENCE_TABLE = "bmlpdp_x_me_emea_p.x_mesx_harmonization.process_reference"
+PARAMETER_RESULTS_TABLE = "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_dp_parameter_results"
+
+# pattern to fetch the process table names
+PROCESS_TABLE_PATTERN = re.compile(
+    r"^(?P<plant>\d{4})_(?P<source>[a-zA-Z0-9]+)_process_(?P<process>\d+)$"
+)
+
+def create_table(table_name : str) -> None:
+    """
+    Create target table which contains the completeness information
+    @param table_name : target table name
+    """
+    spark.sql(f"""
+        CREATE TABLE IF NOT EXISTS {table_name} (
+            sap_plant_id STRING,
+            process_table STRING,
+            result_date STRING,
+            expected_count BIGINT,
+            actual_count BIGINT,
+            completeness_percentage DOUBLE,
+            insert_timestamp TIMESTAMP
+        ) USING DELTA
+        PARTITIONED BY (sap_plant_id, process_table, result_date)
+    """)
+    logger.info(f"Table created {table_name} or already exists")
+
+def discover_process_tables(database: str) -> list[str]:
+    """
+    Find tables matching: <plant>_<mes_source>_process_<number>
+    @param database : schema name where the process tables are deployed
+    @return : list containing process_table name, mes_source, sap_plant_id, process_number
+    """
+    tables_df = spark.sql(f"SHOW TABLES IN {database}")
+
+    result = []
+
+    for row in tables_df.collect():
+        table_name = row.tableName
+        match = PROCESS_TABLE_PATTERN.match(table_name)
+
+        if match:
+            result.append({
+                "table_name": f"{database}.{table_name}",
+                "mes_source" : match.group("source"),
+                "sap_plant_id": match.group("plant"),
+                "process_number": int(match.group("process"))
+            })
+
+    return result
+
+
+def get_included_params(sap_plant_id: str, process_number: int, mes_source: str)->DataFrame:
+    """
+    Fetch all the param_names and details which are marked as INCLUDED
+    @param sap_plant_id : sap_plant_id of the required process table
+    @param process_number : process number of the required process
+    @param mes_source : mes instance name
+
+    @return: filtered process_reference data w.r.t the params
+    """
+    df = (
+        spark.table(PROCESS_REFERENCE_TABLE)
+        .filter(
+            (F.col("sap_plant_id") == sap_plant_id) &
+            (F.col("process_number") == process_number) &
+            (F.col("mes_instance") == mes_source) &
+            (F.col("mode") == "INCLUDE")
+        )
+        .select(
+            "sap_plant_id",
+            F.col("mes_instance").alias("mes_source"),
+            "process_number",
+            "line_number",
+            "param_name"
+        )
+        .distinct()
+    )
+    return df
+
+
+class CompletenessPipeline:
+    """
+    Pipeline to calculate completeness metrics for a given process table,
+    plant, mes_source, and process number for a specific date.
+    """
+    def __init__(self, process_table, mes_source, sap_plant_id, process_number, start_date):
+        """
+        Initialize CompletenessPipeline.
+
+        @param process_table: Fully qualified process table name.
+        @param mes_source: MES source system identifier.
+        @param sap_plant_id: SAP plant ID.
+        @param process_number: Process number.
+        @param start_date: Date (YYYY-MM-DD) for which completeness is calculated.
+
+        @return: None
+        """
+        self.process_table = process_table
+        self.mes_source = mes_source
+        self.sap_plant_id = sap_plant_id
+        self.process_number = process_number
+        self.start_date = start_date
+
+    def filter_required_params(self):
+        """
+        Filters parameter results to retain only required (included) parameters
+        for the given plant, MES source, process number, and date.
+        @param: None (uses instance attributes)
+
+        @return: DataFrame containing distinct expected records (uniquepart_id, sap_plant_id, result_date, process_number, line_number)
+        """
+        process_reference_df = get_included_params(
+            self.sap_plant_id,
+            self.process_number,
+            self.mes_source
+        )
+
+        parameter_results_df = spark.table(PARAMETER_RESULTS_TABLE)
+
+        params_df = (
+            parameter_results_df.alias("pr")
+            .join(
+                process_reference_df.alias("ref"),
+                on=["sap_plant_id", "mes_source","process_number","line_number", "param_name"],
+                how="inner"
+            )
+            .filter(
+                (F.col("pr.sap_plant_id") == self.sap_plant_id) &
+                (F.col("pr.process_number") == self.process_number) &
+                (F.col("pr.mes_source") == self.mes_source) &
+                (F.col("pr.result_date") == F.lit(self.start_date))
+            )
+            .select(
+                F.col("pr.uniquepart_id"),
+                F.col("pr.sap_plant_id"),
+                F.col("pr.result_date"),
+                F.col("pr.process_number"),
+                F.col("pr.line_number")
+            )
+            .distinct()
+        )
+
+        return params_df
+
+    def join_dfs(self):
+        """
+        Joins expected parameter records with actual process records
+        to determine which expected parts were processed.
+
+        @param: None (uses instance attributes)
+
+        @return: DataFrame containing joined expected and actual records
+        """
+        filtered_params_df = self.filter_required_params()
+
+        process_df = (
+            spark.table(self.process_table)
+            .filter(
+                (F.col("sap_plant_id") == self.sap_plant_id) &
+                (F.col("process_number") == self.process_number) &
+                (F.col("result_date") == F.lit(self.start_date))
+            )
+            .select(
+                "uniquepart_id",
+                "sap_plant_id",
+                "result_date",
+                "process_number",
+                "line_number"
+            )
+            .distinct()
+        )
+
+        joined_df = (
+            filtered_params_df.alias("expected")
+            .join(
+                process_df.alias("actual"),
+                on=[
+                    "uniquepart_id",
+                    "sap_plant_id",
+                    "result_date",
+                    "process_number",
+                    "line_number"
+                ],
+                how="left"
+            )
+        )
+
+        return joined_df
+
+    def calculate_metrics(self):
+        """
+        Calculates completeness metrics by comparing expected vs actual
+        processed parts and computing the completeness percentage.
+
+        @param: None (uses instance attributes)
+
+        @return: DataFrame containing the data completeness metrics
+        """
+        joined_df = self.join_dfs()
+
+        df = (
+            joined_df
+            .groupBy("result_date")
+            .agg(
+                F.countDistinct("expected.uniquepart_id").alias("expected_count"),
+                F.countDistinct("actual.uniquepart_id").alias("actual_count")
+            )
+            .withColumn(
+                "completeness_percentage",
+                F.when(
+                    F.col("expected_count") == 0,
+                    F.lit(0.0)
+                ).otherwise(
+                    F.round(
+                        (F.col("actual_count") / F.col("expected_count")) * 100,
+                        2
+                    )
+                )
+            )
+            .select(
+                F.lit(self.sap_plant_id).alias("sap_plant_id"),
+                "expected_count",
+                "actual_count",
+                "completeness_percentage",
+                F.lit(self.process_table).alias("process_table"),
+                "result_date"
+            )
+        )
+
+        return df
+
+def create_replacewhere_condition(df: DataFrame, partition_cols: List[str]) -> str:
+    """
+    Creates a replaceWhere predicate covering required columns in the DF.
+
+    @param df : final_dataFrame, to be written to the table.
+    @param partition_cols : list of partition column names
+
+    @returns predicates string
+    """
+    # predicate defines the slice of the table for which this DataFrame is the source of truth.
+    predicates = []
+
+    for col in partition_cols:
+        values = [row[col] for row in df.select(col).distinct().collect()]
+        if len(values) == 1:
+            predicates.append(f"{col} = '{values[0]}'")
+        else:
+            quoted = ",".join([f"'{v}'" for v in values])
+            predicates.append(f"{col} IN ({quoted})")
+
+    return " AND ".join(predicates)
+
+def run_in_parallel(
+        process_table_configs,
+        start_date: str,
+        max_workers: int
+):
+    """
+    Executes completeness calculation in parallel for multiple process tables
+    and writes results into the target Delta table using overwrite + replaceWhere.
+
+    @param process_table_configs: List of process table configuration dictionaries.
+    @param start_date: Date (YYYY-MM-DD) for which completeness is calculated.
+    @param max_workers: Maximum number of parallel threads.
+
+    @return: None
+    """
+    def task(cfg):
+        """
+        Worker task that calculates metrics for a single process configuration
+        and writes the result to the target table.
+
+        @param cfg: Dictionary containing process table configuration.
+        @return: None
+        """
+        pipeline = CompletenessPipeline(
+            process_table=cfg["table_name"],
+            mes_source=cfg["mes_source"],
+            sap_plant_id=cfg["sap_plant_id"],
+            process_number=cfg["process_number"],
+            start_date=start_date
+        )
+
+        df = pipeline.calculate_metrics()
+
+        df = df.withColumn("insert_timestamp", current_timestamp()) # make to insert_date ?
+
+        df.select("sap_plant_id,process_table,result_date,expected_count,actual_count,completeness_percentage,insert_timestamp")
+
+        partition_cols = ["sap_plant_id","process_table","result_date"]
+        replace_where = create_replacewhere_condition(df, partition_cols)
+        df.write.format("delta").mode("overwrite").option("replaceWhere",replace_where).saveAsTable(TARGET_TABLE)
+
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        executor.map(task, process_table_configs)
+
+    logger.info("Computing and writing completeness metrics for process tables is complete!")
+
+def main():
+    """
+    Entry point of the completeness job.
+    Creates target table (if not exists), discovers process tables,
+    and executes completeness calculation for yesterday's date in parallel.
+    """
+    # Log start time
+    log_start_time = datetime.now()
+    logger.info(f"Script started at: {log_start_time}")
+
+    create_table(TARGET_TABLE)
+    
+    yesterday = (date.today() - timedelta(days=1)).strftime("%Y-%m-%d")
+    
+    table_configs = discover_process_tables(DATABASE)
+    print(f"Discovered tables: {len(table_configs)}")
+    
+    run_in_parallel(
+        process_table_configs=table_configs,
+        start_date=yesterday,
+        max_workers=8
+    )
+
+    # Log end time
+    log_end_time = datetime.now()
+    logger.info(f"Script completed at: {log_end_time}")
+
+    # calculate the total duration of the script
+    duration = log_end_time - log_start_time
+    logger.info(f"Execution completed in : {duration}")
+
+if __name__ == "__main__":
+    main()
