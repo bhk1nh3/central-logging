@@ -512,8 +512,6 @@ def calculate_completeness_metrics_for_tables(
 
     if pipeline_name == 'SMT':
         agg_df = agg_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
-    else:
-        agg_df
 
     detail_df = (
         union_df
@@ -533,8 +531,6 @@ def calculate_completeness_metrics_for_tables(
 
     if pipeline_name == 'SMT':
         detail_df = detail_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
-    else:
-        detail_df
 
     return agg_df, detail_df
 
