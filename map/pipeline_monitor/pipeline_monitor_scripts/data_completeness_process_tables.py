@@ -23,7 +23,7 @@ PARAMETER_RESULTS_TABLE = "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_dp_param
 
 # pattern to fetch the process table names
 PROCESS_TABLE_PATTERN = re.compile(
-    r"^(?P<plant>\d{4})_(?P<source>[a-zA-Z0-9]+)_process_(?P<process>\d+)$"
+    r"^(?P<sapplantid>\d{4})_(?P<messource>[a-zA-Z0-9]+)_process_(?P<processnumber>\d+)$"
 )
 
 def create_table(table_name : str) -> None:
@@ -45,7 +45,7 @@ def create_table(table_name : str) -> None:
     """)
     logger.info(f"Table created {table_name} or already exists")
 
-def discover_process_tables(database: str) -> list[str]:
+def fetch_process_tables_list(database: str) -> list[str]:
     """
     Find tables matching: <plant>_<mes_source>_process_<number>
     @param database : schema name where the process tables are deployed
@@ -62,13 +62,12 @@ def discover_process_tables(database: str) -> list[str]:
         if match:
             result.append({
                 "table_name": f"{database}.{table_name}",
-                "mes_source" : match.group("source"),
-                "sap_plant_id": match.group("plant"),
-                "process_number": int(match.group("process"))
+                "mes_source" : match.group("messource"),
+                "sap_plant_id": match.group("sapplantid"),
+                "process_number": int(match.group("processnumber"))
             })
 
     return result
-
 
 def get_included_params(sap_plant_id: str, process_number: int, mes_source: str)->DataFrame:
     """
@@ -332,8 +331,8 @@ def main():
     
     yesterday = (date.today() - timedelta(days=1)).strftime("%Y-%m-%d")
     
-    table_configs = discover_process_tables(DATABASE)
-    print(f"Discovered tables: {len(table_configs)}")
+    table_configs = fetch_process_tables_list(DATABASE)
+    print(f"Number of process tables identified : {len(table_configs)}")
     
     run_in_parallel(
         process_table_configs=table_configs,
