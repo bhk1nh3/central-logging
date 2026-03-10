@@ -430,7 +430,7 @@ pipelines:
         exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_mitsplc"
-        topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.unloader.json.raw"
+        topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.json.raw"
         exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
 
@@ -518,8 +518,24 @@ pipelines:
     partitioned_date_column: "result_date"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.lbw_vision_dbc_eps"
-        topic: "kfkhwshared00.prodanpae.prodanpae.pull.lbw-vision-dbc.json.raw"
+        topic: "kfkhwshared00.{plant}.{plant}.pull.lbw-vision-dbc.json.raw"
         exclude_plants: [ "CljP", "MdP", "BrgP", "SzP", "RtP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
         plant_specific:
           HtvP: "kfkhwshared00.prodhtvpae.prodhtvpae.push.lbw-vision-dbc.json.enriched"
+
+  MMPD:
+    monitoring_type: "data_presence"
+    tables:
+      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mmpd_text"
+        exclude_plants: [ "AdP", "FeP", "BueP", "RtP1", "BhP", "WujP", "SzhP", "CaP", "CeaP" ]
+      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mmpd_element_groups"
+        exclude_plants: [ "AdP", "FeP", "BueP", "RtP1", "BhP", "WujP", "SzhP", "CaP", "CeaP" ]
+      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mmpd_location_groups"
+        exclude_plants: [ "AdP", "FeP", "BueP", "RtP1", "BhP", "WujP", "SzhP", "CaP", "CeaP" ]
+      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mmpd_mae_group"
+        exclude_plants: [ "AdP", "FeP", "BueP", "RtP1", "BhP", "WujP", "SzhP", "CaP", "CeaP" ]
+      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mmpd_element_group_contents"
+        exclude_plants: [ "AdP", "FeP", "BueP", "RtP1", "BhP", "WujP", "SzhP", "CaP", "CeaP" ]
+      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mmpd_location_group_contents"
+        exclude_plants: [ "AdP", "FeP", "BueP", "RtP1", "BhP", "WujP", "SzhP", "CaP", "CeaP" ]
 
