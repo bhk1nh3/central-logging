@@ -306,7 +306,15 @@ def run_in_parallel(
 
         df = df.withColumn("insert_timestamp", current_timestamp()) # make to insert_date ?
 
-        df.select("sap_plant_id,process_table,result_date,expected_count,actual_count,completeness_percentage,insert_timestamp")
+        df.select(
+            "sap_plant_id",
+            "process_table",
+            "result_date",
+            "expected_count",
+            "actual_count",
+            "completeness_percentage",
+            "insert_timestamp"
+        )
 
         partition_cols = ["sap_plant_id","process_table","result_date"]
         replace_where = create_replacewhere_condition(df, partition_cols)
