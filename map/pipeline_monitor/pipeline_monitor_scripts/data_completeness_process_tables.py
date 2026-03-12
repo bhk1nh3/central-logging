@@ -274,6 +274,7 @@ def run_in_parallel(
     @param process_table_configs: List of process table configuration dictionaries.
     @param start_date: Date (YYYY-MM-DD) for which completeness is calculated.
     @param max_workers: Maximum number of parallel threads.
+    @param target_table : name of the target table fetched from config
 
     @return: None
     """
