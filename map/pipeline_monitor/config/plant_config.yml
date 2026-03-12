@@ -6,6 +6,8 @@
 
 AGGREGATED_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness_aggregated
 DETAILS_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness
+PROCESS_TABLES_METRICS_OUTPUT_TABLE : x_ops_raw_structured.process_tables_completeness_metrics
+PROCESS_TABLES_SCHEMA : bmlpdp_x_me_emea_p.x_mesx_raw_structured
 
 plants:
   AnP:

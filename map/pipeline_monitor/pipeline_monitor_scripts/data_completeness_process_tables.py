@@ -1,30 +1,20 @@
 import re
-import os
 from pyspark.sql import DataFrame, functions as F
 from typing import List
 from concurrent.futures import ThreadPoolExecutor
 from pyspark.sql.functions import current_timestamp
 from datetime import date, timedelta, datetime
 from logging_setup import setup_logging
+from common_functions import load_config, get_output_table_name
 
 logger = setup_logging()
 
-# defining the constants
-CATALOG = os.getenv("DATABRICKS_CATALOG_NAME")
-BUNDLE_SUFFIX = os.getenv("DATABRICKS_BUNDLE_SUFFIX", "")
-SCHEMA = "x_ops_raw_structured"
-TABLE_NAME = "process_tables_completeness_metrics"
-TARGET_TABLE = f"{CATALOG}.{SCHEMA}.{TABLE_NAME}{BUNDLE_SUFFIX}"
+# pattern to fetch the process table names
+PROCESS_TABLE_PATTERN = re.compile(r"^(?P<sapplantid>\d{4})_(?P<messource>[a-zA-Z0-9]+)_process_(?P<processnumber>\d+)$")
 
-DATABASE = "bmlpdp_x_me_emea_p.x_mesx_raw_structured"
-
+# define constants
 PROCESS_REFERENCE_TABLE = "bmlpdp_x_me_emea_p.x_mesx_harmonization.process_reference"
 PARAMETER_RESULTS_TABLE = "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_dp_parameter_results"
-
-# pattern to fetch the process table names
-PROCESS_TABLE_PATTERN = re.compile(
-    r"^(?P<sapplantid>\d{4})_(?P<messource>[a-zA-Z0-9]+)_process_(?P<processnumber>\d+)$"
-)
 
 def create_table(table_name : str) -> None:
     """
@@ -334,16 +324,17 @@ def main():
     # Log start time
     log_start_time = datetime.now()
     logger.info(f"Script started at: {log_start_time}")
-
+    config = load_config("plant_config.yml")
+    TARGET_TABLE = get_output_table_name(config,"PROCESS_TABLES_METRICS_OUTPUT_TABLE")
     create_table(TARGET_TABLE)
     
     yesterday = (date.today() - timedelta(days=1)).strftime("%Y-%m-%d")
     
-    table_configs = fetch_process_tables_list(DATABASE)
-    print(f"Number of process tables identified : {len(table_configs)}")
+    process_table_configs = fetch_process_tables_list(config["PROCESS_TABLES_SCHEMA"])
+    print(f"Number of process tables identified : {len(process_table_configs)}")
     
     run_in_parallel(
-        process_table_configs=table_configs,
+        process_table_configs=process_table_configs,
         start_date=yesterday,
         max_workers=8
     )
