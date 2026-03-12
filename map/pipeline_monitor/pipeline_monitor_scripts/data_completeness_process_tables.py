@@ -264,7 +264,8 @@ def create_replacewhere_condition(df: DataFrame, partition_cols: List[str]) -> s
 def run_in_parallel(
         process_table_configs,
         start_date: str,
-        max_workers: int
+        max_workers: int,
+        target_table: str
 ):
     """
     Executes completeness calculation in parallel for multiple process tables
@@ -308,7 +309,7 @@ def run_in_parallel(
 
         partition_cols = ["sap_plant_id","process_table","result_date"]
         replace_where = create_replacewhere_condition(df, partition_cols)
-        df.write.format("delta").mode("overwrite").option("replaceWhere",replace_where).saveAsTable(TARGET_TABLE)
+        df.write.format("delta").mode("overwrite").option("replaceWhere",replace_where).saveAsTable(target_table)
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         executor.map(task, process_table_configs)
@@ -336,7 +337,8 @@ def main():
     run_in_parallel(
         process_table_configs=process_table_configs,
         start_date=yesterday,
-        max_workers=8
+        max_workers=8,
+        target_table=TARGET_TABLE
     )
 
     # Log end time
