@@ -723,7 +723,7 @@
               "type": "logs"
             }
           ],
-          "query": "logger_name: \"com.bosch.asc.apps.dms.DMSConnector\" AND -level:\"INFO\"\n",
+          "query": "logger_name: \"com.bosch.asc.apps.energy.zio.DMSConnector\" AND -level:\"INFO\"\n",
           "refId": "A",
           "timeField": "@timestamp"
         }
