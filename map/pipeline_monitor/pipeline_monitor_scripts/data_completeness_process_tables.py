@@ -11,6 +11,7 @@ logger = setup_logging()
 
 # pattern to fetch the process table names
 # example process table name : 0780_rtp2ap1_process_110
+# here sapplantid = 0780, messource = rtp2ap1 and processnumber = 110
 PROCESS_TABLE_PATTERN = re.compile(r"^(?P<sapplantid>\d{4})_(?P<messource>[a-zA-Z0-9]+)_process_(?P<processnumber>\d+)$")
 
 # define constants
