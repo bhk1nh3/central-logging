@@ -40,9 +40,7 @@ def create_table(table_name : str) -> None:
 def fetch_process_tables_list(database: str) -> list[str]:
     """
     Find tables matching: <sapplantid>_<messource>_process_<processnumber>
-    Example : 
-    input : 0780_rtp2ap1_process_110 
-    output : ["bmlpdp_x_me_emea_p.x_mesx_raw_structured.0780_rtp2ap1_process_110","0780","rtp2ap1",110]
+    Example output : ["bmlpdp_x_me_emea_p.x_mesx_raw_structured.0780_rtp2ap1_process_110","0780","rtp2ap1",110]
     @param database : schema name where the process tables are deployed
     @return : list containing process_table name, mes_source, sap_plant_id, process_number
     """
