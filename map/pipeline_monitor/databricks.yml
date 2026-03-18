@@ -36,9 +36,6 @@ variables:
   byox_space_name:
     description: The Databricks space name of the BYOX use case to implement the tagging policy.
     default: "ops"
-  pipeline_name:
-    description: The pipeline or job name
-    default: " "
 # These are the default workspace settings
 workspace:
   root_path: /Workspace/Users/${workspace.current_user.userName}/bundles/${bundle.name}
@@ -79,8 +76,6 @@ targets:
         github_actor: ${var.GITHUB_ACTOR}
         github_reference: ${var.GITHUB_REF}
         space_name: ${var.byox_space_name}
-        pipeline_name: ${var.pipeline_name}
-        pipeline_type: batch
     variables:
       databricks_bundle_suffix: "_${var.DATABRICKS_BUNDLE_MODIFIER}"
       databricks_pause_status: PAUSED
