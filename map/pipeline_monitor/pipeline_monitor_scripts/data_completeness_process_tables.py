@@ -10,6 +10,7 @@ from common_functions import load_config, get_output_table_name
 logger = setup_logging()
 
 # pattern to fetch the process table names
+# example process table name : 0780_rtp2ap1_process_110
 PROCESS_TABLE_PATTERN = re.compile(r"^(?P<sapplantid>\d{4})_(?P<messource>[a-zA-Z0-9]+)_process_(?P<processnumber>\d+)$")
 
 # define constants
@@ -37,7 +38,10 @@ def create_table(table_name : str) -> None:
 
 def fetch_process_tables_list(database: str) -> list[str]:
     """
-    Find tables matching: <plant>_<mes_source>_process_<number>
+    Find tables matching: <sapplantid>_<messource>_process_<processnumber>
+    Example : 
+    input : 0780_rtp2ap1_process_110 
+    output : ["bmlpdp_x_me_emea_p.x_mesx_raw_structured.0780_rtp2ap1_process_110","0780","rtp2ap1",110]
     @param database : schema name where the process tables are deployed
     @return : list containing process_table name, mes_source, sap_plant_id, process_number
     """
