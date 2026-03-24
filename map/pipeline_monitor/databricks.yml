@@ -36,7 +36,6 @@ variables:
   byox_space_name:
     description: The Databricks space name of the BYOX use case to implement the tagging policy.
     default: "ops"
-
 # These are the default workspace settings
 workspace:
   root_path: /Workspace/Users/${workspace.current_user.userName}/bundles/${bundle.name}
