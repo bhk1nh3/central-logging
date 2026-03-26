@@ -418,53 +418,12 @@ pipelines:
         exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
 
-  #PMX_HOB:
-  #  partitioned_date_column: "timestamp"
-  #  tables:
-  #    - table: " bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_unloader"
-  #      topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.unloader.json.raw"
-  #      exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_loader"
-  #      topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.loader.json.raw"
-  #      exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_mitsplc"
-  #      topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.json.raw"
-  #      exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-
   OPP:
     partitioned_date_column: "pipeline_processed_date"
     tables:
       - table: " bmlpdp_x_me_emea_p.x_machine_raw_structured.opp_base"
         topic: "kfkhwshared00.{plant}.{plant}.stream.machine-conn-opp.json.processed"
         exclude_plants: [ "CeaP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP", "CljP", "MdP" ]
-
-
-  #PMX_Atlas_copco:
-  #  partitioned_date_column: "message_header.event_timestamp"
-  #  tables:
-  #    - table: " bmlpdp_x_me_emea_p.x_machine_raw_structured.scr_atlas_copco_tightening"
-  #      topic: "kfkhwshared00.{plant}.{plant}.push.machine-scr-atlascopco.json.raw"
-  #      exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-
-  #PMX_Aoi_Mes_Viscom:
-  #  partitioned_date_column: "insertTimestamp"
-  #  plant_id_column: "sapPlantId"
-  #  tables:
-  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.viscom_haran_xml_events"
-  #      topic: "kfkhwshared00.{plant}.{plant}.push.pm6-haran.json.raw"
-  #      exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.viscom_aoi_xml_events"
-  #      topic: "kfkhwshared00.{plant}.{plant}.push.pm6-viscomaoi.json.raw"
-  #      exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.oi_viscom_xml_events"
-  #      exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-  #      threshold_minutes: 1440
 
 
   CLDA:
