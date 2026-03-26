@@ -222,7 +222,7 @@ def compute_kafka_offset_stats(
         partition_column: str,
         kafka_offset: str,
         kafka_partition: str,
-) -> tuple[DataFrame, datetime.date, datetime.date]:
+) -> tuple[DataFrame, DataFrame, date, date]:
     """
     Compute min,max and actual kafka_offset count per day and partition
 
@@ -275,13 +275,10 @@ def compute_kafka_offset_stats(
             F.col(kafka_partition).cast("bigint").alias("kafka_partition"),
             F.col(kafka_offset).cast("bigint").alias("kafka_offset")
         )
-        .filter(
-            F.col("pipeline_process_date").between(start_date, end_date)
-        )
         .dropDuplicates(
             ["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"]
         ).withColumn(
-            "normalized_sap_plant_id",
+            "sap_plant_id",
             F.coalesce(
                 mapping_expr[F.col("sap_plant_id")],
                 F.col("sap_plant_id")
@@ -292,15 +289,15 @@ def compute_kafka_offset_stats(
     agg_df = (
         base_df
         .groupBy(
-            F.when(F.lit(pipeline == "SMT"),F.col("normalized_sap_plant_id")).otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
+            F.col("sap_plant_id"),
             F.col("pipeline_process_date"),
             F.col("kafka_partition")
         )
         .agg(
             F.collect_set("kafka_offset").alias("actual_offsets"),
             F.countDistinct("kafka_offset").alias("actual_count"),
-            F.max("kafka_offset").alias("max_offset"),
-            F.min("kafka_offset").alias("current_min_offset")
+            F.max("kafka_offset").alias("day_max_offset"),
+            F.min("kafka_offset").alias("day_min_offset")
         )
     )
 
@@ -309,21 +306,23 @@ def compute_kafka_offset_stats(
         Window
         .partitionBy("sap_plant_id", "kafka_partition")
         .orderBy("pipeline_process_date")
+        .rowsBetween(Window.unboundedPreceding, -1)
     )
 
     stats_df = (
         agg_df
         .withColumn(
-            "prev_min_offset",
-            F.lag(F.col("max_offset") + 1).over(window_spec)
+            "prev_max_offset",
+            F.max("day_max_offset").over(window_spec)
         )
         .withColumn(
             "min_offset",
             F.coalesce(
-                F.col("prev_min_offset"),F.col("current_min_offset")
+                F.col("prev_max_offset") + 1, F.col("day_min_offset")
             )
         )
-    ).filter(F.col("pipeline_process_date") != F.lit(start_date))
+        .withColumnRenamed("day_max_offset", "max_offset")
+    ).filter(F.col("pipeline_process_date") > F.lit(start_date))
 
     # required only for mapping the missing partitions in compute_full_missing_record() method.
     plant_partitions_df = (
@@ -348,7 +347,7 @@ def compute_offset_completeness(df: DataFrame) -> DataFrame:
             "expected_count",
             F.when(
                 F.col("min_offset").isNotNull() & F.col("max_offset").isNotNull(),
-                F.col("max_offset") - F.col("min_offset") + 1
+                (F.col("max_offset") - F.col("min_offset") + 1).cast("int")
             ).otherwise(F.lit(0))
         )
     )
@@ -356,9 +355,9 @@ def compute_offset_completeness(df: DataFrame) -> DataFrame:
     df = df.withColumn(
         "missing_offsets",
         F.when(
-            F.col("expected_count") != F.col("actual_count"),
+            (F.col("expected_count") > F.col("actual_count")) & (F.col("max_offset") >= F.col("min_offset")),
             F.array_except(
-                F.sequence("min_offset", "max_offset"),
+                F.sequence(F.col("min_offset"), F.col("max_offset")),
                 F.col("actual_offsets")
             )
         ).otherwise(F.array())
@@ -371,7 +370,7 @@ def compute_offset_completeness(df: DataFrame) -> DataFrame:
             "completeness_percentage",
             F.when(
                 F.col("expected_count") > 0,
-                F.round((F.col("actual_count") / F.col("expected_count")) * 100, 2)
+                F.least(F.lit(100.0), F.round((F.col("actual_count") / F.col("expected_count")) * 100, 2))
             ).otherwise(F.lit(100.0))
         )
         .select(
@@ -387,7 +386,7 @@ def compute_offset_completeness(df: DataFrame) -> DataFrame:
 
     return df
 
-def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFrame, start_date:str, end_date:str) -> DataFrame:
+def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFrame, start_date: date, end_date: date) -> DataFrame:
     """
     Fetch the dates where the kafka offsets for the entire day and partition is missing [ no record in stats_df  ]
     @param stats_df: provides min and max kafka_offset
@@ -404,7 +403,7 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
             ).alias("dates")
         )
         .withColumn("pipeline_process_date", F.explode("dates"))
-        .filter(F.col("pipeline_process_date") != F.lit(start_date))
+        .filter(F.col("pipeline_process_date") > F.lit(start_date))
         .drop("dates")
     )
 
@@ -416,14 +415,19 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
             ["sap_plant_id", "pipeline_process_date", "kafka_partition"],
             "left"
         )
-        .filter(F.col("actual_offsets").isNull())
-        .withColumn("actual_count", F.lit(0))
-        .withColumn("missing_offsets", F.array())
-        .withColumn("missing_count", F.lit(0))
-        .withColumn("completeness_percentage", F.lit(0))
-    ).select(*FULL_MISSING_SCHEMA.fieldNames())
+        .filter(F.col("actual_count").isNull())
+        .select(
+            F.col("sap_plant_id"),
+            F.col("pipeline_process_date"),
+            F.col("kafka_partition"),
+            F.lit(0).alias("actual_count"),
+            F.lit(0).alias("missing_count"),
+            F.array().cast("array<int>").alias("missing_offsets"),
+            F.lit(0.0).alias("completeness_percentage")
+        )
+    )
 
-    return spark.createDataFrame([], FULL_MISSING_SCHEMA) if full_missing_df.limit(1).count() == 0 else full_missing_df
+    return full_missing_df
 
 def add_merged_plants(plant_mapping_df: DataFrame) -> DataFrame:
     """
@@ -489,9 +493,9 @@ def calculate_completeness_metrics_for_tables(
     )
 
     completeness_df = compute_offset_completeness(stats_df).cache()
-    compute_full_missing_df = compute_full_missing_record(stats_df, plant_partitions_df, start_date, end_date).cache()
+    full_missing_df = compute_full_missing_record(stats_df, plant_partitions_df, start_date, end_date).cache()
 
-    union_df = completeness_df.unionByName(compute_full_missing_df)
+    union_df = completeness_df.unionByName(full_missing_df)
     plant_mapping_df = add_merged_plants(plant_mapping_df)
 
     agg_df = (
@@ -547,6 +551,7 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
     ]
 
     plant_mapping_df = (
+        # Using list comprehension to extract sap_plant_id and plant name (key)
         spark.createDataFrame(
             [(p["sap_plant_id"], name) for name, p in plants_config.items()],
             ["sap_plant_id", "plant_name"]
