@@ -418,20 +418,20 @@ pipelines:
         exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
 
-  PMX_HOB:
-    partitioned_date_column: "timestamp"
-    tables:
-      - table: " bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_unloader"
-        topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.unloader.json.raw"
-        exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+  #PMX_HOB:
+  #  partitioned_date_column: "timestamp"
+  #  tables:
+  #    - table: " bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_unloader"
+  #      topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.unloader.json.raw"
+  #      exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_loader"
-        topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.loader.json.raw"
-        exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_loader"
+  #      topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.loader.json.raw"
+  #      exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_mitsplc"
-        topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.json.raw"
-        exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+  #    - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_mitsplc"
+  #      topic: "kfkhwshared00.{plant}.{plant}.push.machine-hybrid-bonding.json.raw"
+  #      exclude_plants: [ "AnP", "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
 
   OPP:
