@@ -86,7 +86,7 @@ def schema_to_sql(schema: StructType) -> str:
             columns.append(f"{field.name} {sql_type}")
     return ",\n        ".join(columns)
 
-def create_monitoring_tables(aggregated_output_table : str, details_output_table : str) -> None:
+def create_monitoring_tables(aggregated_output_table : str, details_output_table : str=None) -> None:
     """
     Create the monitoring tables if they don't exist.
 
