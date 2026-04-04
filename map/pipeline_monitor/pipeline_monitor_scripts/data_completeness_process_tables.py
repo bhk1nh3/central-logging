@@ -300,14 +300,14 @@ def run_in_parallel(
             "sap_plant_id",
             "table_name",
             "pipeline_process_date",
-            "kafka_partition"
+            "kafka_partition",
             "actual_kafka_offsets_count",
             "missing_kafka_offsets_count",
             "completeness_percentage",
             "insert_timestamp"
         )
 
-        df.printSchema()
+        print(df.schema)
 
         partition_cols = ["sap_plant_id","table_name","pipeline_process_date"]
         replace_where = create_replacewhere_condition(df, partition_cols)
