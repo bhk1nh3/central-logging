@@ -307,7 +307,7 @@ def run_in_parallel(
             "insert_timestamp"
         )
 
-        df.printScehma
+        df.printSchema()
 
         partition_cols = ["sap_plant_id","table_name","pipeline_process_date"]
         replace_where = create_replacewhere_condition(df, partition_cols)
