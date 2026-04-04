@@ -329,7 +329,7 @@ def main():
     logger.info(f"Script started at: {log_start_time}")
     config = load_config("plant_config.yml")
     aggregated_output_table = get_output_table_name(config, config_key="AGGREGATED_OUTPUT_TABLE")
-    create_monitoring_tables(aggregated_output_table)
+    create_monitoring_tables(spark,aggregated_output_table)
     TARGET_TABLE = get_output_table_name(config,"AGGREGATED_OUTPUT_TABLE")
 
     plant_lookup = {v["sap_plant_id"]: k for k, v in config["plants"].items()}

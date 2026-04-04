@@ -86,7 +86,7 @@ def schema_to_sql(schema: StructType) -> str:
             columns.append(f"{field.name} {sql_type}")
     return ",\n        ".join(columns)
 
-def create_monitoring_tables(aggregated_output_table : str, details_output_table : str=None) -> None:
+def create_monitoring_tables(spark,aggregated_output_table : str, details_output_table : str=None) -> None:
     """
     Create the monitoring tables if they don't exist.
 
@@ -720,7 +720,7 @@ def main() -> None:
     config = load_config("plant_config.yml")
     aggregated_output_table = get_output_table_name(config, config_key="AGGREGATED_OUTPUT_TABLE")
     details_output_table = get_output_table_name(config, config_key="DETAILS_OUTPUT_TABLE")
-    create_monitoring_tables(aggregated_output_table,details_output_table)
+    create_monitoring_tables(spark,aggregated_output_table,details_output_table)
     final_agg_df, final_detail_df = process_all_pipeline_monitoring_data(config)
     write_to_output_tables(aggregated_output_table,details_output_table,final_agg_df,final_detail_df)
 
