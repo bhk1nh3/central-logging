@@ -1,5 +1,6 @@
 import re
 from pyspark.sql import DataFrame, functions as F
+from pyspark.sql.functions import lit, current_timestamp
 from typing import List
 from concurrent.futures import ThreadPoolExecutor
 from pyspark.sql.functions import current_timestamp
@@ -218,11 +219,11 @@ class CompletenessPipeline:
             )
             .select(
                 F.lit(self.sap_plant_id).alias("sap_plant_id"),
-                F.col("actual_count").alias("actual_kafka_offsets_count"),
-                F.col("missing_count").alias("missing_kafka_offsets_count"),
+                F.col("actual_count").cast("int").alias("actual_kafka_offsets_count"),
+                F.col("missing_count").cast("int").alias("missing_kafka_offsets_count"),
                 "completeness_percentage",
                 F.lit(self.process_table).alias("table_name"),
-                F.lit("result_date").alias("pipeline_process_date")
+                F.col("result_date").cast("date").alias("pipeline_process_date")
             )
         )
 
@@ -291,7 +292,7 @@ def run_in_parallel(
             .withColumn("insert_timestamp", current_timestamp()) # make to insert_date ?
             .withColumn("pipeline", lit("pivoting"))
             .withColumn("plant_name",lit(plant_name.get(cfg["sap_plant_id"])))
-            .withColumn("kafka_partition", 0)
+            .withColumn("kafka_partition", F.lit(0))
         )
 
         df.select(
@@ -307,14 +308,24 @@ def run_in_parallel(
             "insert_timestamp"
         )
 
-        print(df.schema)
+        df = df.dropna(subset=["sap_plant_id", "table_name", "pipeline_process_date"])
 
-        partition_cols = ["sap_plant_id","table_name","pipeline_process_date"]
+        if df.isEmpty():
+            logger.info(f"No valid rows for {cfg['table_name']} — skipping write")
+            return
+
+        partition_cols = ["pipeline","sap_plant_id","table_name","pipeline_process_date"]
         replace_where = create_replacewhere_condition(df, partition_cols)
         df.write.format("delta").mode("overwrite").option("replaceWhere",replace_where).saveAsTable(target_table)
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        executor.map(task, process_table_configs)
+        futures = list(executor.submit(task, cfg) for cfg in process_table_configs)
+
+        for future in futures:
+            try:
+                future.result()
+            except Exception as e:
+                print(f"Error in thread: {e}")
 
     logger.info("Computing and writing completeness metrics for process tables is complete!")
 
@@ -328,17 +339,16 @@ def main():
     log_start_time = datetime.now()
     logger.info(f"Script started at: {log_start_time}")
     config = load_config("plant_config.yml")
-    aggregated_output_table = get_output_table_name(config, config_key="AGGREGATED_OUTPUT_TABLE")
-    create_monitoring_tables(spark,aggregated_output_table)
     TARGET_TABLE = get_output_table_name(config,"AGGREGATED_OUTPUT_TABLE")
+    create_monitoring_tables(spark,TARGET_TABLE)
 
     plant_lookup = {v["sap_plant_id"]: k for k, v in config["plants"].items()}
 
     yesterday = (date.today() - timedelta(days=1)).strftime("%Y-%m-%d")
-    
+
     process_table_configs = fetch_process_tables_list(config["PROCESS_TABLES_SCHEMA"])
     print(f"Number of process tables identified : {len(process_table_configs)}")
-    
+
     run_in_parallel(
         process_table_configs=process_table_configs,
         start_date=yesterday,
