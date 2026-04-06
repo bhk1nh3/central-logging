@@ -102,7 +102,7 @@ def create_monitoring_tables(spark,aggregated_output_table : str, details_output
         {agg_columns_sql}
     )
     USING DELTA
-    PARTITIONED BY (pipeline, table_name, sap_plant_id, pipeline_process_date)
+    PARTITIONED BY (pipeline, sap_plant_id, table_name, pipeline_process_date)
     COMMENT 'Table contains aggregated data for completeness dashboard'
     """)
 
