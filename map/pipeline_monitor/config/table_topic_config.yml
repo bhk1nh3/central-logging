@@ -378,46 +378,6 @@ pipelines:
         exclude_plants: [ "AnP", "SzP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
 
-  PMX_TFM:
-    partitioned_date_column: "timestamp"
-    tables:
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_error"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6tfm-errorevent.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_preheating"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6tfm-preheatevent.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_cleaning"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6tfm-cleaningevent.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_aoi"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6tfm-aoievent.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_media"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6tfm-mediaevent.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_parameterchange"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6tfm-changeevent.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_performance"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6tfm-performanceevent.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_degating"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6tfm-degatingevent.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_molding"
-        topic: "kfkhwshared00.{plant}.{plant}.push.pm6tfm-moldingevent.json.raw"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-
   OPP:
     partitioned_date_column: "pipeline_processed_date"
     tables:
