@@ -86,12 +86,12 @@ def schema_to_sql(schema: StructType) -> str:
             columns.append(f"{field.name} {sql_type}")
     return ",\n        ".join(columns)
 
-def create_monitoring_tables(aggregated_output_table : str, details_output_table : str) -> None:
+def create_monitoring_tables(spark,aggregated_output_table : str, details_output_table : str=None) -> None:
     """
     Create the monitoring tables if they don't exist.
 
     @param aggregated_output_table: Fully qualified Delta table name for aggregated data.
-    @param details_output_table: Fully qualified Delta table name for details data.
+    @param details_output_table: Fully qualified Delta table name for details data. Optional for pivoting pipeline
     """
     AGGREGATED_SCHEMA, DETAILS_SCHEMA, _ = get_schemas()
     agg_columns_sql = schema_to_sql(AGGREGATED_SCHEMA)
@@ -102,7 +102,7 @@ def create_monitoring_tables(aggregated_output_table : str, details_output_table
         {agg_columns_sql}
     )
     USING DELTA
-    PARTITIONED BY (pipeline, sap_plant_id, pipeline_process_date)
+    PARTITIONED BY (pipeline, sap_plant_id, table_name, pipeline_process_date)
     COMMENT 'Table contains aggregated data for completeness dashboard'
     """)
 
@@ -720,7 +720,7 @@ def main() -> None:
     config = load_config("plant_config.yml")
     aggregated_output_table = get_output_table_name(config, config_key="AGGREGATED_OUTPUT_TABLE")
     details_output_table = get_output_table_name(config, config_key="DETAILS_OUTPUT_TABLE")
-    create_monitoring_tables(aggregated_output_table,details_output_table)
+    create_monitoring_tables(spark,aggregated_output_table,details_output_table)
     final_agg_df, final_detail_df = process_all_pipeline_monitoring_data(config)
     write_to_output_tables(aggregated_output_table,details_output_table,final_agg_df,final_detail_df)
 

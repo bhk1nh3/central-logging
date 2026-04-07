@@ -1,11 +1,13 @@
 import re
 from pyspark.sql import DataFrame, functions as F
+from pyspark.sql.functions import lit, current_timestamp
 from typing import List
 from concurrent.futures import ThreadPoolExecutor
 from pyspark.sql.functions import current_timestamp
 from datetime import date, timedelta, datetime
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name
+from data_completeness_monitoring import create_monitoring_tables
 
 logger = setup_logging()
 
@@ -17,25 +19,6 @@ PROCESS_TABLE_PATTERN = re.compile(r"^(?P<sapplantid>\d{4})_(?P<messource>[a-zA-
 # define constants
 PROCESS_REFERENCE_TABLE = "bmlpdp_x_me_emea_p.x_mesx_harmonization.process_reference"
 PARAMETER_RESULTS_TABLE = "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_dp_parameter_results"
-
-def create_table(table_name : str) -> None:
-    """
-    Create target table which contains the completeness information
-    @param table_name : target table name
-    """
-    spark.sql(f"""
-        CREATE TABLE IF NOT EXISTS {table_name} (
-            sap_plant_id STRING,
-            process_table STRING,
-            result_date STRING,
-            expected_count BIGINT,
-            actual_count BIGINT,
-            completeness_percentage DOUBLE,
-            insert_timestamp TIMESTAMP
-        ) USING DELTA
-        PARTITIONED BY (sap_plant_id, process_table, result_date)
-    """)
-    logger.info(f"Table created {table_name} or already exists")
 
 def fetch_process_tables_list(database: str) -> list[str]:
     """
@@ -219,6 +202,10 @@ class CompletenessPipeline:
                 F.countDistinct("actual.uniquepart_id").alias("actual_count")
             )
             .withColumn(
+                "missing_count",
+                F.col("expected_count") - F.col("actual_count")
+            )
+            .withColumn(
                 "completeness_percentage",
                 F.when(
                     F.col("expected_count") == 0,
@@ -232,11 +219,11 @@ class CompletenessPipeline:
             )
             .select(
                 F.lit(self.sap_plant_id).alias("sap_plant_id"),
-                "expected_count",
-                "actual_count",
+                F.col("actual_count").cast("int").alias("actual_kafka_offsets_count"),
+                F.col("missing_count").cast("int").alias("missing_kafka_offsets_count"),
                 "completeness_percentage",
-                F.lit(self.process_table).alias("process_table"),
-                "result_date"
+                F.lit(self.process_table).alias("table_name"),
+                F.col("result_date").cast("date").alias("pipeline_process_date")
             )
         )
 
@@ -268,7 +255,8 @@ def run_in_parallel(
         process_table_configs,
         start_date: str,
         max_workers: int,
-        target_table: str
+        target_table: str,
+        plant_name:dict
 ):
     """
     Executes completeness calculation in parallel for multiple process tables
@@ -299,24 +287,45 @@ def run_in_parallel(
 
         df = pipeline.calculate_metrics()
 
-        df = df.withColumn("insert_timestamp", current_timestamp()) # make to insert_date ?
+        df = (
+            df
+            .withColumn("insert_timestamp", current_timestamp()) # make to insert_date ?
+            .withColumn("pipeline", lit("pivoting"))
+            .withColumn("plant_name",lit(plant_name.get(cfg["sap_plant_id"])))
+            .withColumn("kafka_partition", F.lit(0))
+        )
 
         df.select(
+            "pipeline",
+            "plant_name",
             "sap_plant_id",
-            "process_table",
-            "result_date",
-            "expected_count",
-            "actual_count",
+            "table_name",
+            "pipeline_process_date",
+            "kafka_partition",
+            "actual_kafka_offsets_count",
+            "missing_kafka_offsets_count",
             "completeness_percentage",
             "insert_timestamp"
         )
 
-        partition_cols = ["sap_plant_id","process_table","result_date"]
+        df = df.dropna(subset=["sap_plant_id", "table_name", "pipeline_process_date"])
+
+        if df.isEmpty():
+            logger.info(f"No valid rows for {cfg['table_name']} — skipping write")
+            return
+
+        partition_cols = ["pipeline","sap_plant_id","table_name","pipeline_process_date"]
         replace_where = create_replacewhere_condition(df, partition_cols)
         df.write.format("delta").mode("overwrite").option("replaceWhere",replace_where).saveAsTable(target_table)
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        executor.map(task, process_table_configs)
+        futures = list(executor.submit(task, cfg) for cfg in process_table_configs)
+
+        for future in futures:
+            try:
+                future.result()
+            except Exception as e:
+                logger.info(f"Error in thread: {e}")
 
     logger.info("Computing and writing completeness metrics for process tables is complete!")
 
@@ -330,19 +339,22 @@ def main():
     log_start_time = datetime.now()
     logger.info(f"Script started at: {log_start_time}")
     config = load_config("plant_config.yml")
-    TARGET_TABLE = get_output_table_name(config,"PROCESS_TABLES_METRICS_OUTPUT_TABLE")
-    create_table(TARGET_TABLE)
-    
+    TARGET_TABLE = get_output_table_name(config,"AGGREGATED_OUTPUT_TABLE")
+    create_monitoring_tables(spark,TARGET_TABLE)
+
+    plant_lookup = {v["sap_plant_id"]: k for k, v in config["plants"].items()}
+
     yesterday = (date.today() - timedelta(days=1)).strftime("%Y-%m-%d")
-    
+
     process_table_configs = fetch_process_tables_list(config["PROCESS_TABLES_SCHEMA"])
     print(f"Number of process tables identified : {len(process_table_configs)}")
-    
+
     run_in_parallel(
         process_table_configs=process_table_configs,
         start_date=yesterday,
         max_workers=8,
-        target_table=TARGET_TABLE
+        target_table=TARGET_TABLE,
+        plant_name=plant_lookup
     )
 
     # Log end time
