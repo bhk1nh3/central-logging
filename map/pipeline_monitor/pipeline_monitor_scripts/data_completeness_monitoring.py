@@ -212,17 +212,18 @@ def apply_date_filter(
 
     return filtered_df, start_date, end_date
 
+
 def compute_kafka_offset_stats(
         pipeline: str,
         input_table: str,
-        granularity:str,
+        granularity: str,
         plant_id_list: list[str],
         plant_id_column: str,
         pipeline_process_date: str,
         partition_column: str,
         kafka_offset: str,
         kafka_partition: str,
-) -> tuple[DataFrame, datetime.date, datetime.date]:
+) -> tuple[DataFrame, DataFrame, datetime.date, datetime.date]:
     """
     Compute min,max and actual kafka_offset count per day and partition
 
@@ -256,10 +257,17 @@ def compute_kafka_offset_stats(
     if not spark.catalog.tableExists(input_table):
         raise ValueError(f"Table {input_table} does not exist")
 
-    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
+    input_df = spark.table(input_table)
 
-    filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline)
-    #filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline,5) pass lookback_days if required for range of dates
+    # Check if plant_id_column exists in the DataFrame
+    if plant_id_column not in input_df.columns:
+        logger.warning(f"Column {plant_id_column} not found in {input_table}. Available columns: {input_df.columns}")
+        raise ValueError(f"Plant ID column '{plant_id_column}' not found in table {input_table}")
+
+    # Filter by plant IDs
+    input_df = input_df.filter(F.col(plant_id_column).isin(plant_id_list))
+
+    filtered_df, start_date, end_date = apply_date_filter(input_df, partition_column, granularity, pipeline)
 
     # handling tables without kafka_partition
     if kafka_partition not in filtered_df.columns:
@@ -289,10 +297,13 @@ def compute_kafka_offset_stats(
         )
     ).cache()
 
+    # For MWS pipeline, group by individual plant IDs (no merging needed)
+    # For SMT pipeline, use normalized plant IDs
     agg_df = (
         base_df
         .groupBy(
-            F.when(F.lit(pipeline == "SMT"),F.col("normalized_sap_plant_id")).otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
+            F.when(F.lit(pipeline == "SMT"), F.col("normalized_sap_plant_id"))
+            .otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
             F.col("pipeline_process_date"),
             F.col("kafka_partition")
         )
@@ -320,7 +331,7 @@ def compute_kafka_offset_stats(
         .withColumn(
             "min_offset",
             F.coalesce(
-                F.col("prev_min_offset"),F.col("current_min_offset")
+                F.col("prev_min_offset"), F.col("current_min_offset")
             )
         )
     ).filter(F.col("pipeline_process_date") != F.lit(start_date))
@@ -328,11 +339,11 @@ def compute_kafka_offset_stats(
     # required only for mapping the missing partitions in compute_full_missing_record() method.
     plant_partitions_df = (
         base_df
-        .select("sap_plant_id","kafka_partition")
+        .select("sap_plant_id", "kafka_partition")
         .distinct()
     )
 
-    return stats_df,plant_partitions_df,start_date,end_date
+    return stats_df, plant_partitions_df, start_date, end_date
 
 def compute_offset_completeness(df: DataFrame) -> DataFrame:
     """
@@ -425,13 +436,19 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
 
     return spark.createDataFrame([], FULL_MISSING_SCHEMA) if full_missing_df.limit(1).count() == 0 else full_missing_df
 
-def add_merged_plants(plant_mapping_df: DataFrame) -> DataFrame:
+def add_merged_plants(plant_mapping_df: DataFrame, pipeline_name: str = None) -> DataFrame:
     """
     Adds merged plant rows to the existing plant_mapping_df.
+    Only applies to SMT pipeline.
 
-    @param : plant_mapping_df (DataFrame): Original mapping DataFrame with columns ["sap_plant_id", "plant_name"]
-    @return : Updated plant_mapping_df including merged plant rows
+    @param plant_mapping_df (DataFrame): Original mapping DataFrame with columns ["sap_plant_id", "plant_name"]
+    @param pipeline_name (str): Name of the pipeline (to determine if merging is needed)
+    @return : Updated plant_mapping_df including merged plant rows (only for SMT)
     """
+
+    # Only add merged plants for SMT pipeline
+    if pipeline_name != "SMT":
+        return plant_mapping_df
 
     # Create a set of unique merged rows (sap_plant_id, plant_name)
     merged_plant_ids = [
@@ -447,6 +464,7 @@ def add_merged_plants(plant_mapping_df: DataFrame) -> DataFrame:
 
     return updated_mapping_df
 
+
 def calculate_completeness_metrics_for_tables(
         pipeline_name: str,
         input_table: str,
@@ -454,12 +472,11 @@ def calculate_completeness_metrics_for_tables(
         plant_id_column: str,
         included_plants: list[str],
         pipeline_process_date: str,
-        partition_column:str,
+        partition_column: str,
         kafka_partition: str,
         kafka_offset: str,
         plant_mapping_df: DataFrame
 ) -> tuple[DataFrame, DataFrame]:
-
     """
     Process a single table for Kafka offset completeness monitoring.
 
@@ -492,7 +509,9 @@ def calculate_completeness_metrics_for_tables(
     compute_full_missing_df = compute_full_missing_record(stats_df, plant_partitions_df, start_date, end_date).cache()
 
     union_df = completeness_df.unionByName(compute_full_missing_df)
-    plant_mapping_df = add_merged_plants(plant_mapping_df)
+
+    # Add merged plants only for SMT pipeline
+    plant_mapping_df = add_merged_plants(plant_mapping_df, pipeline_name)
 
     agg_df = (
         union_df
@@ -510,8 +529,9 @@ def calculate_completeness_metrics_for_tables(
         )
     )
 
+    # Filter out merged source plants only for SMT
     if pipeline_name == 'SMT':
-        agg_df = agg_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
+        agg_df = agg_df.filter(~F.col("sap_plant_id").isin(["3020", "8640", "369V", "369W"]))
 
     detail_df = (
         union_df
@@ -529,8 +549,9 @@ def calculate_completeness_metrics_for_tables(
         )
     )
 
+    # Filter out merged source plants only for SMT
     if pipeline_name == 'SMT':
-        detail_df = detail_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
+        detail_df = detail_df.filter(~F.col("sap_plant_id").isin(["3020", "8640", "369V", "369W"]))
 
     return agg_df, detail_df
 

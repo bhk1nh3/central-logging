@@ -57,6 +57,7 @@ pipelines:
   MWS:
     pipeline_process_timestamp_column: "kafka_timestamp"
     partition_type: "daily"
+    plant_id_column: "sap_plant_id"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
 
