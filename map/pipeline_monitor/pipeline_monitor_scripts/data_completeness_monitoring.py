@@ -91,7 +91,7 @@ def create_monitoring_tables(spark,aggregated_output_table : str, details_output
     Create the monitoring tables if they don't exist.
 
     @param aggregated_output_table: Fully qualified Delta table name for aggregated data.
-    @param details_output_table: Fully qualified Delta table name for details data.
+    @param details_output_table: Fully qualified Delta table name for details data. Optional for pivoting pipeline
     """
     AGGREGATED_SCHEMA, DETAILS_SCHEMA, _ = get_schemas()
     agg_columns_sql = schema_to_sql(AGGREGATED_SCHEMA)

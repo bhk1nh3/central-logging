@@ -325,7 +325,7 @@ def run_in_parallel(
             try:
                 future.result()
             except Exception as e:
-                print(f"Error in thread: {e}")
+                logger.info(f"Error in thread: {e}")
 
     logger.info("Computing and writing completeness metrics for process tables is complete!")
 
