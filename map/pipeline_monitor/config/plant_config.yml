@@ -58,6 +58,12 @@ pipelines:
     pipeline_process_timestamp_column: "kafka_timestamp"
     partition_type: "daily"
     plant_id_column: "sap_plant_id"
+    # NEW: Mark this as a consolidated topic
+    is_consolidated_topic: true
+    # NEW: Define which partitions each plant uses (if known), otherwise leave empty
+    # plant_partition_mapping:  # Optional - only if you know the mapping
+    #   "0850": [0, 1, 2]  # AnP uses partitions 0, 1, 2
+    #   "6580": [3, 4, 5]  # HtvP uses partitions 3, 4, 5
     tables:
       - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
 

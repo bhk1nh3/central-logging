@@ -398,6 +398,75 @@ def compute_offset_completeness(df: DataFrame) -> DataFrame:
 
     return df
 
+
+def aggregate_consolidated_topic_completeness(
+        completeness_df: DataFrame,
+        full_missing_df: DataFrame,
+        pipeline_name: str
+) -> DataFrame:
+    """
+    For MWS consolidated topic ONLY: aggregate completeness across all Kafka partitions per plant per day.
+    For all other pipelines: return original union without modification.
+
+    @param completeness_df: DataFrame with per-partition completeness
+    @param full_missing_df: DataFrame with full-day missing records
+    @param pipeline_name: Name of the pipeline
+    @return: Aggregated DataFrame for MWS, original union for others
+    """
+
+    # For all pipelines except MWS, return the original union without any changes
+    if pipeline_name != "MWS":
+        return completeness_df.unionByName(full_missing_df)
+
+    logger.info(f"MWS pipeline detected: aggregating completeness across all Kafka partitions per plant")
+
+    # Union the two dataframes first
+    union_df = completeness_df.unionByName(full_missing_df)
+
+    # Aggregate across all partitions for each (plant, date) combination
+    aggregated_df = (
+        union_df
+        .groupBy("sap_plant_id", "pipeline_process_date")
+        .agg(
+            # Sum actual counts across all partitions
+            F.sum("actual_count").alias("total_actual_count"),
+            # Sum missing counts across all partitions
+            F.sum("missing_count").alias("total_missing_count"),
+            # Collect all missing offsets from all partitions
+            F.flatten(F.collect_list("missing_offsets")).alias("all_missing_offsets"),
+            # Count how many partitions this plant used (for logging/debugging)
+            F.countDistinct("kafka_partition").alias("num_partitions_used")
+        )
+        .withColumn(
+            # Calculate overall expected count
+            "total_expected_count",
+            F.col("total_actual_count") + F.col("total_missing_count")
+        )
+        .withColumn(
+            # Calculate aggregated completeness percentage
+            "completeness_percentage",
+            F.when(
+                F.col("total_expected_count") > 0,
+                F.round((F.col("total_actual_count") / F.col("total_expected_count")) * 100, 2)
+            ).otherwise(F.lit(0.0))
+        )
+        .withColumn(
+            # Use -1 as kafka_partition to indicate "aggregated across all partitions"
+            "kafka_partition", F.lit(-1)
+        )
+        .select(
+            "sap_plant_id",
+            "pipeline_process_date",
+            "kafka_partition",
+            F.col("total_actual_count").alias("actual_count"),
+            F.col("total_missing_count").alias("missing_count"),
+            F.col("all_missing_offsets").alias("missing_offsets"),
+            "completeness_percentage"
+        )
+    )
+
+    logger.info(f"MWS: Aggregated completeness across partitions for consolidated topic")
+    return aggregated_df
 def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFrame, start_date:str, end_date:str) -> DataFrame:
     """
     Fetch the dates where the kafka offsets for the entire day and partition is missing [ no record in stats_df  ]
@@ -479,6 +548,8 @@ def calculate_completeness_metrics_for_tables(
 ) -> tuple[DataFrame, DataFrame]:
     """
     Process a single table for Kafka offset completeness monitoring.
+    For MWS: aggregates completeness across all Kafka partitions.
+    For all other pipelines: works exactly as before.
 
     @param pipeline_name: Name of the pipeline
     @param input_table: Name of the input table
@@ -508,7 +579,12 @@ def calculate_completeness_metrics_for_tables(
     completeness_df = compute_offset_completeness(stats_df).cache()
     compute_full_missing_df = compute_full_missing_record(stats_df, plant_partitions_df, start_date, end_date).cache()
 
-    union_df = completeness_df.unionByName(compute_full_missing_df)
+    # ============ NEW: Only for MWS, aggregate across partitions ============
+    union_df = aggregate_consolidated_topic_completeness(
+        completeness_df,
+        compute_full_missing_df,
+        pipeline_name  # Pass pipeline name to determine behavior
+    )
 
     # Add merged plants only for SMT pipeline
     plant_mapping_df = add_merged_plants(plant_mapping_df, pipeline_name)
@@ -544,7 +620,7 @@ def calculate_completeness_metrics_for_tables(
             "sap_plant_id",
             F.lit(input_table).alias("table_name"),
             "pipeline_process_date",
-            "kafka_partition",
+            F.col("kafka_partition"),
             "missing_kafka_offsets"
         )
     )
