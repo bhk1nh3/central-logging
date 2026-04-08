@@ -141,7 +141,7 @@
             "--no-wait"
           ]
         },
-         "smt-pipeline-monitoring-orchestrator": {
+        "smt-pipeline-monitoring-orchestrator": {
           "run_flags": [
             "--refresh-all",
             "--restart",
