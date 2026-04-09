@@ -31,8 +31,8 @@ def get_schemas() -> tuple[StructType, StructType, StructType] :
         StructField("table_name", StringType(), True, {"comment": "Table name"}),
         StructField("pipeline_process_date", DateType(), True, {"comment": "Date when records were processed by the pipeline"}),
         StructField("kafka_partition",IntegerType(),True,{"comment": "Kafka partition"}),
-        StructField("actual_kafka_offsets_count",IntegerType(),True,{"comment": "Expected count of Kafka offsets"}),
-        StructField("missing_kafka_offsets_count", IntegerType(), True, {"comment": "Count of missing Kafka offsets"}),
+        StructField("actual_count",IntegerType(),True,{"comment": "Expected count of Kafka offsets"}),
+        StructField("missing_count", IntegerType(), True, {"comment": "Count of missing Kafka offsets"}),
         StructField("completeness_percentage",DoubleType(),True,{"comment": "Data completeness percentage"}),
         StructField("insert_timestamp", TimestampType(), True, {"comment": "Record insertion timestamp"})
     ])
@@ -113,7 +113,7 @@ def create_monitoring_tables(spark,aggregated_output_table : str, details_output
         {details_columns_sql}
     )
     USING DELTA
-    PARTITIONED BY (pipeline, sap_plant_id, pipeline_process_date)
+    PARTITIONED BY (pipeline, sap_plant_id, table_name, pipeline_process_date)
     COMMENT 'Table contains missing Kafka offsets per plant, pipeline, and table'
     """)
 
@@ -504,8 +504,8 @@ def calculate_completeness_metrics_for_tables(
             F.lit(input_table).alias("table_name"),
             "pipeline_process_date",
             "kafka_partition",
-            F.col("actual_count").alias("actual_kafka_offsets_count"),
-            F.col("missing_count").alias("missing_kafka_offsets_count"),
+            F.col("actual_count"),
+            F.col("missing_count"),
             "completeness_percentage"
         )
     )
