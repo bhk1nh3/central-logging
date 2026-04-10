@@ -202,7 +202,7 @@ def compute_kafka_offset_stats_mws(
     # THE CRITICAL FIX: Group by plant + partition + date
     stats_df = (
         base_df
-        .groupBy("sap_plant_id", "pipeline_process_date", "kafka_partition")
+        .groupBy("sap_plant_id", "pipeline_process_date")
         .agg(
             F.collect_set("kafka_offset").alias("actual_offsets"),
             F.countDistinct("kafka_offset").alias("actual_count"),
@@ -272,7 +272,7 @@ def compute_kafka_offset_stats_dedicated(
 
     stats_df = (
         base_df
-        .groupBy("sap_plant_id", "pipeline_process_date", "kafka_partition")
+        .groupBy("sap_plant_id", "pipeline_process_date")
         .agg(
             F.collect_set("kafka_offset").alias("actual_offsets"),
             F.countDistinct("kafka_offset").alias("actual_count"),
