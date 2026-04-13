@@ -219,8 +219,8 @@ class CompletenessPipeline:
             )
             .select(
                 F.lit(self.sap_plant_id).alias("sap_plant_id"),
-                F.col("actual_count").cast("int").alias("actual_kafka_offsets_count"),
-                F.col("missing_count").cast("int").alias("missing_kafka_offsets_count"),
+                F.col("actual_count").cast("int").alias("actual_count"),
+                F.col("missing_count").cast("int").alias("missing_count"),
                 "completeness_percentage",
                 F.lit(self.process_table).alias("table_name"),
                 F.col("result_date").cast("date").alias("pipeline_process_date")
@@ -302,8 +302,8 @@ def run_in_parallel(
             "table_name",
             "pipeline_process_date",
             "kafka_partition",
-            "actual_kafka_offsets_count",
-            "missing_kafka_offsets_count",
+            "actual_count",
+            "missing_count",
             "completeness_percentage",
             "insert_timestamp"
         )
