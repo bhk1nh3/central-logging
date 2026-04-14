@@ -46,13 +46,13 @@ kafka_config:
 pipelines:
 
   MWS:
+    shared_topic: true
     partitioned_date_column: "result_date"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
-        topic: "kfkhwshared00.{plant}.{plant}.push.sftp2mb-mws-xml.binary.raw"
+        topic: "kfkhwshared00.stream.mws.all.json.processed"
         exclude_plants: ["CaP","BhP", "RtP1", "BueP", "FeP","AdP"]
-        plant_specific:
-          WujP: "kfkhwshared00.prodszhpae.prodszhpae.push.sftp2mb-mws-xml.wujp.binary.raw"
+        
 
   MATDB:
     partitioned_date_column: "pipeline_process_ts"
