@@ -1,2 +1,0 @@
-00 20 * * * cd /tableau_monitoring && python3 main.py
-
