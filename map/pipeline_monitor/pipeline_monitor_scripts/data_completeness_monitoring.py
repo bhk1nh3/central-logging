@@ -307,7 +307,7 @@ def compute_kafka_offset_stats(
     # Create a window specification for partitioning by 'sap_plant_id','kafka_partition' and ordering by 'pipeline_process_date' to compute min based on previous_dates
     window_spec = (
         Window
-        .partitionBy("sap_plant_id", "kafka_partition")
+        .partitionBy("kafka_partition")
         .orderBy("pipeline_process_date")
     )
 
@@ -648,6 +648,9 @@ def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table
             "kafka_partition",
             "missing_kafka_offsets"
         ]
+
+    # Remove sap_plant_id from merge keys for partitioning
+    key_cols = [c for c in key_cols if c != "sap_plant_id"]
 
     merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])
 
