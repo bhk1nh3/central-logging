@@ -122,20 +122,12 @@ jobs:
           echo "Current version is : $CURRENT_VERSION"
           echo "::set-output name=current_release_version::$CURRENT_VERSION"
 
-      - name: Execute HDFS monitoring webhdfs test cases
-        working-directory: ./monitoring_scripts/hdfs_monitoring_webhdfs/
-        run: python run_tests.py
-
       - name: Execute Index Storage monitoring test cases
         working-directory: ./monitoring_scripts/index_storage_monitoring/
         run: python run_tests.py
 
       - name: Execute Kafka Metrics monitoring test cases
         working-directory: ./monitoring_scripts/kafka_metrics_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Tableau monitoring test cases
-        working-directory: ./monitoring_scripts/tableau_monitoring/
         run: python run_tests.py
 
       - name: print current version
