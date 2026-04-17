@@ -305,37 +305,51 @@ pipelines:
   MES:
     topics:
       - topic: "kfkhwshared00.me-datapublisher-p-additionalinfo-v1-{sap_plant_id}"
-        exclude_plants: [ "CaP", "BhP", "RtP1", "BueP", "FeP" ]
+        exclude_plants: [ "BhP", "RtP1", "BueP", "FeP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-blocks-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP","JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        plant_thresholds:
+          CljP: 1440
+          RtP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-changeover-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BrgP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        plant_thresholds:
+          SzhP: 600
+          CeaP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-componenttrace-v1-{sap_plant_id}"
-        exclude_plants: [ "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BhP", "RtP1", "BueP", "FeP", "AdP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-error-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BrgP",  "BhP", "RtP1", "BueP", "FeP", "AdP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-groups-v1-{sap_plant_id}"
-        exclude_plants: [ "CaP", "AdP" ]
+        exclude_plants: [  "BhP", "RtP1", "BueP", "FeP", "AdP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-jam-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "SzhP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BrgP", "SzhP", "Ceap",  "BhP", "RtP1", "BueP", "FeP", "AdP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-modechanged-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BrgP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        plant_thresholds:
+          CeaP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-packaging-v1-{sap_plant_id}"
-        exclude_plants: [ "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        plant_thresholds:
+          RtP: 600
       - topic: "kfkhwshared00.me-datapublisher-p-partdetails-v1-{sap_plant_id}"
-        exclude_plants: [ "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BhP", "RtP1", "BueP", "FeP", "AdP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-partmissing-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "SzhP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BrgP", "JuP", "SzhP",  "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        plant_thresholds:
+          CeaP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-processresult-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BrgP",  "BhP", "RtP1", "BueP", "CaP", "FeP", "AdP" ]
+        plant_thresholds:
+          CeaP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-sessions-v1-{sap_plant_id}"
-        exclude_plants: [ "CljP", "MdP", "PgP", "SzP", "NhP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [  "BhP", "RtP1", "BueP", "FeP", "AdP" , "CaP"]
       - topic: "kfkhwshared00.me-datapublisher-p-productionlot-v1-{sap_plant_id}"
-        exclude_plants: [ "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP" , "RtP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BhP", "RtP1", "BueP", "FeP", "AdP", "CaP", ]
       - topic: "kfkhwshared00.me-datapublisher-p-performancedata-v1-{sap_plant_id}"
-        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "PgP", "RtP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "PgP", "SzP",  "CeaP", "SzhP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-quantities-v1-{sap_plant_id}"
-        exclude_plants: [ "AnP", "BrgP", "RtP",  "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "AnP", "BrgP",  "JuP",  "PgP", "SzhP", "SzP", "CeaP", "MdP", "RtP", "CljP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
   MES-PIVOTING:
     partitioned_date_column: "result_date"
