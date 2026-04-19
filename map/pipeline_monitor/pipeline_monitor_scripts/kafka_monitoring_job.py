@@ -8,10 +8,13 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import asyncio
 import aiohttp
+import time
 import concurrent.futures
 from datetime import datetime, timedelta
 from typing import Dict, List, Tuple, Any, Coroutine
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, DateType
+from collections import defaultdict
+from confluent_kafka import Consumer
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name, normalize_pipeline_config
 
@@ -165,6 +168,76 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
 
     return record
 
+def consume_mws_kafka_by_header(config: Dict, duration_seconds: int = 60) -> List[Dict]:
+
+    kafka_conf = {
+        "bootstrap.servers": "pkc-zm1d3d.westeurope.azure.confluent.cloud:9092",
+        "group.id": "mws-header-monitor",
+        "auto.offset.reset": "latest",
+        "enable.auto.commit": False
+    }
+
+    consumer = Consumer(kafka_conf)
+    # get MWS topic
+    topic_template = config["pipelines"]["MWS"]["tables"][0]["topic"]
+    topic = topic_template.split("{")[0].rstrip(".")
+
+    consumer.subscribe([topic])
+    # sap_id → plant_name map
+    sap_map = {v["sap_plant_id"]: k for k, v in config["plants"].items()}
+
+    counts = defaultdict(int)
+    start = time.time()
+    logger.info("Starting MWS Kafka header consumption...")
+
+    while time.time() - start < duration_seconds:
+        msg = consumer.poll(1.0)
+        if msg is None or msg.error():
+            continue
+
+        headers = msg.headers()
+        plant_id = None
+
+        if headers:
+            for k, v in headers:
+                key = k.decode() if isinstance(k, bytes) else k
+                val = v.decode() if isinstance(v, bytes) else v
+
+                if key == "plant_sap_id":
+                    plant_id = val
+                    break
+
+        if plant_id:
+            counts[plant_id] += 1
+
+    consumer.close()
+
+    now = datetime.now()
+    results = []
+
+    for plant_name, plant_info in config["plants"].items():
+        sap_id = plant_info["sap_plant_id"]
+        count = counts.get(sap_id, 0)   # 🔥 default = 0
+        avg_msg_size_bytes = 1024  # 🔧 tune if needed
+        incoming_mb = (count * avg_msg_size_bytes) / (1024 * 1024)
+
+
+        results.append({
+            "pipeline": "MWS",
+            "plant_name": plant_name,
+            "topic": topic,
+            "incoming_rate": round(incoming_mb * (3600 / duration_seconds), 4),
+            "outgoing_rate": None,
+            "received_records": float(count),
+            "sent_records": None,
+            "retained_bytes": None,
+            "processed_at": now,
+            "date": now.date()
+        })
+
+    return results
+
+
 
 async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, interval: str,
                             auth: Tuple[str, str]) -> List[Dict[str, Any]]:
@@ -186,6 +259,10 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
 
     async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
         for pipeline_name, pipeline_data in config["pipelines"].items():
+            # 🔥 skip MWS API (we use header instead)
+            if pipeline_name == "MWS":
+                continue
+
             table_configs = normalize_pipeline_config(pipeline_data)
 
             for table_config in table_configs:
