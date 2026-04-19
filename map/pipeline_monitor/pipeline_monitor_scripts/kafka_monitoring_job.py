@@ -14,7 +14,6 @@ from datetime import datetime, timedelta
 from typing import Dict, List, Tuple, Any, Coroutine
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, DateType
 from collections import defaultdict
-from confluent_kafka import Consumer
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name, normalize_pipeline_config
 
@@ -169,6 +168,8 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
     return record
 
 def consume_mws_kafka_by_header(config: Dict, duration_seconds: int = 60) -> List[Dict]:
+
+    from confluent_kafka import Consumer
 
     kafka_conf = {
         "bootstrap.servers": "pkc-zm1d3d.westeurope.azure.confluent.cloud:9092",
