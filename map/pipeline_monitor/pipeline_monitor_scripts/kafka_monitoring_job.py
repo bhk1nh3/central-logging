@@ -168,7 +168,6 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
     return record
 
 def consume_mws_kafka_by_header(config: Dict, duration_seconds: int = 60) -> List[Dict]:
-
     from confluent_kafka import Consumer
 
     kafka_conf = {
