@@ -1,62 +1,20 @@
 - pipeline.id: vm_stats
   path.config: "${LOGSTASH_BASE}/pipeline/vm_stats.conf"
   queue.type: persisted
-- pipeline.id: prtv2_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/prtv2.conf"
-  queue.type: persisted
-- pipeline.id: radium_catenax_app
-  path.config: "${LOGSTASH_BASE}/pipeline/catenax_app.conf"
-  queue.type: persisted
-- pipeline.id: hdfs_alert
-  path.config: "${LOGSTASH_BASE}/pipeline/hdfs_alert.conf"
-  queue.type: persisted
 - pipeline.id: python_app_logs
   path.config: "${LOGSTASH_BASE}/pipeline/python_app.conf"
   queue.type: persisted
 - pipeline.id: python_prod_app_logs
   path.config: "${LOGSTASH_BASE}/pipeline/python_app_prod.conf"
   queue.type: persisted
-- pipeline.id: tableau_monitor
-  path.config: "${LOGSTASH_BASE}/pipeline/tableau_monitor.conf"
-  queue.type: persisted
-- pipeline.id: elastichadoop_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/elastichadoop_logs.conf"
-  queue.type: persisted
 - pipeline.id: image_pipeline
   path.config: "${LOGSTASH_BASE}/pipeline/image_pipeline.conf"
-  queue.type: persisted
-- pipeline.id: image_pipelinev2
-  path.config: "${LOGSTASH_BASE}/pipeline/image_pipelinev2.conf"
   queue.type: persisted
 - pipeline.id: index_storage_report
   path.config: "${LOGSTASH_BASE}/pipeline/index_storage_report.conf"
   queue.type: persisted
-- pipeline.id: kpi_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/kpi_logs.conf"
-  queue.type: persisted
-- pipeline.id: tpt_logs
-  path.config: "${LOGSTASH_BASE}/pipeline/tpt_logs.conf"
-  queue.type: persisted
-- pipeline.id: shiftbook_status
-  path.config: "${LOGSTASH_BASE}/pipeline/shiftbook.conf"
-  queue.type: persisted
-- pipeline.id: rbem_winlog_events
-  path.config: "${LOGSTASH_BASE}/pipeline/rbem_winlog.conf"
-  queue.type: persisted
-- pipeline.id: webscada_stream
-  path.config: "${LOGSTASH_BASE}/pipeline/webscada_stream.conf"
-  queue.type: persisted
-- pipeline.id: hdfs_monitor
-  path.config: "${LOGSTASH_BASE}/pipeline/hdfs_monitor.conf"
-  queue.type: persisted
 - pipeline.id: vasapi_stream
   path.config: "${LOGSTASH_BASE}/pipeline/vasapi_stream.conf"
-  queue.type: persisted
-- pipeline.id: solace_an
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_an.conf"
-  queue.type: persisted
-- pipeline.id: solace_rt
-  path.config: "${LOGSTASH_BASE}/pipeline/solace_rt.conf"
   queue.type: persisted
 - pipeline.id: adapter_stream
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_stream.conf"
