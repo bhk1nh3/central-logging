@@ -26,21 +26,21 @@ def get_schemas() -> tuple[StructType, StructType, StructType] :
     """
     aggregated_schema = StructType([
         StructField("pipeline", StringType(), True, {"comment": "Pipeline name"}),
-        StructField("plant_name", StringType(), True, {"comment": "Plant name"}),
-        StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
+        # StructField("plant_name", StringType(), True, {"comment": "Plant name"}),
+        # StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
         StructField("table_name", StringType(), True, {"comment": "Table name"}),
         StructField("pipeline_process_date", DateType(), True, {"comment": "Date when records were processed by the pipeline"}),
         StructField("kafka_partition",IntegerType(),True,{"comment": "Kafka partition"}),
-        StructField("actual_count",IntegerType(),True,{"comment": "Expected count of Kafka offsets"}),
-        StructField("missing_count", IntegerType(), True, {"comment": "Count of missing Kafka offsets"}),
+        StructField("actual_kafka_offsets_count",IntegerType(),True,{"comment": "Expected count of Kafka offsets"}),
+        StructField("missing_kafka_offsets_count", IntegerType(), True, {"comment": "Count of missing Kafka offsets"}),
         StructField("completeness_percentage",DoubleType(),True,{"comment": "Data completeness percentage"}),
         StructField("insert_timestamp", TimestampType(), True, {"comment": "Record insertion timestamp"})
     ])
 
     details_schema = StructType([
         StructField("pipeline", StringType(), True, {"comment": "Pipeline name"}),
-        StructField("plant_name", StringType(), True, {"comment": "Plant name"}),
-        StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
+        # StructField("plant_name", StringType(), True, {"comment": "Plant name"}),
+        # StructField("sap_plant_id", StringType(), True, {"comment": "SAP plant id"}),
         StructField("table_name", StringType(), True, {"comment": "Table name"}),
         StructField("pipeline_process_date", DateType(), True, {"comment": "Date when records were processed by the pipeline"}),
         StructField("kafka_partition",IntegerType(),True,{"comment": "Kafka partition"}),
@@ -49,7 +49,7 @@ def get_schemas() -> tuple[StructType, StructType, StructType] :
     ])
 
     full_day_missing_schema = StructType([
-        StructField("sap_plant_id", StringType(), True),
+        # StructField("sap_plant_id", StringType(), True),
         StructField("pipeline_process_date", DateType(), True),
         StructField("kafka_partition", IntegerType(), True),
         StructField("actual_count", IntegerType(), True),
@@ -86,12 +86,12 @@ def schema_to_sql(schema: StructType) -> str:
             columns.append(f"{field.name} {sql_type}")
     return ",\n        ".join(columns)
 
-def create_monitoring_tables(spark,aggregated_output_table : str, details_output_table : str=None) -> None:
+def create_monitoring_tables(aggregated_output_table : str, details_output_table : str) -> None:
     """
     Create the monitoring tables if they don't exist.
 
     @param aggregated_output_table: Fully qualified Delta table name for aggregated data.
-    @param details_output_table: Fully qualified Delta table name for details data. Optional for pivoting pipeline
+    @param details_output_table: Fully qualified Delta table name for details data.
     """
     AGGREGATED_SCHEMA, DETAILS_SCHEMA, _ = get_schemas()
     agg_columns_sql = schema_to_sql(AGGREGATED_SCHEMA)
@@ -102,7 +102,7 @@ def create_monitoring_tables(spark,aggregated_output_table : str, details_output
         {agg_columns_sql}
     )
     USING DELTA
-    PARTITIONED BY (pipeline, sap_plant_id, table_name, pipeline_process_date)
+    PARTITIONED BY (pipeline, pipeline_process_date)
     COMMENT 'Table contains aggregated data for completeness dashboard'
     """)
 
@@ -113,7 +113,7 @@ def create_monitoring_tables(spark,aggregated_output_table : str, details_output
         {details_columns_sql}
     )
     USING DELTA
-    PARTITIONED BY (pipeline, sap_plant_id, table_name, pipeline_process_date)
+    PARTITIONED BY (pipeline, pipeline_process_date)
     COMMENT 'Table contains missing Kafka offsets per plant, pipeline, and table'
     """)
 
@@ -270,7 +270,7 @@ def compute_kafka_offset_stats(
     base_df = (
         filtered_df
         .select(
-            F.col(plant_id_column).alias("sap_plant_id"),
+            # F.col(plant_id_column).alias("sap_plant_id"),
             F.to_date(F.col(pipeline_process_date)).alias("pipeline_process_date"),
             F.col(kafka_partition).cast("bigint").alias("kafka_partition"),
             F.col(kafka_offset).cast("bigint").alias("kafka_offset")
@@ -279,20 +279,21 @@ def compute_kafka_offset_stats(
             F.col("pipeline_process_date").between(start_date, end_date)
         )
         .dropDuplicates(
-            ["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"]
-        ).withColumn(
-            "normalized_sap_plant_id",
-            F.coalesce(
-                mapping_expr[F.col("sap_plant_id")],
-                F.col("sap_plant_id")
-            )
+            ["pipeline_process_date", "kafka_partition", "kafka_offset"]
         )
+        # .withColumn(
+        #     "normalized_sap_plant_id",
+        #     F.coalesce(
+        #         mapping_expr[F.col("sap_plant_id")],
+        #         F.col("sap_plant_id")
+        #     )
+        # )
     ).cache()
 
     agg_df = (
         base_df
         .groupBy(
-            F.when(F.lit(pipeline == "SMT"),F.col("normalized_sap_plant_id")).otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
+            # F.when(F.lit(pipeline == "SMT"),F.col("normalized_sap_plant_id")).otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
             F.col("pipeline_process_date"),
             F.col("kafka_partition")
         )
@@ -307,7 +308,7 @@ def compute_kafka_offset_stats(
     # Create a window specification for partitioning by 'sap_plant_id','kafka_partition' and ordering by 'pipeline_process_date' to compute min based on previous_dates
     window_spec = (
         Window
-        .partitionBy("kafka_partition")
+        .partitionBy( "kafka_partition")
         .orderBy("pipeline_process_date")
     )
 
@@ -328,7 +329,7 @@ def compute_kafka_offset_stats(
     # required only for mapping the missing partitions in compute_full_missing_record() method.
     plant_partitions_df = (
         base_df
-        .select("sap_plant_id","kafka_partition")
+        .select("kafka_partition")
         .distinct()
     )
 
@@ -375,7 +376,7 @@ def compute_offset_completeness(df: DataFrame) -> DataFrame:
             ).otherwise(F.lit(100.0))
         )
         .select(
-            F.col("sap_plant_id"),
+            # F.col("sap_plant_id"),
             F.col("pipeline_process_date"),
             F.col("kafka_partition"),
             F.col("actual_count"),
@@ -384,7 +385,6 @@ def compute_offset_completeness(df: DataFrame) -> DataFrame:
             F.col("completeness_percentage")
         )
     )
-
     return df
 
 def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFrame, start_date:str, end_date:str) -> DataFrame:
@@ -413,7 +413,7 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
     full_missing_df = (
         calendar_df.join(
             stats_df,
-            ["sap_plant_id", "pipeline_process_date", "kafka_partition"],
+            ["pipeline_process_date", "kafka_partition"],
             "left"
         )
         .filter(F.col("actual_offsets").isNull())
@@ -425,7 +425,7 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
 
     return spark.createDataFrame([], FULL_MISSING_SCHEMA) if full_missing_df.limit(1).count() == 0 else full_missing_df
 
-def add_merged_plants(plant_mapping_df: DataFrame) -> DataFrame:
+# def add_merged_plants(plant_mapping_df: DataFrame) -> DataFrame:
     """
     Adds merged plant rows to the existing plant_mapping_df.
 
@@ -434,18 +434,18 @@ def add_merged_plants(plant_mapping_df: DataFrame) -> DataFrame:
     """
 
     # Create a set of unique merged rows (sap_plant_id, plant_name)
-    merged_plant_ids = [
-        ("3020-8640", "CEAP-JUP"),
-        ("369V-369W", "SZHP-WUJ")
-    ]
+    # merged_plant_ids = [
+    #     ("3020-8640", "CEAP-JUP"),
+    #     ("369V-369W", "SZHP-WUJ")
+    # ]
 
     # Convert to Spark DataFrame
-    merged_df = spark.createDataFrame(merged_plant_ids, ["sap_plant_id", "plant_name"])
+    # merged_df = spark.createDataFrame(merged_plant_ids, ["plant_name"])
 
     # Union with original mapping_df
-    updated_mapping_df = plant_mapping_df.unionByName(merged_df)
+    # updated_mapping_df = plant_mapping_df.unionByName(merged_df)
 
-    return updated_mapping_df
+    # return updated_mapping_df
 
 def calculate_completeness_metrics_for_tables(
         pipeline_name: str,
@@ -457,7 +457,7 @@ def calculate_completeness_metrics_for_tables(
         partition_column:str,
         kafka_partition: str,
         kafka_offset: str,
-        plant_mapping_df: DataFrame
+        # plant_mapping_df: DataFrame
 ) -> tuple[DataFrame, DataFrame]:
 
     """
@@ -492,36 +492,36 @@ def calculate_completeness_metrics_for_tables(
     compute_full_missing_df = compute_full_missing_record(stats_df, plant_partitions_df, start_date, end_date).cache()
 
     union_df = completeness_df.unionByName(compute_full_missing_df)
-    plant_mapping_df = add_merged_plants(plant_mapping_df)
+    # plant_mapping_df = add_merged_plants(plant_mapping_df)
 
     agg_df = (
         union_df
-        .join(F.broadcast(plant_mapping_df), "sap_plant_id")
+        # .join(F.broadcast(plant_mapping_df), "sap_plant_id")
         .select(
             F.lit(pipeline_name).alias("pipeline"),
-            "plant_name",
-            "sap_plant_id",
+            # "plant_name",
+            # "sap_plant_id",
             F.lit(input_table).alias("table_name"),
             "pipeline_process_date",
             "kafka_partition",
-            F.col("actual_count"),
-            F.col("missing_count"),
+            F.col("actual_count").alias("actual_kafka_offsets_count"),
+            F.col("missing_count").alias("missing_kafka_offsets_count"),
             "completeness_percentage"
         )
     )
 
-    if pipeline_name == 'SMT':
-        agg_df = agg_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
+    # if pipeline_name == 'SMT':
+    #     agg_df = agg_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
 
     detail_df = (
         union_df
         .filter(F.col("missing_count") > 0)
         .withColumn("missing_kafka_offsets", F.explode("missing_offsets"))
-        .join(F.broadcast(plant_mapping_df), "sap_plant_id")
+        # .join(F.broadcast(plant_mapping_df), "sap_plant_id")
         .select(
             F.lit(pipeline_name).alias("pipeline"),
-            "plant_name",
-            "sap_plant_id",
+            # "plant_name",
+            # "sap_plant_id",
             F.lit(input_table).alias("table_name"),
             "pipeline_process_date",
             "kafka_partition",
@@ -529,8 +529,8 @@ def calculate_completeness_metrics_for_tables(
         )
     )
 
-    if pipeline_name == 'SMT':
-        detail_df = detail_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
+    # if pipeline_name == 'SMT':
+    #     detail_df = detail_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
 
     return agg_df, detail_df
 
@@ -546,13 +546,13 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
         p["sap_plant_id"] for p in plants_config.values()
     ]
 
-    plant_mapping_df = (
-        spark.createDataFrame(
-            [(p["sap_plant_id"], name) for name, p in plants_config.items()],
-            ["sap_plant_id", "plant_name"]
-        )
-        .cache()
-    )
+    # plant_mapping_df = (
+    #     spark.createDataFrame(
+    #         [(p["sap_plant_id"], name) for name, p in plants_config.items()],
+    #         ["sap_plant_id", "plant_name"]
+    #     )
+    #     .cache()
+    # )
 
     pipelines = filter_pipelines(config["pipelines"])
 
@@ -574,14 +574,14 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
                 partition_column = pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column")),
                 kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
                 kafka_offset=pipeline_info.get("kafka_offset_column", "kafka_offset"),
-                plant_mapping_df=plant_mapping_df
+                # plant_mapping_df=plant_mapping_df
             )
         except ValueError as e:
             logger.warning(str(e))
             return None, None
 
     # Submit jobs
-    # A "future" is an object that represents the result of an asynchronous computation, like a placeholder that will hold the function’s output when ready.
+    # A "future" is an object that represents the result of an asynchronous computation, like a placeholder that will hold the function's output when ready.
     with ThreadPoolExecutor(max_workers=6) as executor:
         futures = [
             executor.submit(job_for_table, pipeline_name, table, pipeline_info)
@@ -632,8 +632,8 @@ def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table
     if output_table == aggregated_output_table:
         key_cols = [
             "pipeline",
-            "plant_name",
-            "sap_plant_id",
+            # "plant_name",
+            # "sap_plant_id",
             "pipeline_process_date",
             "table_name",
             "kafka_partition"
@@ -641,16 +641,13 @@ def merge_into_tables(df : DataFrame, output_table: str, aggregated_output_table
     else:
         key_cols = [
             "pipeline",
-            "plant_name",
-            "sap_plant_id",
+            # "plant_name",
+            # "sap_plant_id",
             "pipeline_process_date",
             "table_name",
             "kafka_partition",
             "missing_kafka_offsets"
         ]
-
-    # Remove sap_plant_id from merge keys for partitioning
-    key_cols = [c for c in key_cols if c != "sap_plant_id"]
 
     merge_condition = " AND ".join([f"target.{c} = source.{c}" for c in key_cols])
 
@@ -723,9 +720,10 @@ def main() -> None:
     config = load_config("plant_config.yml")
     aggregated_output_table = get_output_table_name(config, config_key="AGGREGATED_OUTPUT_TABLE")
     details_output_table = get_output_table_name(config, config_key="DETAILS_OUTPUT_TABLE")
-    create_monitoring_tables(spark,aggregated_output_table,details_output_table)
+    create_monitoring_tables(aggregated_output_table,details_output_table)
     final_agg_df, final_detail_df = process_all_pipeline_monitoring_data(config)
-    write_to_output_tables(aggregated_output_table,details_output_table,final_agg_df,final_detail_df)
+
+    # write_to_output_tables(aggregated_output_table,details_output_table,final_agg_df,final_detail_df)
 
     # Log end time
     log_end_time = datetime.now()
