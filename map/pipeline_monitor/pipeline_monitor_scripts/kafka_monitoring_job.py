@@ -167,72 +167,61 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
 
     return record
 
-def consume_mws_kafka_by_header(config: Dict, duration_seconds: int = 60) -> List[Dict]:
-    try:
-        from confluent_kafka import Consumer
-    except ImportError:
-        logger.warning("confluent_kafka not available, skipping MWS consumption")
+def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
+
+    if "MWS" not in config.get("pipelines", {}):
         return []
 
-    kafka_conf = {
-        "bootstrap.servers": "pkc-zm1d3d.westeurope.azure.confluent.cloud:9092",
-        "security.protocol": "SASL_SSL",
-        "sasl.mechanism": "PLAIN",
-        "sasl.username": dbutils.secrets.get(scope="byox-scope-mws", key="kafka-api-key"),
-        "sasl.password": dbutils.secrets.get(scope="byox-scope-mws", key="kafka-api-secret"),
-        "group.id": "mws-header-monitor",
-        "client.id": "mws-monitoring-job",
-        "auto.offset.reset": "latest",
-        "enable.auto.commit": False,
-        "session.timeout.ms": 45000,
-        "heartbeat.interval.ms": 15000,
-        "max.poll.interval.ms": 300000
-    }
+    topic = config["pipelines"]["MWS"]["tables"][0]["topic"]
 
-    consumer = Consumer(kafka_conf)
-    # get MWS topic
-    topic_template = config["pipelines"]["MWS"]["tables"][0]["topic"]
-    topic = topic_template.split("{")[0].rstrip(".")
+    df = (
+        spark.read
+        .format("kafka")
+        .option("kafka.bootstrap.servers", "pkc-zm1d3d.westeurope.azure.confluent.cloud:9092")
+        .option("subscribe", topic)
+        .option("startingOffsets", "latest")
+        .option("kafka.security.protocol", "SASL_SSL")
+        .option("kafka.sasl.mechanism", "PLAIN")
+        .option("kafka.sasl.username", dbutils.secrets.get(scope="byox-scope-mws", key="kafka-api-key"))
+        .option("kafka.sasl.password", dbutils.secrets.get(scope="byox-scope-mws", key="kafka-api-secret"))
+        .option("includeHeaders", "true")
+        .load()
+    )
 
-    consumer.subscribe([topic])
-    # sap_id → plant_name map
-    sap_map = {v["sap_plant_id"]: k for k, v in config["plants"].items()}
+    # extract plant_sap_id from headers
+    df_headers = df.selectExpr("""
+        CAST(
+            element_at(
+                filter(headers, x -> x.key = 'plant_sap_id'),
+                1
+            ).value AS STRING
+        ) as sap_plant_id,
+        LENGTH(value) as msg_size
+    """)
 
-    counts = defaultdict(int)
-    start = time.time()
-    logger.info("Starting MWS Kafka header consumption...")
+    # count + size per plant
+    df_agg = df_headers.groupBy("sap_plant_id").agg(
+        {"sap_plant_id": "count", "msg_size": "sum"}
+    ).withColumnRenamed("count(sap_plant_id)", "count") \
+     .withColumnRenamed("sum(msg_size)", "total_bytes")
 
-    while time.time() - start < duration_seconds:
-        msg = consumer.poll(1.0)
-        if msg is None or msg.error():
-            continue
+    rows = df_agg.collect()
 
-        headers = msg.headers()
-        plant_id = None
-
-        if headers:
-            for k, v in headers:
-                key = k.decode() if isinstance(k, bytes) else k
-                val = v.decode() if isinstance(v, bytes) else v
-
-                if key == "plant_sap_id":
-                    plant_id = val
-                    break
-
-        if plant_id:
-            counts[plant_id] += 1
-
-    consumer.close()
+    counts = {row["sap_plant_id"]: row["count"] for row in rows}
+    sizes = {row["sap_plant_id"]: row["total_bytes"] for row in rows}
 
     now = datetime.now()
     results = []
 
+    duration_seconds = 60  # same as before
+
     for plant_name, plant_info in config["plants"].items():
         sap_id = plant_info["sap_plant_id"]
-        count = counts.get(sap_id, 0)   # 🔥 default = 0
-        avg_msg_size_bytes = 1024  # 🔧 tune if needed
-        incoming_mb = (count * avg_msg_size_bytes) / (1024 * 1024)
 
+        count = counts.get(sap_id, 0)
+        total_bytes = sizes.get(sap_id, 0)
+
+        incoming_mb = total_bytes / (1024 * 1024)
 
         results.append({
             "pipeline": "MWS",
@@ -367,7 +356,7 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
     metrics_list: List[Dict[str, Any]] = run_async(fetch_all_metrics(config, current_time, interval, auth))
 
     #  ADD MWS header-based metrics
-    mws_metrics = consume_mws_kafka_by_header(config, duration_seconds=60)
+    mws_metrics = consume_mws_kafka_by_header(config)
 
     #  MERGE with existing API metrics
     metrics_list = metrics_list + mws_metrics
