@@ -354,6 +354,12 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
 
     metrics_list: List[Dict[str, Any]] = run_async(fetch_all_metrics(config, current_time, interval, auth))
 
+    #  ADD MWS header-based metrics
+    mws_metrics = consume_mws_kafka_by_header(config, duration_seconds=60)
+
+    #  MERGE with existing API metrics
+    metrics_list = metrics_list + mws_metrics
+
     if not metrics_list:
         logger.warning("No metrics fetched")
         return
