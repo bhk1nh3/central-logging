@@ -175,7 +175,7 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
     topic = config["pipelines"]["MWS"]["tables"][0]["topic"]
 
     df = (
-        spark.read
+        spark.readStream
         .format("kafka")
         .option("kafka.bootstrap.servers", "pkc-zm1d3d.westeurope.azure.confluent.cloud:9092")
         .option("subscribe", topic)
@@ -197,15 +197,34 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
             ).value AS STRING
         ) as sap_plant_id,
         LENGTH(value) as msg_size
-    """)
+    """).filter("sap_plant_id IS NOT NULL")
 
     # count + size per plant
     df_agg = df_headers.groupBy("sap_plant_id").agg(
-        {"sap_plant_id": "count", "msg_size": "sum"}
-    ).withColumnRenamed("count(sap_plant_id)", "count") \
-     .withColumnRenamed("sum(msg_size)", "total_bytes")
+            count("*").alias("count"),
+            sum("msg_size").alias("total_bytes")
+        )
 
-    rows = df_agg.collect()
+        #  streaming execution
+        query_name = f"mws_agg_{int(time.time())}"
+
+        query = (
+            df_agg.writeStream
+            .format("memory")
+            .queryName(query_name)
+            .outputMode("complete")
+            .start()
+        )
+
+    # ⏱️ run for 60 seconds
+    time.sleep(duration_seconds)
+
+    query.stop()
+
+    #  Now you can read as batch
+    result_df = spark.sql("SELECT * FROM mws_agg")
+
+    rows = result_df.collect()
 
     counts = {row["sap_plant_id"]: row["count"] for row in rows}
     sizes = {row["sap_plant_id"]: row["total_bytes"] for row in rows}
