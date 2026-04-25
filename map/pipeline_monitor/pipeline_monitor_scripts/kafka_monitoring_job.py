@@ -176,9 +176,17 @@ def consume_mws_kafka_by_header(config: Dict, duration_seconds: int = 60) -> Lis
 
     kafka_conf = {
         "bootstrap.servers": "pkc-zm1d3d.westeurope.azure.confluent.cloud:9092",
+        "security.protocol": "SASL_SSL",
+        "sasl.mechanism": "PLAIN",
+        "sasl.username": dbutils.secrets.get(scope="byox-scope-mws", key="kafka-api-key"),
+        "sasl.password": dbutils.secrets.get(scope="byox-scope-mws", key="kafka-api-secret"),
         "group.id": "mws-header-monitor",
+        "client.id": "mws-monitoring-job",
         "auto.offset.reset": "latest",
-        "enable.auto.commit": False
+        "enable.auto.commit": False,
+        "session.timeout.ms": 45000,
+        "heartbeat.interval.ms": 15000,
+        "max.poll.interval.ms": 300000
     }
 
     consumer = Consumer(kafka_conf)
