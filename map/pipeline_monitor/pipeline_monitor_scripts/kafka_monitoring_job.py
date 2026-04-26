@@ -16,6 +16,7 @@ from pyspark.sql.types import StructType, StructField, StringType, DoubleType, T
 from collections import defaultdict
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name, normalize_pipeline_config
+from pyspark.sql.functions import count, sum
 
 logger = setup_logging()
 
@@ -167,15 +168,15 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
 
     return record
 
+
 def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
 
-    # Skip if MWS not configured
     if "MWS" not in config.get("pipelines", {}):
         return []
 
-    duration_seconds = 60  # how long to consume stream
-
     topic = config["pipelines"]["MWS"]["tables"][0]["topic"]
+
+    duration_seconds = 60  # ✅ define early
 
     df = (
         spark.readStream
@@ -191,25 +192,25 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
         .load()
     )
 
-    # Extract plant_sap_id + message size
+    # ✅ FIXED HEADER EXTRACTION
     df_headers = df.selectExpr("""
         CAST(
             element_at(
                 filter(headers, x -> x.key = 'plant_sap_id'),
                 1
-            ).value AS STRING
+            )['value'] AS STRING
         ) as sap_plant_id,
         LENGTH(value) as msg_size
     """).filter("sap_plant_id IS NOT NULL")
 
-    # Aggregate counts + size
+    # aggregate
     df_agg = df_headers.groupBy("sap_plant_id").agg(
         count("*").alias("count"),
         sum("msg_size").alias("total_bytes")
     )
 
-    # Unique query name (avoid conflicts)
-    query_name = f"mws_agg_{int(time.time())}"
+    # ✅ FIX query name consistency
+    query_name = "mws_agg"
 
     query = (
         df_agg.writeStream
@@ -219,13 +220,13 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
         .start()
     )
 
-    # Run stream for defined duration
+    # run for 60 sec
     time.sleep(duration_seconds)
 
     query.stop()
 
-    # Read results from memory table
     result_df = spark.sql(f"SELECT * FROM {query_name}")
+
     rows = result_df.collect()
 
     counts = {row["sap_plant_id"]: row["count"] for row in rows}
