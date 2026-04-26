@@ -188,8 +188,12 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
         .option("startingOffsets", "latest")
         .option("kafka.security.protocol", "SASL_SSL")
         .option("kafka.sasl.mechanism", "PLAIN")
-        .option("kafka.sasl.username", dbutils.secrets.get(scope="byox-scope-mws", key="mwsapikey"))
-        .option("kafka.sasl.password", dbutils.secrets.get(scope="byox-scope-mws", key="mwsapisecret"))
+        .option(
+            "kafka.sasl.jaas.config",
+            f"""org.apache.kafka.common.security.plain.PlainLoginModule required
+            username="{dbutils.secrets.get(scope="byox-scope-mws", key="mwsapikey")}"
+            password="{dbutils.secrets.get(scope="byox-scope-mws", key="mwsapisecret")}";"""
+        )
         .option("includeHeaders", "true")
         .load()
     )
@@ -199,16 +203,25 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
         df
         .withColumn(
             "sap_plant_id",
-            expr("CAST(element_at(filter(headers, x -> x.key = 'plant_sap_id'), 1).value AS STRING)")
+            expr("""
+                CAST(
+                    element_at(
+                        transform(
+                            filter(headers, x -> x.key = 'plant_sap_id'),
+                            x -> x.value
+                        ),
+                        1
+                    ) AS STRING
+                )
+            """)
         )
-        .withColumn("msg_size", length(col("value")))
         .filter(col("sap_plant_id").isNotNull())
     )
+
 
     # aggregate
     df_agg = df_headers.groupBy("sap_plant_id").agg(
         count("*").alias("count"),
-        sum("msg_size").alias("total_bytes")
     )
 
     # ✅ FIX query name consistency
@@ -223,42 +236,36 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
     )
 
     # run for 60 sec
-    time.sleep(duration_seconds)
+        time.sleep(duration_seconds)
+        query.stop()
 
-    query.stop()
+        rows = spark.sql(f"SELECT * FROM {query_name}").collect()
 
-    result_df = spark.sql(f"SELECT * FROM {query_name}")
+        counts = {row["sap_plant_id"]: row["count"] for row in rows}
 
-    rows = result_df.collect()
+        logger.info(f"MWS header stream: {sum(counts.values())} messages across {len(counts)} plants in {duration_seconds}s")
 
-    counts = {row["sap_plant_id"]: row["count"] for row in rows}
-    sizes = {row["sap_plant_id"]: row["total_bytes"] for row in rows}
+        now = datetime.now()
+        results = []
 
-    now = datetime.now()
-    results = []
+        for plant_name, plant_info in config["plants"].items():
+            sap_id = plant_info["sap_plant_id"]
+            count_val = counts.get(sap_id)   # None if plant had no messages
 
-    for plant_name, plant_info in config["plants"].items():
-        sap_id = plant_info["sap_plant_id"]
+            results.append({
+                "pipeline":         "MWS",
+                "plant_name":       plant_name,
+                "topic":            topic,
+                "incoming_rate":    None,   # ← comes from Confluent API now
+                "outgoing_rate":    None,   # ← comes from Confluent API now
+                "received_records": float(count_val) if count_val is not None else None,  # ← headers only
+                "sent_records":     None,   # ← comes from Confluent API now
+                "retained_bytes":   None,   # ← comes from Confluent API now
+                "processed_at":     now,
+                "date":             now.date()
+            })
 
-        count_val = counts.get(sap_id, 0)
-        total_bytes = sizes.get(sap_id, 0)
-
-        incoming_mb = total_bytes / (1024 * 1024)
-
-        results.append({
-            "pipeline": "MWS",
-            "plant_name": plant_name,
-            "topic": topic,
-            "incoming_rate": round(incoming_mb * (3600 / duration_seconds), 4),
-            "outgoing_rate": None,
-            "received_records": float(count_val),
-            "sent_records": None,
-            "retained_bytes": None,
-            "processed_at": now,
-            "date": now.date()
-        })
-
-    return results
+        return results
 
 
 
@@ -282,9 +289,7 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
 
     async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
         for pipeline_name, pipeline_data in config["pipelines"].items():
-            # 🔥 skip MWS API (we use header instead)
-            if pipeline_name == "MWS":
-                continue
+
 
             table_configs = normalize_pipeline_config(pipeline_data)
 
@@ -380,21 +385,26 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
     #  ADD MWS header-based metrics
     mws_metrics = consume_mws_kafka_by_header(config)
 
-    #  MERGE with existing API metrics
-    metrics_list = metrics_list + mws_metrics
+    mws_received = {
+            r["plant_name"]: r["received_records"]
+            for r in mws_metrics
+        }
 
-    if not metrics_list:
-        logger.warning("No metrics fetched")
-        return
+        # Merge: fill received_records into MWS API records
+        for record in metrics_list:
+            if record["pipeline"] == "MWS" and record["plant_name"] in mws_received:
+                record["received_records"] = mws_received[record["plant_name"]]
 
-    logger.info(f"Collected {len(metrics_list)} metrics in-memory. Converting to Spark DataFrame...")
+        if not metrics_list:
+            logger.warning("No metrics fetched")
+            return
 
-    df = spark.createDataFrame(metrics_list, get_kafka_metrics_schema())
+        logger.info(f"Collected {len(metrics_list)} metrics. Converting to Spark DataFrame...")
 
-    logger.info(f"Writing {len(metrics_list)} records to Delta table '{output_table}'...")
-    df.write.format("delta").mode("append").saveAsTable(output_table)
+        df = spark.createDataFrame(metrics_list, get_kafka_metrics_schema())
+        df.write.format("delta").mode("append").saveAsTable(output_table)
 
-    logger.info(f"Successfully wrote {len(metrics_list)} records to '{output_table}'")
+        logger.info(f"Successfully wrote {len(metrics_list)} records to '{output_table}'")
 
 
 def main() -> None:
