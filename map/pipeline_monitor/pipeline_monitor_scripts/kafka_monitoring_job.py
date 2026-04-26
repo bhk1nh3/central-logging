@@ -236,23 +236,23 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
     )
 
     # run for 60 sec
-        time.sleep(duration_seconds)
-        query.stop()
+    time.sleep(duration_seconds)
+    query.stop()
 
-        rows = spark.sql(f"SELECT * FROM {query_name}").collect()
+    rows = spark.sql(f"SELECT * FROM {query_name}").collect()
 
-        counts = {row["sap_plant_id"]: row["count"] for row in rows}
+    counts = {row["sap_plant_id"]: row["count"] for row in rows}
 
-        logger.info(f"MWS header stream: {sum(counts.values())} messages across {len(counts)} plants in {duration_seconds}s")
+    logger.info(f"MWS header stream: {sum(counts.values())} messages across {len(counts)} plants in {duration_seconds}s")
 
-        now = datetime.now()
-        results = []
+    now = datetime.now()
+    results = []
 
-        for plant_name, plant_info in config["plants"].items():
-            sap_id = plant_info["sap_plant_id"]
-            count_val = counts.get(sap_id)   # None if plant had no messages
+    for plant_name, plant_info in config["plants"].items():
+        sap_id = plant_info["sap_plant_id"]
+        count_val = counts.get(sap_id)   # None if plant had no messages
 
-            results.append({
+        results.append({
                 "pipeline":         "MWS",
                 "plant_name":       plant_name,
                 "topic":            topic,
@@ -265,7 +265,7 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
                 "date":             now.date()
             })
 
-        return results
+    return results
 
 
 
