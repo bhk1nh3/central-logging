@@ -391,20 +391,20 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
         }
 
         # Merge: fill received_records into MWS API records
-        for record in metrics_list:
-            if record["pipeline"] == "MWS" and record["plant_name"] in mws_received:
-                record["received_records"] = mws_received[record["plant_name"]]
+    for record in metrics_list:
+        if record["pipeline"] == "MWS" and record["plant_name"] in mws_received:
+            record["received_records"] = mws_received[record["plant_name"]]
 
-        if not metrics_list:
-            logger.warning("No metrics fetched")
-            return
+    if not metrics_list:
+        logger.warning("No metrics fetched")
+        return
 
-        logger.info(f"Collected {len(metrics_list)} metrics. Converting to Spark DataFrame...")
+    logger.info(f"Collected {len(metrics_list)} metrics. Converting to Spark DataFrame...")
 
-        df = spark.createDataFrame(metrics_list, get_kafka_metrics_schema())
-        df.write.format("delta").mode("append").saveAsTable(output_table)
+    df = spark.createDataFrame(metrics_list, get_kafka_metrics_schema())
+    df.write.format("delta").mode("append").saveAsTable(output_table)
 
-        logger.info(f"Successfully wrote {len(metrics_list)} records to '{output_table}'")
+    logger.info(f"Successfully wrote {len(metrics_list)} records to '{output_table}'")
 
 
 def main() -> None:
