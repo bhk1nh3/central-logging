@@ -17,6 +17,8 @@ from collections import defaultdict
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name, normalize_pipeline_config
 from pyspark.sql.functions import count, sum
+from pyspark.sql.functions import col, expr, length
+
 
 logger = setup_logging()
 
@@ -192,16 +194,16 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
         .load()
     )
 
-    # ✅ FIXED HEADER EXTRACTION
-    df_headers = df.selectExpr("""
-        CAST(
-            element_at(
-                filter(headers, x -> x.key = 'plant_sap_id'),
-                1
-            ).value AS STRING
-        ) as sap_plant_id,
-        LENGTH(value) as msg_size
-    """).filter("sap_plant_id IS NOT NULL")
+
+    df_headers = (
+        df
+        .withColumn(
+            "sap_plant_id",
+            expr("CAST(element_at(filter(headers, x -> x.key = 'plant_sap_id'), 1).value AS STRING)")
+        )
+        .withColumn("msg_size", length(col("value")))
+        .filter(col("sap_plant_id").isNotNull())
+    )
 
     # aggregate
     df_agg = df_headers.groupBy("sap_plant_id").agg(
