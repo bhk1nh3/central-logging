@@ -169,8 +169,11 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
 
 def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
 
+    # Skip if MWS not configured
     if "MWS" not in config.get("pipelines", {}):
         return []
+
+    duration_seconds = 60  # how long to consume stream
 
     topic = config["pipelines"]["MWS"]["tables"][0]["topic"]
 
@@ -188,7 +191,7 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
         .load()
     )
 
-    # extract plant_sap_id from headers
+    # Extract plant_sap_id + message size
     df_headers = df.selectExpr("""
         CAST(
             element_at(
@@ -199,31 +202,30 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
         LENGTH(value) as msg_size
     """).filter("sap_plant_id IS NOT NULL")
 
-    # count + size per plant
+    # Aggregate counts + size
     df_agg = df_headers.groupBy("sap_plant_id").agg(
-            count("*").alias("count"),
-            sum("msg_size").alias("total_bytes")
-        )
+        count("*").alias("count"),
+        sum("msg_size").alias("total_bytes")
+    )
 
-        #  streaming execution
-        query_name = f"mws_agg_{int(time.time())}"
+    # Unique query name (avoid conflicts)
+    query_name = f"mws_agg_{int(time.time())}"
 
-        query = (
-            df_agg.writeStream
-            .format("memory")
-            .queryName(query_name)
-            .outputMode("complete")
-            .start()
-        )
+    query = (
+        df_agg.writeStream
+        .format("memory")
+        .queryName(query_name)
+        .outputMode("complete")
+        .start()
+    )
 
-    # ⏱️ run for 60 seconds
+    # Run stream for defined duration
     time.sleep(duration_seconds)
 
     query.stop()
 
-    #  Now you can read as batch
-    result_df = spark.sql("SELECT * FROM mws_agg")
-
+    # Read results from memory table
+    result_df = spark.sql(f"SELECT * FROM {query_name}")
     rows = result_df.collect()
 
     counts = {row["sap_plant_id"]: row["count"] for row in rows}
@@ -232,12 +234,10 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
     now = datetime.now()
     results = []
 
-    duration_seconds = 60  # same as before
-
     for plant_name, plant_info in config["plants"].items():
         sap_id = plant_info["sap_plant_id"]
 
-        count = counts.get(sap_id, 0)
+        count_val = counts.get(sap_id, 0)
         total_bytes = sizes.get(sap_id, 0)
 
         incoming_mb = total_bytes / (1024 * 1024)
@@ -248,7 +248,7 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
             "topic": topic,
             "incoming_rate": round(incoming_mb * (3600 / duration_seconds), 4),
             "outgoing_rate": None,
-            "received_records": float(count),
+            "received_records": float(count_val),
             "sent_records": None,
             "retained_bytes": None,
             "processed_at": now,
