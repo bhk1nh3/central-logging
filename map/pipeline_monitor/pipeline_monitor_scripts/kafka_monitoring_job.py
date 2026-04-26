@@ -198,7 +198,7 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
             element_at(
                 filter(headers, x -> x.key = 'plant_sap_id'),
                 1
-            )['value'] AS STRING
+            ).value AS STRING
         ) as sap_plant_id,
         LENGTH(value) as msg_size
     """).filter("sap_plant_id IS NOT NULL")
