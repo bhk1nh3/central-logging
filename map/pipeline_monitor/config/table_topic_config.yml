@@ -474,6 +474,7 @@ pipelines:
 
   Q_DAS:
     partitioned_date_column: "processDate"
+    plant_id_column: "sapPlantId"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.qdas_spc"
         exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
