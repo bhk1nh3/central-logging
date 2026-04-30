@@ -30,7 +30,7 @@ env:
   BUILD_CONFIG_FILE_NAME: build.properties.json
   BUILD_ARTIFACT_NAME: central-logging-image-build-artifact
   BUILD_ARGUMENTS: '--no-cache'
-  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring,bcr-de01.inside.bosch.cloud/centralized_logging/kafka_metrics_monitoring'
+  IMAGE_REPOSITORY_PATH: 'bcr-de01.inside.bosch.cloud/centralized_logging/index_storage_monitoring'
 
   # Enable manual runs from actions atab
   workflow_dispatch:
@@ -124,10 +124,6 @@ jobs:
 
       - name: Execute Index Storage monitoring test cases
         working-directory: ./monitoring_scripts/index_storage_monitoring/
-        run: python run_tests.py
-
-      - name: Execute Kafka Metrics monitoring test cases
-        working-directory: ./monitoring_scripts/kafka_metrics_monitoring/
         run: python run_tests.py
 
       - name: print current version
