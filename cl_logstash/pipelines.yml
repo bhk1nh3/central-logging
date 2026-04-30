@@ -1,14 +1,8 @@
-- pipeline.id: vm_stats
-  path.config: "${LOGSTASH_BASE}/pipeline/vm_stats.conf"
-  queue.type: persisted
 - pipeline.id: python_app_logs
   path.config: "${LOGSTASH_BASE}/pipeline/python_app.conf"
   queue.type: persisted
 - pipeline.id: image_pipeline
   path.config: "${LOGSTASH_BASE}/pipeline/image_pipeline.conf"
-  queue.type: persisted
-- pipeline.id: index_storage_report
-  path.config: "${LOGSTASH_BASE}/pipeline/index_storage_report.conf"
   queue.type: persisted
 - pipeline.id: vasapi_stream
   path.config: "${LOGSTASH_BASE}/pipeline/vasapi_stream.conf"
