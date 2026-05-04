@@ -10,33 +10,33 @@ ENV LOGSTASH_DEBUG=false \
     ADAPTER_STARTUP_SOURCE_INDEX="adapter_startup_source" \
     ADAPTER_AIMODELSERVER_INDEX="adapter_stream_ai_scoring" \
     # WEBSCADA STREAM CONFIGURATION
-    WEBSCADA_STREAM_INDEX="webscada_stream" \
+    #WEBSCADA_STREAM_INDEX="webscada_stream" \
         #HDFS MONITORING CONFIGURATION
-    HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
-    HDFS_MONITOR_RADAR_INDEX="hdfs_monitor_radar"\
-    HDFS_MONITOR_WEBSCADA_INDEX="hdfs_monitor_webscada"\
-    HDFS_ALERT_INDEX="hdfs_alerts_index"\
+#    HDFS_MONITOR_MES_INDEX="hdfs_monitor_mes"\
+#    HDFS_MONITOR_RADAR_INDEX="hdfs_monitor_radar"\
+#    HDFS_MONITOR_WEBSCADA_INDEX="hdfs_monitor_webscada"\
+#    HDFS_ALERT_INDEX="hdfs_alerts_index"\
     # VASAPI STREAM CONFIGURATION
     VASAPI_STREAM_INDEX="vasapi_stream" \
     #DATA PUBLISHER CONFIGURATION
     DATAPUBLISHER_INDEX="data_publisher_index" \
-    IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
-    IMAGE_PIPELINEV2_INDEX="image_pipelinev2_logs"\
-    SHIFTBOOK_INDEX="shiftbook_logs"\
-    SHIFTBOOK_FOLDER_MONITOR_INDEX="shiftbook_folder_logs"\
-    #TPT_LOGS_INDEX="tpt_logs"\
-    TPTLOGS_INDEX="tptlogs_index"\
-    TASK_LOGS_INDEX="task_logs"\
-    RBEM_WINLOG_INDEX="rbem_winlog_logs"\
-      INDEX_STORAGE_REPORT_INDEX="index_storage_report"\
-    KPILOGS_INDEX="kpi_logs_index"\
-    TABLEAU_VIEW_INDEX="tableau_view_index"\
-    PYTHON_APP_INDEX="python_apps_logs"\
-    PYTHON_PROD_APP_INDEX="python_prod_app_logs"\
-    VM_STATS_INDEX="vm_stats_index"\
-    PRTV2_INDEX="prtv2_logs"\
-    CATENAX_APP_INDEX="catenax_apps_logs"\
-    KAFKA_METRICS_INDEX="kafka_metrics_index"\
+   IMAGE_PIPELINE_INDEX="image_pipeline_logs"\
+#   IMAGE_PIPELINEV2_INDEX="image_pipelinev2_logs"\
+#    SHIFTBOOK_INDEX="shiftbook_logs"\
+#    SHIFTBOOK_FOLDER_MONITOR_INDEX="shiftbook_folder_logs"\
+#    TPT_LOGS_INDEX="tpt_logs"\
+#    TPTLOGS_INDEX="tptlogs_index"\
+#    TASK_LOGS_INDEX="task_logs"\
+#    RBEM_WINLOG_INDEX="rbem_winlog_logs"\
+      #INDEX_STORAGE_REPORT_INDEX="index_storage_report"\
+#    KPILOGS_INDEX="kpi_logs_index"\
+#    TABLEAU_VIEW_INDEX="tableau_view_index"\
+      PYTHON_APP_INDEX="python_apps_logs"\
+#    PYTHON_PROD_APP_INDEX="python_prod_app_logs"\
+#    VM_STATS_INDEX="vm_stats_index"\
+#    PRTV2_INDEX="prtv2_logs"\
+#    CATENAX_APP_INDEX="catenax_apps_logs"\
+#    KAFKA_METRICS_INDEX="kafka_metrics_index"\
     VIRTUAL_ENV=/opt/venv
 
 # Setup curl
