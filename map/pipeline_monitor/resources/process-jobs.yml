@@ -243,7 +243,7 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
             source: WORKSPACE
             parameters:
-              - INCLUDE=AtlasCopco,OPP,HybridOpticalBonding,TransferAutomold,CLDA
+              - INCLUDE=OPP,HybridOpticalBonding,TransferAutomold,CLDA
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-64-8lts-sn
 
