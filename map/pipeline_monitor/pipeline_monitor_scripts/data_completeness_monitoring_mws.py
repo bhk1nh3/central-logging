@@ -237,7 +237,9 @@ def compute_kafka_offset_stats(
     if not spark.catalog.tableExists(input_table):
         raise ValueError(f"Table {input_table} does not exist")
 
-    filtered_df,start_date,end_date = apply_date_filter(partition_column,granularity,pipeline)
+    input_df = spark.table(input_table)
+
+    filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline)
     #filtered_df,start_date,end_date = apply_date_filter(partition_column,granularity,pipeline,5) pass lookback_days if required for range of dates
 
     # handling tables without kafka_partition
