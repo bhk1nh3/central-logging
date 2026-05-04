@@ -21,8 +21,8 @@ logger = setup_logging()
 def get_schemas() -> tuple[StructType, StructType, StructType] :
     """
     Defining schemas of the output tables.
-    The following columns are fetched from the pipelines : pipeline, sap_plant_id, table_name, pipeline_process_date
-    plant_name is fetched after mapping with sap_plant_id in plant_config.yml
+    The following columns are fetched from the pipelines : pipeline, table_name, pipeline_process_date
+    is fetched after mapping with plant_config.yml
     """
     aggregated_schema = StructType([
         StructField("pipeline", StringType(), True, {"comment": "Pipeline name"}),
@@ -109,7 +109,7 @@ def create_monitoring_tables(aggregated_output_table : str, details_output_table
     )
     USING DELTA
     PARTITIONED BY (pipeline, pipeline_process_date)
-    COMMENT 'Table contains missing Kafka offsets per plant, pipeline, and table'
+    COMMENT 'Table contains missing Kafka offsets per pipeline, kafka_partition and table'
     """)
 
     logger.info(f"Monitoring table created or already exists: {details_output_table}")
@@ -211,8 +211,6 @@ def compute_kafka_offset_stats(
         pipeline: str,
         input_table: str,
         granularity:str,
-        plant_id_list: list[str],
-        plant_id_column: str,
         pipeline_process_date: str,
         partition_column: str,
         kafka_offset: str,
@@ -224,8 +222,6 @@ def compute_kafka_offset_stats(
     @param pipeline: Pipeline name
     @param input_table: Source table name
     @param granularity : partition type, mentioned in config. ( yearly, monthly, daily )
-    @param plant_id_list: List of plant IDs to include
-    @param plant_id_column: Column name for plant ID
     @param pipeline_process_date: Timestamp/date column for pipeline processing
     @param partition_column : Partition year column name
     @param kafka_offset: Kafka offset column name
@@ -238,23 +234,11 @@ def compute_kafka_offset_stats(
     spark.conf.set("spark.sql.optimizer.dynamicPartitionPruning", "true")
     spark.conf.set("spark.sql.shuffle.partitions", 25)
 
-    # SMT plant ID mapping
-    # TODO [PJASC-15658]: SMT - separate Multi plant events Kafka topic
-    merge_map = {
-        "3020": "3020-8640",
-        "8640": "3020-8640",
-        "369V": "369V-369W",
-        "369W": "369V-369W"
-    }
-    mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
-
     if not spark.catalog.tableExists(input_table):
         raise ValueError(f"Table {input_table} does not exist")
 
-    input_df = spark.table(input_table).filter(F.col(plant_id_column).isin(plant_id_list))
-
-    filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline)
-    #filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline,5) pass lookback_days if required for range of dates
+    filtered_df,start_date,end_date = apply_date_filter(partition_column,granularity,pipeline)
+    #filtered_df,start_date,end_date = apply_date_filter(partition_column,granularity,pipeline,5) pass lookback_days if required for range of dates
 
     # handling tables without kafka_partition
     if kafka_partition not in filtered_df.columns:
@@ -291,7 +275,7 @@ def compute_kafka_offset_stats(
         )
     )
 
-    # Create a window specification for partitioning by 'sap_plant_id','kafka_partition' and ordering by 'pipeline_process_date' to compute min based on previous_dates
+    # Create a window specification for partitioning by 'kafka_partition' and ordering by 'pipeline_process_date' to compute min based on previous_dates
     window_spec = (
         Window
         .partitionBy( "kafka_partition")
@@ -410,20 +394,10 @@ def compute_full_missing_record(stats_df: DataFrame, plant_partitions_df: DataFr
 
     return spark.createDataFrame([], FULL_MISSING_SCHEMA) if full_missing_df.limit(1).count() == 0 else full_missing_df
 
-# def add_merged_plants(plant_mapping_df: DataFrame) -> DataFrame:
-    """
-    Adds merged plant rows to the existing plant_mapping_df.
-
-    @param : plant_mapping_df (DataFrame): Original mapping DataFrame with columns ["sap_plant_id", "plant_name"]
-    @return : Updated plant_mapping_df including merged plant rows
-    """
-
 def calculate_completeness_metrics_for_tables(
         pipeline_name: str,
         input_table: str,
         granularity: str,
-        plant_id_column: str,
-        included_plants: list[str],
         pipeline_process_date: str,
         partition_column:str,
         kafka_partition: str,
@@ -436,13 +410,9 @@ def calculate_completeness_metrics_for_tables(
     @param pipeline_name: Name of the pipeline
     @param input_table: Name of the input table
     @param granularity : partition type, mentioned in config. ( yearly, monthly, daily )
-    @param plant_id_column: Name of the plant ID column
-    @param included_plants: List of included_plants to include
     @param pipeline_process_date: Name of the pipeline processing date column
     @param kafka_partition : Name of the Kafka partition column
     @param kafka_offset: Name of the Kafka offset column
-    @param plant_mapping_df: DataFrame containing plant mappings
-
     @return: Tuple of aggregated and detailed results DataFrames
     """
 
@@ -450,8 +420,6 @@ def calculate_completeness_metrics_for_tables(
         pipeline=pipeline_name,
         input_table=input_table,
         granularity=granularity,
-        plant_id_list=included_plants,
-        plant_id_column=plant_id_column,
         pipeline_process_date=pipeline_process_date,
         partition_column=partition_column,
         kafka_partition=kafka_partition,
@@ -462,7 +430,6 @@ def calculate_completeness_metrics_for_tables(
     compute_full_missing_df = compute_full_missing_record(stats_df, plant_partitions_df, start_date, end_date).cache()
 
     union_df = completeness_df.unionByName(compute_full_missing_df)
-    # plant_mapping_df = add_merged_plants(plant_mapping_df)
 
     agg_df = (
         union_df
@@ -499,11 +466,6 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
     @param config: Configuration dictionary containing pipeline details
     @return: Tuple of aggregated and detailed results DataFrames
     """
-    plants_config = config["plants"]
-    included_plants = [
-        p["sap_plant_id"] for p in plants_config.values()
-    ]
-
     pipelines = filter_pipelines(config["pipelines"])
 
     all_agg, all_detail = [], []
@@ -511,20 +473,15 @@ def process_all_pipeline_monitoring_data(config: dict) -> tuple[DataFrame, DataF
 
     def job_for_table(pipeline_name: str, table_info: dict, pipeline_info: dict):
 
-        if not included_plants:
-            return None, None
         try:
             return calculate_completeness_metrics_for_tables(
                 pipeline_name=pipeline_name,
                 input_table=table_info["name"],
                 granularity=table_info.get("partition_type",pipeline_info.get("partition_type")),
-                plant_id_column=pipeline_info.get("plant_id_column", "sap_plant_id"),
-                included_plants=included_plants,
                 pipeline_process_date=pipeline_info.get("pipeline_process_timestamp_column"),
                 partition_column = pipeline_info.get("partition_column",pipeline_info.get("pipeline_process_timestamp_column")),
                 kafka_partition=pipeline_info.get("kafka_partition_column", "kafka_partition"),
                 kafka_offset=pipeline_info.get("kafka_offset_column", "kafka_offset"),
-                # plant_mapping_df=plant_mapping_df
             )
         except ValueError as e:
             logger.warning(str(e))
