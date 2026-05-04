@@ -243,13 +243,24 @@ def test_process_kafka_metrics_monitoring_success(mock_spark, mock_dataframe_cha
 
     config = {
         "metrics": {"incoming_rate": "metric1"},
-        "plants": {"PlantA": "planta"},
+        "plants": {
+            "PlantA": {
+                "sap_plant_id": "0001",
+                "kafka_name": "planta"
+            }
+        },
         "pipelines": {"Pipeline1": {"topics": [{"name": "test.topic", "exclude_plants": [], "plant_specific": {}}]}}
     }
     output_table = "catalog.schema.table"
 
-    with patch('map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.fetch_all_metrics',
-               new_callable=AsyncMock) as mock_fetch_all:
+    with patch(
+        'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.fetch_all_metrics',
+        new_callable=AsyncMock
+    ) as mock_fetch_all, \
+         patch(
+             'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.consume_mws_kafka_by_header',
+             return_value={}
+         ):
         mock_fetch_all.return_value = [
             {
                 "pipeline": "Pipeline1",

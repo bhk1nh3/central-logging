@@ -16,7 +16,7 @@ from pyspark.sql.types import StructType, StructField, StringType, DoubleType, T
 from collections import defaultdict
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name, normalize_pipeline_config
-from pyspark.sql.functions import count, sum
+from pyspark.sql.functions import count, sum as spark_sum
 from pyspark.sql.functions import col, expr, length
 
 
@@ -172,27 +172,41 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
 
 
 def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
+    """
+    Read Kafka messages for the MWS pipeline (last 1 hour), extract plant SAP IDs
+    from headers, and compute per-plant message count and total message size.
+    @param config: Configuration dictionary containing pipeline and Kafka details.
+    @return: Dictionary mapping SAP plant IDs to aggregated stats (count, bytes).
+
+    """
 
     if "MWS" not in config.get("pipelines", {}):
         return []
 
     topic = config["pipelines"]["MWS"]["tables"][0]["topic"]
 
-    duration_seconds = 60  # ✅ define early
+    #duration_seconds = 60
+    end_time = datetime.now()
+    start_time = end_time - timedelta(hours=1)
+
+    logger.info(f"Reading MWS Kafka data from {start_time} to {end_time}")
 
     df = (
-        spark.readStream
+        spark.read
         .format("kafka")
         .option("kafka.bootstrap.servers", "pkc-zm1d3d.westeurope.azure.confluent.cloud:9092")
         .option("subscribe", topic)
-        .option("startingOffsets", "latest")
+        .option("startingTimestamp", int(start_time.timestamp() * 1000))
+        .option("endingTimestamp", int(end_time.timestamp() * 1000))
         .option("kafka.security.protocol", "SASL_SSL")
         .option("kafka.sasl.mechanism", "PLAIN")
         .option(
             "kafka.sasl.jaas.config",
-            f"""org.apache.kafka.common.security.plain.PlainLoginModule required
-            username="{dbutils.secrets.get(scope="byox-scope-mws", key="mwsapikey")}"
-            password="{dbutils.secrets.get(scope="byox-scope-mws", key="mwsapisecret")}";"""
+            (
+                "kafkashaded.org.apache.kafka.common.security.plain.PlainLoginModule required "
+                f'username="{dbutils.secrets.get(scope="byox-scope-mws", key="mwsapikey")}" '
+                f'password="{dbutils.secrets.get(scope="byox-scope-mws", key="mwsapisecret")}";'
+            )
         )
         .option("includeHeaders", "true")
         .load()
@@ -215,57 +229,27 @@ def consume_mws_kafka_by_header(config: Dict) -> List[Dict]:
                 )
             """)
         )
+        .withColumn("msg_size", length(col("value").cast("string")).cast("long"))
         .filter(col("sap_plant_id").isNotNull())
     )
 
-
     # aggregate
     df_agg = df_headers.groupBy("sap_plant_id").agg(
-        count("*").alias("count"),
+            count("*").alias("count"),
+            spark_sum("msg_size").alias("total_bytes")
     )
 
-    # ✅ FIX query name consistency
-    query_name = "mws_agg"
+    rows = df_agg.collect()
 
-    query = (
-        df_agg.writeStream
-        .format("memory")
-        .queryName(query_name)
-        .outputMode("complete")
-        .start()
-    )
+    # Map SAP ID → stats
+    mws_stats = {}
+    for row in rows:
+        mws_stats[row["sap_plant_id"]] = {
+                "count": int(row["count"]) if row["count"] is not None else 0,
+                "bytes": int(row["total_bytes"]) if row["total_bytes"] is not None else 0
+        }
 
-    # run for 60 sec
-    time.sleep(duration_seconds)
-    query.stop()
-
-    rows = spark.sql(f"SELECT * FROM {query_name}").collect()
-
-    counts = {row["sap_plant_id"]: row["count"] for row in rows}
-
-    logger.info(f"MWS header stream: {sum(counts.values())} messages across {len(counts)} plants in {duration_seconds}s")
-
-    now = datetime.now()
-    results = []
-
-    for plant_name, plant_info in config["plants"].items():
-        sap_id = plant_info["sap_plant_id"]
-        count_val = counts.get(sap_id)   # None if plant had no messages
-
-        results.append({
-                "pipeline":         "MWS",
-                "plant_name":       plant_name,
-                "topic":            topic,
-                "incoming_rate":    None,   # ← comes from Confluent API now
-                "outgoing_rate":    None,   # ← comes from Confluent API now
-                "received_records": float(count_val) if count_val is not None else None,  # ← headers only
-                "sent_records":     None,   # ← comes from Confluent API now
-                "retained_bytes":   None,   # ← comes from Confluent API now
-                "processed_at":     now,
-                "date":             now.date()
-            })
-
-    return results
+    return mws_stats
 
 
 
@@ -289,6 +273,20 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
 
     async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
         for pipeline_name, pipeline_data in config["pipelines"].items():
+            if pipeline_name == "MWS":
+                    # ✅ MWS has one shared topic — fetch API metrics ONCE, fan out to plants
+                    topic_name = pipeline_data["tables"][0]["topic"]
+                    tasks.append(
+                        fetch_topic_metrics(
+                            session, topic_name,
+                            kafka_config["kafka_cluster_id"],
+                            interval, kafka_config["api_url"],
+                            basic_auth, kafka_config,
+                            "MWS", "__mws_shared__",  # single placeholder plant
+                            current_time
+                        )
+                    )
+                    continue
 
 
             table_configs = normalize_pipeline_config(pipeline_data)
@@ -378,22 +376,58 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
         dbutils.secrets.get(scope="byox-scope-ops", key="byox-ops-kafka-api-secret"),
     )
 
-    logger.info("Starting async metrics collection")
+     #  ADD MWS header-based metrics
+    logger.info("Starting MWS header stream")
+    mws_stats  = consume_mws_kafka_by_header(config)
 
+    logger.info("Starting async metrics collection")
     metrics_list: List[Dict[str, Any]] = run_async(fetch_all_metrics(config, current_time, interval, auth))
 
-    #  ADD MWS header-based metrics
-    mws_metrics = consume_mws_kafka_by_header(config)
+    # Extract the single MWS API record (placeholder plant)
+    mws_api_record = next((r for r in metrics_list if r["pipeline"] == "MWS"), None)
 
-    mws_received = {
-            r["plant_name"]: r["received_records"]
-            for r in mws_metrics
-        }
+    # Remove the placeholder MWS record from the list
+    metrics_list = [r for r in metrics_list if r["pipeline"] != "MWS"]
 
-        # Merge: fill received_records into MWS API records
-    for record in metrics_list:
-        if record["pipeline"] == "MWS" and record["plant_name"] in mws_received:
-            record["received_records"] = mws_received[record["plant_name"]]
+    sap_to_plant = {
+        v["sap_plant_id"]: k for k, v in config["plants"].items()
+    }
+
+    plant_stats = {}
+    for sap_id, stats in mws_stats.items():
+        plant_name = sap_to_plant.get(sap_id)
+        if plant_name:
+            plant_stats[plant_name] = stats
+
+    total_bytes = sum(v["bytes"] for v in plant_stats.values() if v["bytes"])
+    total_incoming = mws_api_record.get("incoming_rate") if mws_api_record else None
+
+    if mws_api_record:
+        for plant_name in config["plants"]:
+            stat = plant_stats.get(plant_name)
+            count_val = float(stat["count"]) if stat and stat["count"] is not None else None
+            bytes_val = stat["bytes"] if stat else None
+
+            # Calculate plant-level incoming_rate
+            if bytes_val and total_bytes and total_incoming:
+                plant_incoming = round(float((bytes_val / total_bytes) * total_incoming), 4)
+            else:
+                plant_incoming = None
+
+            metrics_list.append({
+                    "pipeline":         "MWS",
+                    "plant_name":       plant_name,
+                    "topic":            mws_api_record["topic"],
+                    "incoming_rate": plant_incoming,
+                    "outgoing_rate":    mws_api_record.get("outgoing_rate"),
+                    "retained_bytes":   mws_api_record.get("retained_bytes"),
+                    "sent_records":     mws_api_record.get("sent_records"),
+                    "received_records": count_val,
+                    "processed_at":     mws_api_record["processed_at"],
+                    "date":             mws_api_record["processed_at"].date()
+                })
+    else:
+        logger.warning("No MWS API record found — MWS rows will be missing from output")
 
     if not metrics_list:
         logger.warning("No metrics fetched")
