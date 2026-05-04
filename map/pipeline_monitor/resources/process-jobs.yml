@@ -229,7 +229,7 @@ resources:
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-64-8lts-sn
 
-        - task_key: data_completeness_others # MMWS pipeline
+        - task_key: data_completeness_mws # MMWS pipeline
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring_mws.py
             source: WORKSPACE
