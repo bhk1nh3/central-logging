@@ -722,7 +722,8 @@ def main() -> None:
     details_output_table = get_output_table_name(config, config_key="DETAILS_OUTPUT_TABLE")
     create_monitoring_tables(spark,aggregated_output_table,details_output_table)
     final_agg_df, final_detail_df = process_all_pipeline_monitoring_data(config)
-#     write_to_output_tables(aggregated_output_table,details_output_table,final_agg_df,final_detail_df)
+
+    write_to_output_tables(aggregated_output_table,details_output_table,final_agg_df,final_detail_df)
 
     # Log end time
     log_end_time = datetime.now()
