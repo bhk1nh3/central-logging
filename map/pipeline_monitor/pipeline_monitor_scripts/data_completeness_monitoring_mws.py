@@ -137,7 +137,7 @@ def apply_date_filter(
     - end_date   = today - 1
     - start_date = end_date - (lookback_days - 1)
 
-    Date format for tables:
+    Date handling for tables:
         yearly  → yyyy
         monthly → yyyy-MM
         daily   → yyyy-MM-dd
