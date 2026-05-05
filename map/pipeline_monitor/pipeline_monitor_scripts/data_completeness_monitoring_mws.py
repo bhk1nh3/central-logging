@@ -137,12 +137,7 @@ def apply_date_filter(
     - end_date   = today - 1
     - start_date = end_date - (lookback_days - 1)
 
-    SMT tables:
-        yearly  → yyyy-01-01
-        monthly → yyyy-MM-01
-        daily   → yyyy-MM-dd
-
-    Non-SMT tables:
+    Date format for tables:
         yearly  → yyyy
         monthly → yyyy-MM
         daily   → yyyy-MM-dd
@@ -153,16 +148,25 @@ def apply_date_filter(
 
     col_type = dict(df.dtypes)[date_col]
 
-    # SMT PIPELINE (normalized partitions)
-    if pipeline == "SMT":
+    # Timestamp column → convert to date, then range filter
+    if col_type == "timestamp":
+        filtered_df = df.filter(
+            F.to_date(F.col(date_col)).between(start_date, end_date)
+        )
 
+    elif col_type == "date":
+        filtered_df = df.filter(
+            F.col(date_col).between(start_date, end_date)
+        )
+
+    else:
         if granularity == "yearly":
-            start_val = start_date.replace(month=1, day=1).strftime("%Y-%m-%d")
-            end_val = end_date.replace(month=1, day=1).strftime("%Y-%m-%d")
+            start_val = start_date.strftime("%Y")
+            end_val = end_date.strftime("%Y")
 
         elif granularity == "monthly":
-            start_val = start_date.replace(day=1).strftime("%Y-%m-%d")
-            end_val = end_date.replace(day=1).strftime("%Y-%m-%d")
+            start_val = start_date.strftime("%Y-%m")
+            end_val = end_date.strftime("%Y-%m")
 
         elif granularity == "daily":
             start_val = start_date.strftime("%Y-%m-%d")
@@ -172,38 +176,6 @@ def apply_date_filter(
             raise ValueError(f"Unsupported granularity: {granularity}")
 
         filtered_df = df.filter(F.col(date_col).isin(start_val, end_val))
-
-    # NON-SMT PIPELINE
-    else:
-
-        # Timestamp column → convert to date, then range filter
-        if col_type == "timestamp":
-            filtered_df = df.filter(
-                F.to_date(F.col(date_col)).between(start_date, end_date)
-            )
-
-        elif col_type == "date":
-            filtered_df = df.filter(
-                F.col(date_col).between(start_date, end_date)
-            )
-
-        else:
-            if granularity == "yearly":
-                start_val = start_date.strftime("%Y")
-                end_val = end_date.strftime("%Y")
-
-            elif granularity == "monthly":
-                start_val = start_date.strftime("%Y-%m")
-                end_val = end_date.strftime("%Y-%m")
-
-            elif granularity == "daily":
-                start_val = start_date.strftime("%Y-%m-%d")
-                end_val = end_date.strftime("%Y-%m-%d")
-
-            else:
-                raise ValueError(f"Unsupported granularity: {granularity}")
-
-            filtered_df = df.filter(F.col(date_col).isin(start_val, end_val))
 
     return filtered_df, start_date, end_date
 
@@ -241,11 +213,6 @@ def compute_kafka_offset_stats(
 
     filtered_df,start_date,end_date = apply_date_filter(input_df,partition_column,granularity,pipeline)
     #filtered_df,start_date,end_date = apply_date_filter(partition_column,granularity,pipeline,5) pass lookback_days if required for range of dates
-
-    # handling tables without kafka_partition
-    if kafka_partition not in filtered_df.columns:
-        logger.info(f"Column {kafka_partition} not found in {input_table}. Creating with 0 value.")
-        filtered_df = filtered_df.withColumn(kafka_partition, F.lit(0))
 
     # using to_date() to maintain "pipeline_process_date" in date format for all pipelines
     base_df = (
