@@ -282,20 +282,20 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
             if pipeline_data.get("shared_topic"):
                 topic_name = pipeline_data["tables"][0]["topic"]
 
-                    tasks.append(
-                        fetch_topic_metrics(
-                            session,
-                            topic_name,
-                            kafka_config["kafka_cluster_id"],
-                            interval,
-                            kafka_config["api_url"],
-                            basic_auth,
-                            kafka_config,
-                            pipeline_name,
-                            "__shared__",
-                            current_time
-                        )
-                    )
+                tasks.append(
+                     fetch_topic_metrics(
+                          session,
+                          topic_name,
+                          kafka_config["kafka_cluster_id"],
+                          interval,
+                          kafka_config["api_url"],
+                          basic_auth,
+                          kafka_config,
+                          pipeline_name,
+                          "__shared__",
+                          current_time
+                     )
+                )
 
                     continue
             table_configs = normalize_pipeline_config(pipeline_data)
