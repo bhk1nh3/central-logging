@@ -171,7 +171,7 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
     return record
 
 
-def consume_mws_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
+def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
     """
     Read Kafka messages for the MWS pipeline (last 1 hour), extract plant SAP IDs
     from headers, and compute per-plant message count and total message size.
