@@ -214,7 +214,6 @@ def consume_mws_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
         .load()
     )
 
-
     df_headers = (
         df
         .withColumn(
