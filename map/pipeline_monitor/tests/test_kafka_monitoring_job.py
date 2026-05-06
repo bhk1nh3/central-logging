@@ -258,7 +258,7 @@ def test_process_kafka_metrics_monitoring_success(mock_spark, mock_dataframe_cha
         new_callable=AsyncMock
     ) as mock_fetch_all, \
          patch(
-             'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.consume_mws_kafka_by_header',
+             'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.consume_kafka_by_header',
              return_value={}
          ):
         mock_fetch_all.return_value = [
