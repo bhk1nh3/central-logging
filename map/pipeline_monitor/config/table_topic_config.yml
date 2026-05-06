@@ -42,12 +42,19 @@ kafka_config:
     received_records: "io.confluent.kafka.server/received_records"
     sent_records: "io.confluent.kafka.server/sent_records"
     retained_bytes: "io.confluent.kafka.server/retained_bytes"
+  bootstrap_servers: "pkc-zm1d3d.westeurope.azure.confluent.cloud:9092"
+  security_protocol: "SASL_SSL"
+  sasl_mechanism: "PLAIN"
+  secret_scope: "byox-scope-mws"
+  api_key: "mwsapikey"
+  api_secret: "mwsapisecret"
 
 pipelines:
 
   MWS:
     shared_topic: true
     partitioned_date_column: "result_date"
+    header_key: "plant_sap_id"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
         topic: "kfkhwshared00.kfkhwshared00.stream.mws.all.json.processed"
