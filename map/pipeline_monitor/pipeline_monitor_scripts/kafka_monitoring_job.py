@@ -234,14 +234,14 @@ def consume_mws_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
         .filter(col("sap_plant_id").isNotNull())
     )
 
-"""
-     Convert the aggregated rows into a dictionary.
-     Each row contains data for one SAP plant.
-     We store:
-       key   → SAP plant ID
-       value → message count and total message size
-     If any value is null, we replace it with 0.
-  """
+
+    #Convert the aggregated rows into a dictionary.
+    #Each row contains data for one SAP plant.
+    #We store:
+    #   key   → SAP plant ID
+    #   value → message count and total message size
+    # If any value is null, we replace it with 0.
+
     df_agg = df_headers.groupBy("sap_plant_id").agg(
             count("*").alias("count"),
             spark_sum("msg_size").alias("total_bytes")
