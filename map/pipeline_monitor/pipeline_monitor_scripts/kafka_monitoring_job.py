@@ -259,8 +259,6 @@ def consume_mws_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
 
     return stats
 
-
-
 async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, interval: str,
                             auth: Tuple[str, str]) -> List[Dict[str, Any]]:
     """

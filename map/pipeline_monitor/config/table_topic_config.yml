@@ -59,7 +59,6 @@ pipelines:
       - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
         topic: "kfkhwshared00.kfkhwshared00.stream.mws.all.json.processed"
         exclude_plants: ["CaP","BhP", "RtP1", "BueP", "FeP","AdP"]
-        
 
   MATDB:
     partitioned_date_column: "pipeline_process_ts"
