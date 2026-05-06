@@ -182,7 +182,7 @@ def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
     pipeline_conf = config["pipelines"][pipeline_name]
     kafka_conf = config["kafka_config"]
 
-    # ✅ Skip pipelines without header_key
+    #  Skip pipelines without header_key
     header_key = pipeline_conf.get("header_key")
     if not header_key:
         return {}
