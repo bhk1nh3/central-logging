@@ -297,7 +297,7 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
                      )
                 )
 
-                    continue
+                continue
             table_configs = normalize_pipeline_config(pipeline_data)
 
             for table_config in table_configs:
