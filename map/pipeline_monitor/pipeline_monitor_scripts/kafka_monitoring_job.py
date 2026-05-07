@@ -509,7 +509,7 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
                 "plant_name": plant_name,
                 "topic": shared_record["topic"],
                 "incoming_rate": plant_incoming,
-                "outgoing_rate": plant_outgoing,,
+                "outgoing_rate": plant_outgoing,
                 "received_records": count_val,
                 "sent_records": plant_sent,
                 "retained_bytes": plant_retained,
