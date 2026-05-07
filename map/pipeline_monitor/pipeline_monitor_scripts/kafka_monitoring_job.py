@@ -476,8 +476,8 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
             # proportional incoming rate
             if bytes_val and total_bytes:
                 ratio = bytes_val / total_bytes
-                plant_incoming = round(
-                    (ratio * total_incoming,4)
+                plant_incoming = (
+                    round(ratio * total_incoming,4)
                     if total_outgoing is not None
                             else None
                 )
@@ -509,10 +509,10 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
                 "plant_name": plant_name,
                 "topic": shared_record["topic"],
                 "incoming_rate": plant_incoming,
-                "outgoing_rate": shared_record.get("outgoing_rate"),
+                "outgoing_rate": plant_outgoing,,
                 "received_records": count_val,
-                "sent_records": shared_record.get("sent_records"),
-                "retained_bytes": shared_record.get("retained_bytes"),
+                "sent_records": plant_sent,
+                "retained_bytes": plant_retained,
                 "processed_at": shared_record["processed_at"],
                 "date": shared_record["processed_at"].date()
             })
