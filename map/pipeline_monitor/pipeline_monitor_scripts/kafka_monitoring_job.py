@@ -416,28 +416,104 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
     }
 
     for pipeline_name, pipeline_stats in all_header_stats.items():
+        # Find the shared API metrics row
+        shared_record = next(
+            (
+                r for r in metrics_list
+                if r["pipeline"] == pipeline_name
+                and r["plant_name"] == "__shared__"
+            ),
+            None
+        )
 
-        for sap_id, stat in pipeline_stats.items():
+        # Remove shared placeholder row
+        metrics_list = [
+            r for r in metrics_list
+            if not (
+                r["pipeline"] == pipeline_name
+                and r["plant_name"] == "__shared__"
+            )
+        ]
+
+        if not shared_record:
+            logger.warning(f"No shared record found for {pipeline_name}")
+            continue
+
+        # Convert SAP IDs -> plant names
+        plant_stats = {}
+
+        for sap_id, stats in pipeline_stats.items():
             plant_name = sap_to_plant.get(sap_id)
 
-            if not plant_name:
-                continue
+            if plant_name:
+                plant_stats[plant_name] = stats
+
+        # Calculate total bytes for proportional split
+        total_bytes = sum(
+            v["bytes"]
+            for v in plant_stats.values()
+            if v["bytes"]
+        )
+
+        total_incoming = shared_record.get("incoming_rate")
+        total_outgoing = shared_record.get("outgoing_rate")
+        total_sent = shared_record.get("sent_records")
+        total_retained = shared_record.get("retained_bytes")
+
+        # Create plant-level rows
+        for plant_name in config["plants"]:
+
+            stat = plant_stats.get(plant_name)
+
+            count_val = (
+                float(stat["count"])
+                if stat and stat["count"] is not None
+                else None
+            )
+
+            bytes_val = stat["bytes"] if stat else None
+
+            # proportional incoming rate
+            if bytes_val and total_bytes and total_incoming:
+                plant_incoming = round(
+                    (bytes_val / total_bytes) * total_incoming,
+                    4
+                )
+                plant_outgoing = (
+                     round(ratio * total_outgoing, 4)
+                     if total_outgoing is not None
+                     else None
+                )
+
+                plant_sent = (
+                     round(ratio * total_sent, 4)
+                     if total_sent is not None
+                     else None
+                )
+
+                plant_retained = (
+                    round(ratio * total_retained, 4)
+                    if total_retained is not None
+                    else None
+                )
+            else:
+                plant_incoming = None
+                plant_outgoing = None
+                plant_sent = None
+                plant_retained = None
 
             metrics_list.append({
                 "pipeline": pipeline_name,
                 "plant_name": plant_name,
-                "topic": None,
-                "incoming_rate": None,
-                "outgoing_rate": None,
-                "retained_bytes": None,
-                "sent_records": None,
-                "received_records": float(stat["count"]) if stat["count"] else None,
-                "processed_at": current_time,
-                "date": current_time.date()
+                "topic": shared_record["topic"],
+                "incoming_rate": plant_incoming,
+                "outgoing_rate": shared_record.get("outgoing_rate"),
+                "received_records": count_val,
+                "sent_records": shared_record.get("sent_records"),
+                "retained_bytes": shared_record.get("retained_bytes"),
+                "processed_at": shared_record["processed_at"],
+                "date": shared_record["processed_at"].date()
             })
-
-    else:
-        logger.warning("No  API record found —  rows will be missing from output")
 
     if not metrics_list:
         logger.warning("No metrics fetched")
