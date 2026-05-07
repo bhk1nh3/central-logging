@@ -230,7 +230,7 @@ def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
         df
         .withColumn(
             "sap_plant_id",
-            expr("""
+            expr(f"""
                 CAST(
                     element_at(
                         transform(
