@@ -194,6 +194,24 @@ def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
 
     logger.info(f"Reading MWS Kafka data from {start_time} to {end_time}")
 
+    # --- Secure secrets handling ---
+    secret_scope = kafka_conf["secret_scope"]
+
+    username = dbutils.secrets.get(
+        scope=secret_scope,
+        key=kafka_conf["api_key"]
+    )
+
+    password = dbutils.secrets.get(
+        scope=secret_scope,
+        key=kafka_conf["api_secret"]
+    )
+
+    sasl_config = (
+        f'kafkashaded.org.apache.kafka.common.security.plain.PlainLoginModule '
+        f'required username="{username}" password="{password}";'
+    )
+
     df = (
         spark.read
         .format("kafka")
@@ -203,13 +221,7 @@ def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
         .option("endingTimestamp", int(end_time.timestamp() * 1000))
         .option("kafka.security.protocol", kafka_conf["security_protocol"])
         .option("kafka.sasl.mechanism", kafka_conf["sasl_mechanism"])
-        .option(
-            "kafka.sasl.jaas.config",
-            (
-                "kafkashaded.org.apache.kafka.common.security.plain.PlainLoginModule required "
-                f'kafkashaded.org.apache.kafka.common.security.plain.PlainLoginModule required username="{dbutils.secrets.get(scope=kafka_conf["secret_scope"], key=kafka_conf["api_key"])}" password="{dbutils.secrets.get(scope=kafka_conf["secret_scope"], key=kafka_conf["api_secret"])}";'
-            )
-        )
+        .option("kafka.sasl.jaas.config", sasl_config)
         .option("includeHeaders", "true")
         .load()
     )
