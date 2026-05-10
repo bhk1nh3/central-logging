@@ -373,6 +373,8 @@ pipelines:
 
   MES-PIVOTING:
     partitioned_date_column: "result_date"
+    monitoring_type: "mes_sync"
+    mode: "sequential"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.*_process_.*$"
         exclude_plants: ["MdP", "JuP", "SzhP", "WujP", "HtvP", "BrgP", "PgP", "CeaP", "BhP", "RtP1", "BueP", "FeP", "AdP"]
