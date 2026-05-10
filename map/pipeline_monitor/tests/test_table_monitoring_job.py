@@ -131,8 +131,8 @@ def test_discover_tables_from_pattern_success(mock_spark, monkeypatch):
     assert len(result) == 2
     tables = [r["table"] for r in result]
 
-    assert "catalog.schema.test_table_1" in result
-    assert "catalog.schema.test_table_2" in result
+    assert "catalog.schema.test_table_1" in tables
+    assert "catalog.schema.test_table_2" in tables
 
 def test_discover_tables_extracts_mes_metadata(mock_spark,monkeypatch):
     inject_spark(monkeypatch, mock_spark)
