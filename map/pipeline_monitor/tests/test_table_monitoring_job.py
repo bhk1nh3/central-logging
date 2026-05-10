@@ -135,7 +135,6 @@ def test_discover_tables_from_pattern_success(mock_spark, monkeypatch):
     assert "catalog.schema.test_table_2" in result
 
 def test_discover_tables_extracts_mes_metadata(mock_spark,monkeypatch):
-
     inject_spark(monkeypatch, mock_spark)
 
     mock_table = MagicMock()
