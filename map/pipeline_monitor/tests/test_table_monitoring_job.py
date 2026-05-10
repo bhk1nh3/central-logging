@@ -129,8 +129,31 @@ def test_discover_tables_from_pattern_success(mock_spark, monkeypatch):
     result = table_monitoring_job.discover_tables_from_pattern("catalog.schema.test_*")
 
     assert len(result) == 2
+    tables = [r["table"] for r in result]
+
     assert "catalog.schema.test_table_1" in result
     assert "catalog.schema.test_table_2" in result
+
+def test_discover_tables_extracts_mes_metadata(mock_spark,monkeypatch):
+
+    inject_spark(monkeypatch, mock_spark)
+
+    mock_table = MagicMock()
+    mock_table.name = "1760_nhopc09_process_204"
+
+    mock_spark.catalog.listTables.return_value = [mock_table]
+
+    result = table_monitoring_job.discover_tables_from_pattern("catalog.schema.*_process_*")
+
+    assert len(result) == 1
+
+    table_info = result[0]
+
+    assert table_info["table"] == ("catalog.schema.1760_nhopc09_process_204")
+
+    assert table_info["sap_plant_id"] == "1760"
+    assert table_info["mes_source"] == "nhopc09"
+    assert table_info["process_number"] == "204"
 
 
 def test_create_monitoring_table_success(mock_spark, monkeypatch):
