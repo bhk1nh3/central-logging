@@ -223,12 +223,17 @@ def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plan
         logger.exception(f"[{table_name}] Data presence monitoring FAILED")
         raise
 
-def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, process_reference_df: DataFrame=None, parameter_df: DataFrame = None):
+def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame, output_table: str,  process_reference_df: DataFrame=None, parameter_df: DataFrame = None):
     process_table = table_config["table"]
 
     if process_reference_df is None:
         logger.warning(f"[{pipeline_name}] process_reference_df is None")
         return
+
+    if parameter_df is None:
+        logger.warning(f"[{pipeline_name}] parameter_df is None. Skipping.")
+        return
+
 
     logger.info(f"[{process_table}] Starting MES sync monitoring")
 
@@ -298,36 +303,10 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, process_
             .join(filtered_parameter_df, "line_number", "left")
         )
 
-        mismatched_df = (
-            comparison_df
-            .filter(
-                F.col("process_timestamp")
-                != F.col("parameter_timestamp")
-            )
-            .select(
-                F.lit(pipeline_name).alias("pipeline"),
-
-                F.lit(sap_plant_id).alias("sap_plant_id"),
-
-                F.concat(
-                    F.lit(process_table),
-                    F.lit(" [Line="),
-                    F.col("line_number").cast("string"),
-                    F.lit("]")
-                ).alias("table_name"),
-
-                F.least(
-                    F.col("process_timestamp"),
-                    F.col("parameter_timestamp")
-                ).alias("last_modified"),
-
-                F.current_timestamp().alias("current_timestamp"),
-
-                F.lit(60).alias("threshold_minutes"),
-
-                F.current_date().alias("date")
-            )
+        mismatched_df = (comparison_df.filter(
+            F.col("process_timestamp")!= F.col("parameter_timestamp")
         )
+
 
         mismatch_count = mismatched_df.count()
 
@@ -335,44 +314,45 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, process_
             logger.info(f"[{process_table}] All lines are synced")
             return
 
-        # ==========================================================
-        # Add plant_name
-        # ==========================================================
-
-        result_df = (
+        alert_df = (
             mismatched_df
+            .select(
+                 F.lit(pipeline_name).alias("pipeline"),
+                 F.lit(sap_plant_id).alias("sap_plant_id"),
+                 F.concat(
+                    F.lit(process_table),
+                    F.lit(" [Line="),
+                    F.col("line_number").cast("string"),
+                    F.lit("]")
+                 ).alias("table_name"),
+                 F.least(
+                    F.col("process_timestamp"),
+                    F.col("parameter_timestamp")
+                 ).alias("last_modified"),
+                 F.current_timestamp().alias("current_timestamp"),
+                 F.lit(60).alias("threshold_minutes"),
+                 F.current_date().alias("date")
+            )
             .join(plant_mapping_df, "sap_plant_id", "left")
             .select(
-                "pipeline",
-                "plant_name",
-                "sap_plant_id",
-                "table_name",
-                "last_modified",
-                "current_timestamp",
-                "threshold_minutes",
-                "date"
+                        "pipeline",
+                        "plant_name",
+                        "sap_plant_id",
+                        "table_name",
+                        "last_modified",
+                        "current_timestamp",
+                        "threshold_minutes",
+                        "date"
             )
         )
 
-        # ==========================================================
-        # Write alerts
-        # ==========================================================
-
-        (
-            result_df.write
-            .format("delta")
-            .mode("append")
-            .option("mergeSchema", "true")
-            .saveAsTable(output_table)
-        )
-
-        logger.warning(
-            f"[{process_table}] {mismatch_count} mismatched lines found"
-        )
+        alert_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+        logger.warning(f"[{process_table}] {mismatch_count} mismatched line(s) found. Alerts written.")
 
     except Exception:
         logger.exception(f"[{process_table}] MES sync monitoring FAILED")
         raise
+
 
 
 def process_single_table(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame,
@@ -490,46 +470,33 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
 
     pipelines = filter_pipelines(config["pipelines"])
     process_reference_table = config.get("process_reference_table")
+    parameter_table = config.get("parameter_table")
 
     process_reference_df = None
     parameter_df = None
 
-    if process_reference_table:
+    if process_reference_table and parameter_table:
+        logger.info("Loading and caching shared reference tables for MES sync monitoring")
+
         process_reference_df = (
-            spark.read.table(process_reference_table)
-                .select(
-                    "process_number",
-                    "mes_instance",
-                    "line_number"
-                )
+                spark.read.table(process_reference_table)
+                .select("process_number", "mes_instance", "line_number")
                 .distinct()
                 .cache()
         )
-
-        process_reference_df.count()
-
-        parameter_table = (
-             "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_dp_parameter_results"
-        )
+        process_reference_df.count()  # materialise cache
 
         last_2days = (datetime.now() - timedelta(days=2)).date()
-
         parameter_df = (
-               spark.read.table(parameter_table)
-               .filter(F.col("result_date") >= F.lit(last_2days))
-               .select(
-                    "mes_source",
-                    "process_number",
-                    "sap_plant_id",
-                    "line_number",
-                    "result_timestamp"
-               )
-               .cache()
+                spark.read.table(parameter_table)
+                .filter(F.col("result_date") >= F.lit(last_2days))
+                .select("mes_source", "process_number", "sap_plant_id", "line_number", "result_timestamp")
+                .cache()
         )
-
-        parameter_df.count()
+        parameter_df.count()  # materialise cache
 
     logger.info(f"Processing {len(pipelines)} pipelines")
+
 
     for pipeline_name, pipeline_data in pipelines.items():
         execution_mode = pipeline_data.get("mode", "parallel").lower()
@@ -551,12 +518,6 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                     skipped_count += 1
                     logger.error(f"[{table_config['table']}] FAILED: {e}", exc_info=True)
         else:
-            process_reference_df = spark.table(process_reference_table)
-            parameter_df = spark.table(parameter_table)
-            process_reference_df.cache()
-            parameter_df.cache()
-            process_reference_df.count()
-            parameter_df.count()
 
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 futures = {}
@@ -576,6 +537,9 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                             process_mes_sync_monitoring,
                             pipeline_name,
                             table_config,
+                            plants,
+                            plant_mapping_df,
+                            output_table,
                             process_reference_df,
                             parameter_df
                         )
