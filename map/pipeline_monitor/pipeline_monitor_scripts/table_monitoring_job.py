@@ -506,7 +506,16 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
         if execution_mode == "sequential":
             for table_config in table_configs:
                 try:
-                    process_single_table(pipeline_name, table_config, plants, plant_mapping_df,
+                    if monitoring_type == "mes_sync":
+                        process_mes_sync_monitoring(
+                            pipeline_name,
+                            table_config,
+                            plants,
+                            plant_mapping_df,
+                            output_table
+                        )
+                    else:
+                        process_single_table(pipeline_name, table_config, plants, plant_mapping_df,
                                          output_table, plant_id_col, threshold, timestamp_col)
                     processed_count += 1
                 except Exception as e:
@@ -525,15 +534,6 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                               output_table,
                               plant_id_col
                           )
-                    elif monitoring_type == "mes_sync":
-                        future = executor.submit(
-                            process_mes_sync_monitoring,
-                            pipeline_name,
-                            table_config,
-                            plants,
-                            plant_mapping_df,
-                            output_table
-                        )
                     else:
                         future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
                                      output_table, plant_id_col, threshold, timestamp_col)
