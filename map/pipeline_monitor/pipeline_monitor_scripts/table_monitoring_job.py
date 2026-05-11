@@ -338,7 +338,9 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
             )
         )
 
-        if mismatched_df.limit(1).count() == 0:
+        mismatch_count = mismatched_df.count()
+
+        if mismatch_count == 0:
             logger.info(f"[{process_table}] All lines are synced")
             return
 
