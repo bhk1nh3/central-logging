@@ -13,6 +13,9 @@ resources:
     pipeline-monitoring-orchestrator:
       name: Pipeline Monitoring Orchestrator
       description: Orchestrates pipeline monitor, kafka monitor, and table-topic mapping in sequence.
+      tags:
+        pipeline_name: ${var.byox_space_name}
+        pipeline_type: batch
       queue:
         enabled: true
       max_concurrent_runs: 1
@@ -71,14 +74,16 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+            cluster_type: all-purpose
             node_type_id: Standard_D4d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
+            spark_conf: {"spark.databricks.cluster.profile":"map"}
             is_single_node: true
-            num_workers: 1
+            num_workers: 0
     smt-pipeline-monitoring-orchestrator:
       name: SMT Pipeline Monitoring Orchestrator
       description: Orchestrates pipeline monitor, table-topic mapping in sequence for SMT.
@@ -126,14 +131,16 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+            cluster_type: all-purpose
             node_type_id: Standard_D8d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
+            spark_conf: {"spark.databricks.cluster.profile":"map"}
             is_single_node: true
-            num_workers: 1
+            num_workers: 0
     smt-nd-tables-monitoring:
       name: SMT ND Tables Monitoring
       description: Job runs everyday once to check ND tables status.
@@ -165,14 +172,16 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+            cluster_type: all-purpose
             node_type_id: Standard_D8d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
+            spark_conf: {"spark.databricks.cluster.profile":"map"}
             is_single_node: true
-            num_workers: 1
+            num_workers: 0
     table-size-monitor-setup:
       name: Table Size Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
@@ -201,14 +210,16 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+            cluster_type: all-purpose
             node_type_id: Standard_D4d_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
+            spark_conf: {"spark.databricks.cluster.profile":"map"}
             is_single_node: true
-            num_workers: 1
+            num_workers: 0
     data-completeness-setup:
       name: Data Completeness Setup
       description: Initial setup of tables, views and others for the all pipeline monitor.
@@ -255,6 +266,7 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+            cluster_type: all-purpose
             node_type_id: Standard_E8_v3
             runtime_engine: STANDARD
             enable_elastic_disk: true
@@ -293,6 +305,7 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+            cluster_type: all-purpose
             node_type_id: Standard_E8_v3
             runtime_engine: STANDARD
             enable_elastic_disk: true
