@@ -223,8 +223,12 @@ def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plan
         logger.exception(f"[{table_name}] Data presence monitoring FAILED")
         raise
 
-def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame, output_table: str, process_reference_df: DataFrame):
+def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame, output_table: str, process_reference_df: DataFrame=None):
     process_table = table_config["table"]
+
+    if process_reference_df is None:
+        logger.warning(f"[{pipeline_name}] process_reference_df is None")
+        return
 
     logger.info(f"[{process_table}] Starting MES sync monitoring")
 
@@ -492,14 +496,17 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
     )
 
     pipelines = filter_pipelines(config["pipelines"])
-    process_reference_table = config["process_reference_table"]
+    process_reference_table = config.get("process_reference_table")
 
-    process_reference_df = (
+    process_reference_df = None
+
+    if process_reference_table:
+        process_reference_df = (
             spark.read.table(process_reference_table)
             .cache()
         )
 
-    process_reference_df.count()
+        process_reference_df.count()
 
     logger.info(f"Processing {len(pipelines)} pipelines")
 
