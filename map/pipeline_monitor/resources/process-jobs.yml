@@ -14,7 +14,7 @@ resources:
       name: Pipeline Monitoring Orchestrator
       description: Orchestrates pipeline monitor, kafka monitor, and table-topic mapping in sequence.
       tags:
-        pipeline_name: ${var.byox_space_name}
+        pipeline_name: ${var.pipeline_monitoring_orchestrator}
         pipeline_type: batch
       queue:
         enabled: true
@@ -87,6 +87,9 @@ resources:
     smt-pipeline-monitoring-orchestrator:
       name: SMT Pipeline Monitoring Orchestrator
       description: Orchestrates pipeline monitor, table-topic mapping in sequence for SMT.
+      tags:
+        pipeline_name: ${var.smt_monitoring_orchestrator}
+        pipeline_type: batch
       queue:
         enabled: true
       max_concurrent_runs: 1
@@ -144,6 +147,9 @@ resources:
     smt-nd-tables-monitoring:
       name: SMT ND Tables Monitoring
       description: Job runs everyday once to check ND tables status.
+      tags:
+        pipeline_name: ${var.smt_nd_monitoring_orchestrator}
+        pipeline_type: batch
       queue:
         enabled: true
       max_concurrent_runs: 1

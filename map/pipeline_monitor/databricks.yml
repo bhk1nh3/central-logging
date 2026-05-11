@@ -36,6 +36,15 @@ variables:
   byox_space_name:
     description: The Databricks space name of the BYOX use case to implement the tagging policy.
     default: "ops"
+  pipeline_monitoring_orchestrator:
+    description: Job for monitoring the tables
+    default: "pipeline-monitoring-orchestrator"
+  smt_monitoring_orchestrator:
+    description: Job for monitoring the tables
+    default: "smt-monitoring-orchestrator"
+  smt_nd_monitoring_orchestrator:
+    description: Job for monitoring the tables
+    default: "smt-nd-monitoring-orchestrator"
 # These are the default workspace settings
 workspace:
   root_path: /Workspace/Users/${workspace.current_user.userName}/bundles/${bundle.name}
