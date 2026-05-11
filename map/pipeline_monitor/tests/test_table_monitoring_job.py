@@ -21,6 +21,7 @@ def sample_config():
     """Sample configuration for testing."""
     return {
         "table_monitoring_output": "x_ops_raw_structured.shared_pipeline_monitoring",
+        "process_reference_table":"test_catalog.test_schema.process_reference",
         "plants": {
             "AnP": {"sap_plant_id": "0850"},
             "HtvP": {"sap_plant_id": "6580"},
