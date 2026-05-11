@@ -303,10 +303,12 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
             .join(filtered_parameter_df, "line_number", "left")
         )
 
-        mismatched_df = (comparison_df.filter(
-            F.col("process_timestamp")!= F.col("parameter_timestamp")
-        )
+        mismatched_df = (
+            comparison_df.filter(
+                F.col("process_timestamp")!= F.col("parameter_timestamp")
 
+            )
+        )
 
         mismatch_count = mismatched_df.count()
 
