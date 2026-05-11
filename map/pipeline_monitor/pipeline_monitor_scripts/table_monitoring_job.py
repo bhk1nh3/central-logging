@@ -253,7 +253,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
         # ==========================================================
 
         valid_lines_df = (
-            spark.read.table(process_reference_table)
+            process_reference_df
             .filter(F.col("process_number") == process_number)
             .filter(F.col("mes_instance") == mes_source)
             .select("line_number")
@@ -264,8 +264,11 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
         # Process timestamps
         # ==========================================================
 
+        last_2days = (datetime.now() - timedelta(days=2)).date()
+
         process_df = (
             spark.read.table(process_table)
+            .filter(F.col("result_date") >= F.lit(last_2days))
             .groupBy("line_number")
             .agg(
                 F.max("result_timestamp")
@@ -279,6 +282,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
 
         parameter_df = (
             spark.read.table(parameter_table)
+            .filter(F.col("result_date") >= F.lit(last_2days))
             .filter(F.col("mes_source") == mes_source)
             .filter(F.col("process_number") == process_number)
             .filter(F.col("sap_plant_id") == sap_plant_id)
@@ -330,9 +334,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
             )
         )
 
-        mismatch_count = mismatched_df.count()
-
-        if mismatch_count == 0:
+        if mismatched_df.limit(1).count() == 0:
             logger.info(f"[{process_table}] All lines are synced")
             return
 
@@ -437,7 +439,6 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     try:
         spark.catalog.clearCache()
         gc.collect()
-        time.sleep(0.2)
     except Exception as e:
         logger.warning(f"Cleanup failed after table {input_table}: {e}")
 
@@ -476,7 +477,7 @@ def extract_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[Di
     return plant_id_column, threshold_minutes, timestamp_column, table_config_list
 
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
+def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 3) -> None:
     """
     Process all tables in pipelines concurrently or sequentially depending on pipeline mode and write monitoring data.
 
@@ -506,16 +507,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
         if execution_mode == "sequential":
             for table_config in table_configs:
                 try:
-                    if monitoring_type == "mes_sync":
-                        process_mes_sync_monitoring(
-                            pipeline_name,
-                            table_config,
-                            plants,
-                            plant_mapping_df,
-                            output_table
-                        )
-                    else:
-                        process_single_table(pipeline_name, table_config, plants, plant_mapping_df,
+                    process_single_table(pipeline_name, table_config, plants, plant_mapping_df,
                                          output_table, plant_id_col, threshold, timestamp_col)
                     processed_count += 1
                 except Exception as e:
@@ -534,6 +526,16 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                               output_table,
                               plant_id_col
                           )
+                    elif monitoring_type == "mes_sync":
+
+                        future = executor.submit(
+                            process_mes_sync_monitoring,
+                            pipeline_name,
+                            table_config,
+                            plants,
+                            plant_mapping_df,
+                            output_table
+                        )
                     else:
                         future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
                                      output_table, plant_id_col, threshold, timestamp_col)
