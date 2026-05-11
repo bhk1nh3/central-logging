@@ -223,7 +223,7 @@ def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plan
         logger.exception(f"[{table_name}] Data presence monitoring FAILED")
         raise
 
-def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame, output_table: str, process_reference_df: DataFrame=None, parameter_df: DataFrame = None):
+def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, process_reference_df: DataFrame=None, parameter_df: DataFrame = None):
     process_table = table_config["table"]
 
     if process_reference_df is None:
@@ -551,6 +551,13 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                     skipped_count += 1
                     logger.error(f"[{table_config['table']}] FAILED: {e}", exc_info=True)
         else:
+            process_reference_df = spark.table(process_reference_table)
+            parameter_df = spark.table(parameter_table)
+            process_reference_df.cache()
+            parameter_df.cache()
+            process_reference_df.count()
+            parameter_df.count()
+
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 futures = {}
                 for table_config in table_configs:
@@ -569,10 +576,8 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                             process_mes_sync_monitoring,
                             pipeline_name,
                             table_config,
-                            plants,
-                            plant_mapping_df,
-                            output_table,
-                            process_reference_df
+                            process_reference_df,
+                            parameter_df
                         )
                     else:
                         future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
