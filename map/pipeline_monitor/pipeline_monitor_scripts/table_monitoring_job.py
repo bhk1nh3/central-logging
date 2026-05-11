@@ -223,7 +223,7 @@ def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plan
         logger.exception(f"[{table_name}] Data presence monitoring FAILED")
         raise
 
-def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame, output_table: str, process_reference_df: DataFrame=None):
+def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame, output_table: str, process_reference_df: DataFrame=None, parameter_df: DataFrame = None):
     process_table = table_config["table"]
 
     if process_reference_df is None:
@@ -243,14 +243,6 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
                 f"[{process_table}] Missing parsed metadata. Skipping."
             )
             return
-
-        parameter_table = (
-            "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_dp_parameter_results"
-        )
-
-        process_reference_table = (
-            "bmlpdp_x_me_emea_p.x_mesx_harmonization.process_reference"
-        )
 
         # ==========================================================
         # Valid line numbers from process_reference
@@ -284,9 +276,8 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
         # Parameter timestamps
         # ==========================================================
 
-        parameter_df = (
-            spark.read.table(parameter_table)
-            .filter(F.col("result_date") >= F.lit(last_2days))
+        filtered_parameter_df = (
+            parameter_df
             .filter(F.col("mes_source") == mes_source)
             .filter(F.col("process_number") == process_number)
             .filter(F.col("sap_plant_id") == sap_plant_id)
@@ -304,7 +295,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
         comparison_df = (
             valid_lines_df
             .join(process_df, "line_number", "left")
-            .join(parameter_df, "line_number", "left")
+            .join(filtered_parameter_df, "line_number", "left")
         )
 
         mismatched_df = (
@@ -501,14 +492,42 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
     process_reference_table = config.get("process_reference_table")
 
     process_reference_df = None
+    parameter_df = None
 
     if process_reference_table:
         process_reference_df = (
             spark.read.table(process_reference_table)
-            .cache()
+                .select(
+                    "process_number",
+                    "mes_instance",
+                    "line_number"
+                )
+                .distinct()
+                .cache()
         )
 
         process_reference_df.count()
+
+        parameter_table = (
+             "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_dp_parameter_results"
+        )
+
+        last_2days = (datetime.now() - timedelta(days=2)).date()
+
+        parameter_df = (
+               spark.read.table(parameter_table)
+               .filter(F.col("result_date") >= F.lit(last_2days))
+               .select(
+                    "mes_source",
+                    "process_number",
+                    "sap_plant_id",
+                    "line_number",
+                    "result_timestamp"
+               )
+               .cache()
+        )
+
+        parameter_df.count()
 
     logger.info(f"Processing {len(pipelines)} pipelines")
 
