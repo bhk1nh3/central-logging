@@ -138,7 +138,7 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            spark_conf: {"spark.databricks.cluster.profile":"map"}
+            spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
             num_workers: 0
     smt-nd-tables-monitoring:
@@ -179,7 +179,7 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            spark_conf: {"spark.databricks.cluster.profile":"map"}
+            spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
             num_workers: 0
     table-size-monitor-setup:
@@ -217,7 +217,7 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
-            spark_conf: {"spark.databricks.cluster.profile":"map"}
+            spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
             num_workers: 0
     data-completeness-setup:
