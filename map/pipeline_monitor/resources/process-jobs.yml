@@ -81,6 +81,7 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
+            policy_id: ${var.cluster_policy_id}
             spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
             num_workers: 0
@@ -141,6 +142,7 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
+            policy_id: ${var.cluster_policy_id}
             spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
             num_workers: 0
@@ -185,6 +187,7 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
+            policy_id: ${var.cluster_policy_id}
             spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
             num_workers: 0
@@ -223,6 +226,7 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             single_user_name: ${workspace.current_user.userName}
+            policy_id: ${var.cluster_policy_id}
             spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
             num_workers: 0
