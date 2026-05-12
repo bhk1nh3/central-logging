@@ -31,8 +31,8 @@ resources:
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             azure_attributes:
               availability: ON_DEMAND_AZURE
-            cluster_type: all-purpose
-            node_type_id: Standard_D4d_v4
+            #cluster_type: all-purpose
+            node_type_id: Standard_D4ds_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
