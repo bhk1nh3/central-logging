@@ -263,97 +263,96 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
     )
 
     process_dfs = []
-        for table_config in valid_configs:
-            try:
-                df = (
-                    spark.read.table(table_config["table"])
-                    .filter(F.col("result_date") >= F.lit(last_2days))
-                    .select(
-                        F.lit(table_config["table"]).alias("process_table"),
-                        F.lit(table_config["sap_plant_id"]).alias("sap_plant_id"),
-                        F.lit(table_config["mes_source"]).alias("mes_source"),
-                        F.lit(table_config["process_number"]).alias("process_number"),
-                        "line_number",
-                        "result_timestamp"
-                    )
-                )
-                process_dfs.append(df)
-            except Exception:
-                logger.exception(f"[{tc['table']}] Failed to build scan. Skipping.")
+    for table_config in valid_configs:
+        try:
+            df = (
+                  spark.read.table(table_config["table"])
+                  .filter(F.col("result_date") >= F.lit(last_2days))
+                  .select(
+                      F.lit(table_config["table"]).alias("process_table"),
+                      F.lit(table_config["sap_plant_id"]).alias("sap_plant_id"),
+                      F.lit(table_config["mes_source"]).alias("mes_source"),
+                      F.lit(table_config["process_number"]).alias("process_number"),
+                      "line_number",
+                      "result_timestamp"
+                  )
+            )
+            process_dfs.append(df)
+        except Exception:
+            logger.exception(f"[{tc['table']}] Failed to build scan. Skipping.")
 
-        if not process_dfs:
-            logger.warning(f"[{pipeline_name}] No process table scans built. Skipping.")
-            param_agg_df.unpersist()
-            return
+    if not process_dfs:
+        logger.warning(f"[{pipeline_name}] No process table scans built. Skipping.")
+        param_agg_df.unpersist()
+        return
 
-        all_process_df = functools_reduce(DataFrame.union, process_dfs)
+    all_process_df = functools_reduce(DataFrame.union, process_dfs)
 
-        process_agg_df = (
-            all_process_df
+    process_agg_df = (
+           all_process_df
             .groupBy("process_table", "sap_plant_id", "mes_source", "process_number", "line_number")
             .agg(F.max("result_timestamp").alias("process_timestamp"))
-        )
+    )
 
-        process_valid_df = process_agg_df.join(
-            valid_lines_df, on=["process_number", "mes_source", "line_number"], how="inner"
-        )
+    process_valid_df = process_agg_df.join(
+           valid_lines_df, on=["process_number", "mes_source", "line_number"], how="inner"
+    )
 
-        comparison_df = process_valid_df.join(
+    comparison_df = process_valid_df.join(
             param_agg_df,
             on=["mes_source", "process_number", "sap_plant_id", "line_number"],
             how="left"
-        )
+    )
 
 
-        mismatched_df = (
-            comparison_df.filter(
-                F.col("process_timestamp")!= F.col("parameter_timestamp")
+    mismatched_df = comparison_df.filter(
+             F.col("process_timestamp")!= F.col("parameter_timestamp")
 
-            )
-        )
 
-        mismatch_count = mismatched_df.count()
+    )
 
-        if mismatch_count == 0:
-            logger.info(f"[{process_table}] All lines are synced")
-            param_agg_df.unpersist()
-            return
+    mismatch_count = mismatched_df.count()
 
-        alert_df = (
-            mismatched_df
-            .select(
-                 F.lit(pipeline_name).alias("pipeline"),
-                 "sap_plant_id",
-                 F.concat(
-                    F.lit(process_table),
-                    F.lit(" [Line="),
-                    F.col("line_number").cast("string"),
-                    F.lit("]")
-                 ).alias("table_name"),
-                 F.least(
-                    F.col("process_timestamp"),
-                    F.col("parameter_timestamp")
-                 ).alias("last_modified"),
-                 F.current_timestamp().alias("current_timestamp"),
-                 F.lit(60).alias("threshold_minutes"),
-                 F.current_date().alias("date")
-            )
-            .join(plant_mapping_df, "sap_plant_id", "left")
-            .select(
-                        "pipeline",
-                        "plant_name",
-                        "sap_plant_id",
-                        "table_name",
-                        "last_modified",
-                        "current_timestamp",
-                        "threshold_minutes",
-                        "date"
-            )
-        )
-
-        alert_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
-        logger.warning(f"[{process_table}] {mismatch_count} mismatched line(s) found. Alerts written.")
+    if mismatch_count == 0:
+        logger.info(f"[{process_table}] All lines are synced")
         param_agg_df.unpersist()
+        return
+
+    alert_df = (
+        mismatched_df
+        .select(
+             F.lit(pipeline_name).alias("pipeline"),
+             "sap_plant_id",
+             F.concat(
+                 F.lit(process_table),
+                 F.lit(" [Line="),
+                 F.col("line_number").cast("string"),
+                 F.lit("]")
+             ).alias("table_name"),
+             F.least(
+                 F.col("process_timestamp"),
+                 F.col("parameter_timestamp")
+             ).alias("last_modified"),
+             F.current_timestamp().alias("current_timestamp"),
+             F.lit(60).alias("threshold_minutes"),
+             F.current_date().alias("date")
+        )
+        .join(plant_mapping_df, "sap_plant_id", "left")
+        .select(
+              "pipeline",
+              "plant_name",
+              "sap_plant_id",
+              "table_name",
+              "last_modified",
+              "current_timestamp",
+              "threshold_minutes",
+              "date"
+        )
+    )
+
+    alert_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+    logger.warning(f"[{process_table}] {mismatch_count} mismatched line(s) found. Alerts written.")
+    param_agg_df.unpersist()
 
 
 
