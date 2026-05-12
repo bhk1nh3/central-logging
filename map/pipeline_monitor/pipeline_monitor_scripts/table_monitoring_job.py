@@ -528,35 +528,35 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                     skipped_count += 1
                     logger.error(f"[{table_config['table']}] FAILED: {e}", exc_info=True)
         else:
-
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 futures = {}
-                for table_config in table_configs:
-                    if monitoring_type == "data_presence":
-                        future = executor.submit(process_data_presence,
-                              pipeline_name,
-                              table_config,
-                              plants,
-                              plant_mapping_df,
-                              output_table,
-                              plant_id_col
-                          )
-                    elif monitoring_type == "mes_sync":
+                if monitoring_type == "mes_sync":
+                    future = executor.submit(
+                          process_mes_sync_monitoring,
+                          pipeline_name,
+                          table_configs,          # all tables passed together
+                          plant_mapping_df,
+                          output_table,
+                          process_reference_df,
+                          parameter_df
+                    )
+                    futures[future] = pipeline_name
+                else:
+                    for table_config in table_configs:
+                        if monitoring_type == "data_presence":
+                            future = executor.submit(process_data_presence,
+                                pipeline_name,
+                                table_config,
+                                plants,
+                                plant_mapping_df,
+                                output_table,
+                                plant_id_col
+                            )
 
-                        future = executor.submit(
-                            process_mes_sync_monitoring,
-                            pipeline_name,
-                            table_config,
-                            plants,
-                            plant_mapping_df,
-                            output_table,
-                            process_reference_df,
-                            parameter_df
-                        )
-                    else:
-                        future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
+                        else:
+                            future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
                                      output_table, plant_id_col, threshold, timestamp_col)
-                    futures[future] = table_config["table"]
+                        futures[future] = table_config["table"]
                 for future in as_completed(futures):
                     try:
                         future.result()
