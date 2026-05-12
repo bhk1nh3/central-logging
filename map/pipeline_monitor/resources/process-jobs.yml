@@ -84,7 +84,6 @@ resources:
             policy_id: ${var.cluster_policy_id}
             spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
-            num_workers: 0
     smt-pipeline-monitoring-orchestrator:
       name: SMT Pipeline Monitoring Orchestrator
       description: Orchestrates pipeline monitor, table-topic mapping in sequence for SMT.
@@ -145,7 +144,6 @@ resources:
             policy_id: ${var.cluster_policy_id}
             spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
-            num_workers: 0
     smt-nd-tables-monitoring:
       name: SMT ND Tables Monitoring
       description: Job runs everyday once to check ND tables status.
@@ -190,7 +188,6 @@ resources:
             policy_id: ${var.cluster_policy_id}
             spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
-            num_workers: 0
     table-size-monitor-setup:
       name: Table Size Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
@@ -229,7 +226,6 @@ resources:
             policy_id: ${var.cluster_policy_id}
             spark_conf: {"spark.databricks.cluster.profile":"singleNode"}
             is_single_node: true
-            num_workers: 0
     data-completeness-setup:
       name: Data Completeness Setup
       description: Initial setup of tables, views and others for the all pipeline monitor.
