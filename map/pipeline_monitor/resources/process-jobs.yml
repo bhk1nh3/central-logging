@@ -74,13 +74,18 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D4ds_v4
+            node_type_id: Standard_D4ds_v5
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
             policy_id: ${var.cluster_policy_id}
+            cluster_type: all-purpose             # REQUIRED by policy
             is_single_node: true
+            autoscale:                            # REQUIRED by policy even for single-node
+              min_workers: 1
+              max_workers: 1
+
     smt-pipeline-monitoring-orchestrator:
       name: SMT Pipeline Monitoring Orchestrator
       description: Orchestrates pipeline monitor, table-topic mapping in sequence for SMT.
@@ -108,7 +113,7 @@ resources:
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-32-8lts-smt
 
-        #task2 only mapping since kafka will run every one hour with above job
+        # Task 2: Only mapping since kafka will run every one hour with above job
         - task_key: table_topic_mapping_task
           webhook_notifications:
             on_failure:
@@ -131,13 +136,18 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8ds_v4
+            node_type_id: Standard_D8as_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
             policy_id: ${var.cluster_policy_id}
+            cluster_type: all-purpose             # REQUIRED by policy
             is_single_node: true
+            autoscale:                            # REQUIRED by policy even for single-node
+              min_workers: 1
+              max_workers: 1
+
     smt-nd-tables-monitoring:
       name: SMT ND Tables Monitoring
       description: Job runs everyday once to check ND tables status.
@@ -148,7 +158,7 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 30 6 ? * * *" #Every day at 12pm IST
+        quartz_cron_expression: "0 30 6 ? * * *"  # Every day at 12pm IST
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
@@ -172,13 +182,18 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8ds_v4
+            node_type_id: Standard_D8as_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
             policy_id: ${var.cluster_policy_id}
+            cluster_type: all-purpose             # REQUIRED by policy
             is_single_node: true
+            autoscale:                            # REQUIRED by policy even for single-node
+              min_workers: 1
+              max_workers: 1
+
     table-size-monitor-setup:
       name: Table Size Monitor Setup
       description: Initial setup of kafka topics monitoring for the byox pipeline.
@@ -207,13 +222,18 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D4ds_v4
+            node_type_id: Standard_D4ds_v5
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
             policy_id: ${var.cluster_policy_id}
+            cluster_type: all-purpose             # REQUIRED by policy
             is_single_node: true
+            autoscale:                            # REQUIRED by policy even for single-node
+              min_workers: 1
+              max_workers: 1
+
     data-completeness-setup:
       name: Data Completeness Setup
       description: Initial setup of tables, views and others for the all pipeline monitor.
@@ -225,7 +245,7 @@ resources:
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
-        - task_key: data_completeness_others # MES, MWS and Curvedata Generic pipelines
+        - task_key: data_completeness_others       # MES, MWS and Curvedata Generic pipelines
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
             source: WORKSPACE
@@ -257,6 +277,7 @@ resources:
             spark_version: 16.4.x-scala2.13
             azure_attributes:
               availability: ON_DEMAND_AZURE
+            spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
             node_type_id: Standard_E8as_v4
@@ -265,9 +286,11 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
             policy_id: ${var.cluster_policy_id}
+            cluster_type: all-purpose             # REQUIRED by policy
             autoscale:
               min_workers: 2
               max_workers: 4
+
     data-completeness-setup-process-tables:
       name: Data Completeness Setup for Process tables
       description: Initial setup of tables, views and others for the all pipeline monitor.
@@ -278,7 +301,7 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 1 ? * * *"   # Every day at 2 AM
+        quartz_cron_expression: "0 0 1 ? * * *"   # Every day at 1 AM
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
@@ -302,6 +325,7 @@ resources:
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
             policy_id: ${var.cluster_policy_id}
+            cluster_type: all-purpose             # REQUIRED by policy
             autoscale:
               min_workers: 2
               max_workers: 4
