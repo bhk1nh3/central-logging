@@ -8,28 +8,11 @@
 # yaml-language-server: $schema=/usr/share/schemas/databricks-bundle-configuration.schema.json
 # See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
 
-# Policy constraints summary:
-#   Single-node  (000FADC8FAA80B17): cluster_type=all-purpose(fixed), num_workers=0(fixed/hidden),
-#                                     autoscale=forbidden, availability=ON_DEMAND(fixed/hidden),
-#                                     spark_conf.singleNode(fixed/hidden), runtime_engine=STANDARD(fixed/hidden)
-#                                     → only supply: node_type_id, spark_version, custom_tags.space_name
-#
-#   Autoscaling  (0019DEC7545A4F21): cluster_type=all-purpose(fixed), num_workers=forbidden,
-#                                     autoscale.min=1-3, autoscale.max=1-8 (required)
-#                                     → only supply: node_type_id, spark_version, autoscale, custom_tags.space_name
-#
-# KEY FIX: job_clusters removed entirely — DABs injects cluster_type:"job" for any job_clusters block,
-#          which conflicts with the policy's fixed cluster_type:"all-purpose".
-#          new_cluster is now defined inline on each task instead.
-
 resources:
   jobs:
     pipeline-monitoring-orchestrator:
       name: Pipeline Monitoring Orchestrator
       description: Orchestrates pipeline monitor, kafka monitor, and table-topic mapping in sequence.
-      tags:
-        pipeline_name: ${var.pipeline_monitoring_orchestrator}
-        pipeline_type: batch
       queue:
         enabled: true
       max_concurrent_runs: 1
@@ -49,15 +32,7 @@ resources:
             parameters:
               - INCLUDE=ALL
               - EXCLUDE=SMT,SMT_ND
-          new_cluster:
-            spark_version: 16.4.x-scala2.13
-            node_type_id: Standard_D4ds_v5
-            policy_id: ${var.job_cluster_single_node_policy_id}
-            spark_env_vars:
-              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
 
         # Task 2: Run Kafka Monitor (parallel with Task 1)
         - task_key: kafka_monitor_task
@@ -70,15 +45,7 @@ resources:
           libraries:
             - pypi:
                 package: aiohttp==3.12.15
-          new_cluster:
-            spark_version: 16.4.x-scala2.13
-            node_type_id: Standard_D4ds_v5
-            policy_id: ${var.job_cluster_single_node_policy_id}
-            spark_env_vars:
-              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
 
         # Task 3: Run Table-Topic Mapping (depends on Task 1 & 2)
         - task_key: table_topic_mapping_task
@@ -94,6 +61,9 @@ resources:
             parameters:
               - INCLUDE=ALL
               - EXCLUDE=SMT,SMT_ND,MES-PIVOTING,OPP_TABLES,AGV,MMPD,Q_DAS
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-16-4lts-all
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_D4ds_v5
@@ -101,15 +71,10 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
 
     smt-pipeline-monitoring-orchestrator:
       name: SMT Pipeline Monitoring Orchestrator
       description: Orchestrates pipeline monitor, table-topic mapping in sequence for SMT.
-      tags:
-        pipeline_name: ${var.smt_monitoring_orchestrator}
-        pipeline_type: batch
       queue:
         enabled: true
       max_concurrent_runs: 1
@@ -129,15 +94,7 @@ resources:
             parameters:
               - INCLUDE=SMT
               - EXCLUDE=ALL
-          new_cluster:
-            spark_version: 16.4.x-scala2.13
-            node_type_id: Standard_D8as_v4
-            policy_id: ${var.job_cluster_single_node_policy_id}
-            spark_env_vars:
-              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
+          job_cluster_key: dbw-jc-dbr-32-8lts-smt
 
         # Task 2: Only mapping since kafka will run every one hour with above job
         - task_key: table_topic_mapping_task
@@ -152,6 +109,9 @@ resources:
             parameters:
               - INCLUDE=SMT
               - EXCLUDE=ALL
+          job_cluster_key: dbw-jc-dbr-32-8lts-smt
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-32-8lts-smt
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_D8as_v4
@@ -159,20 +119,15 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
 
     smt-nd-tables-monitoring:
       name: SMT ND Tables Monitoring
       description: Job runs everyday once to check ND tables status.
-      tags:
-        pipeline_name: ${var.smt_nd_monitoring_orchestrator}
-        pipeline_type: batch
       queue:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 30 6 ? * * *"   # Every day at 12pm IST
+        quartz_cron_expression: "0 30 6 ? * * *"  # Every day at 12pm IST
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
@@ -186,6 +141,9 @@ resources:
             parameters:
               - INCLUDE=SMT_ND
               - EXCLUDE=ALL
+          job_cluster_key: dbw-jc-dbr-32-8lts-nd
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-32-8lts-nd
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_D8as_v4
@@ -193,8 +151,6 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
 
     table-size-monitor-setup:
       name: Table Size Monitor Setup
@@ -206,7 +162,7 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 1 ? * * *"    # Every day at 1 AM
+        quartz_cron_expression: "0 0 1 ? * * *"   # Every day at 1 AM
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
@@ -214,6 +170,9 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_size_collector.py
             source: WORKSPACE
+          job_cluster_key: dbw-jc-dbr-16-4lts-sn
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-16-4lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_D4ds_v5
@@ -221,8 +180,6 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
 
     data-completeness-setup:
       name: Data Completeness Setup
@@ -231,49 +188,36 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 2 ? * * *"    # Every day at 2 AM
+        quartz_cron_expression: "0 0 2 ? * * *"   # Every day at 2 AM
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
-        - task_key: data_completeness_others        # MES, MWS and Curvedata Generic pipelines
+        - task_key: data_completeness_others       # MES and Curvedata Generic pipelines
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
             source: WORKSPACE
             parameters:
-              - INCLUDE=Curvedata_generic,Tooldb,MATDB,MWS
+              - INCLUDE=Curvedata_generic,Tooldb,MATDB
               - EXCLUDE=ALL
-          new_cluster:
-            spark_version: 16.4.x-scala2.13
-            node_type_id: Standard_E8as_v4
-            policy_id: ${var.job_cluster_autoscaling_policy_id}
-            spark_env_vars:
-              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
-            autoscale:
-              min_workers: 2
-              max_workers: 4
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
+
+        - task_key: data_completeness_mws          # MWS pipeline
+          spark_python_task:
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring_mws.py
+            source: WORKSPACE
+            parameters:
+              - INCLUDE=MWS
+              - EXCLUDE=ALL
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
 
         - task_key: data_completeness_bigdata_channel
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
             source: WORKSPACE
             parameters:
-              - INCLUDE=AtlasCopco,OPP,HybridOpticalBonding,TransferAutomold,CLDA
+              - INCLUDE=OPP,HybridOpticalBonding,TransferAutomold,CLDA
               - EXCLUDE=ALL
-          new_cluster:
-            spark_version: 16.4.x-scala2.13
-            node_type_id: Standard_E8as_v4
-            policy_id: ${var.job_cluster_autoscaling_policy_id}
-            spark_env_vars:
-              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
-              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
-            autoscale:
-              min_workers: 2
-              max_workers: 4
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
 
         - task_key: data_completeness_smt
           spark_python_task:
@@ -282,6 +226,9 @@ resources:
             parameters:
               - INCLUDE=SMT
               - EXCLUDE=ALL
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-64-8lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_E8as_v4
@@ -289,8 +236,6 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
             autoscale:
               min_workers: 2
               max_workers: 4
@@ -305,7 +250,7 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 1 ? * * *"    # Every day at 1 AM
+        quartz_cron_expression: "0 0 1 ? * * *"   # Every day at 1 AM
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
@@ -313,6 +258,9 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_process_tables.py
             source: WORKSPACE
+          job_cluster_key: dbw-jc-dbr-64-8lts-sn
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-64-8lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_E8as_v4
@@ -320,8 +268,6 @@ resources:
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            custom_tags:
-              space_name: mesx
             autoscale:
               min_workers: 2
               max_workers: 4
