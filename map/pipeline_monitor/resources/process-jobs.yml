@@ -67,6 +67,7 @@ resources:
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_D4ds_v5
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
             policy_id: ${var.job_cluster_single_node_policy_id}
             apply_policy_default_values: true
             custom_tags:
@@ -153,6 +154,7 @@ resources:
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_D8as_v4
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
             policy_id: ${var.job_cluster_single_node_policy_id}
             apply_policy_default_values: true
             custom_tags:
@@ -185,6 +187,7 @@ resources:
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_D4ds_v5
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
             policy_id: ${var.job_cluster_single_node_policy_id}
             apply_policy_default_values: true
             custom_tags:
@@ -244,6 +247,7 @@ resources:
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_E8as_v4
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
             policy_id: ${var.job_cluster_autoscaling_policy_id}
             apply_policy_default_values: true
             custom_tags:
@@ -279,6 +283,7 @@ resources:
           new_cluster:
             spark_version: 16.4.x-scala2.13
             node_type_id: Standard_E8as_v4
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
             policy_id: ${var.job_cluster_autoscaling_policy_id}
             apply_policy_default_values: true
             custom_tags:
