@@ -97,8 +97,8 @@ targets:
       databricks_bundle_suffix: "_${var.DATABRICKS_BUNDLE_MODIFIER}"
       databricks_pause_status: PAUSED
       job_monitoring_teams_notification_channel_id: d38fd3c0-65f8-48cc-b757-14f790ed287a
-      job_cluster_single_node_policy_id: 0008784D03F069CE
-      job_cluster_autoscaling_policy_id: 0002A3C0119F4A00
+      job_cluster_single_node_policy_id: 001ACE9E3838C551
+      job_cluster_autoscaling_policy_id: 000F42A943491973
 
   # The target for quality assessment and testing purposes.
   quality-assurance:
@@ -117,8 +117,8 @@ targets:
         space_name: ${var.byox_space_name}
     variables:
       job_monitoring_teams_notification_channel_id: 1c60b21f-3a33-40dc-97af-1d7fc78a47f2
-      job_cluster_single_node_policy_id: 0008784D03F069CE
-      job_cluster_autoscaling_policy_id: 0002A3C0119F4A00
+      job_cluster_single_node_policy_id: 001ACE9E3838C551
+      job_cluster_autoscaling_policy_id: 000F42A943491973
   # The target for production deployment.
   production:
     mode: production
