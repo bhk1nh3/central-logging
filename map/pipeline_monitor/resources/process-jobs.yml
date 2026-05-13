@@ -8,9 +8,9 @@
 # yaml-language-server: $schema=/usr/share/schemas/databricks-bundle-configuration.schema.json
 # See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
 
-# Policy ID reference:
-#   var.job_cluster_single_node_policy_id  → "Job Cluster – Single Node (BYOX)"      (sections 5.8)
-#   var.job_cluster_autoscaling_policy_id  → "Job Cluster – Autoscaling (BYOX)"      (section 5.7)
+# Policy IDs confirmed from live cluster specs:
+#   var.cluster_policy_id                  → 000FADC8FAA80B17  All-Purpose Single Node (BYOX)
+#   var.cluster_autoscaling_policy_id      → 0019DEC7545A4F21  All-Purpose Autoscaling (BYOX)
 
 resources:
   jobs:
@@ -73,20 +73,18 @@ resources:
         - job_cluster_key: dbw-jc-dbr-16-4lts-all
           new_cluster:
             spark_version: 16.4.x-scala2.13
+            node_type_id: Standard_D4ds_v5
             azure_attributes:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D4ds_v5
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.job_cluster_single_node_policy_id}   # Job Cluster – Single Node (BYOX)
-            num_workers: 0
-            spark_conf:
-              spark.databricks.cluster.profile: singleNode
+            policy_id: ${var.job_cluster_single_node_policy_id}    # All-Purpose Single Node (BYOX)
+            is_single_node: true                    # policy injects spark_conf + spark.master
 
     smt-pipeline-monitoring-orchestrator:
       name: SMT Pipeline Monitoring Orchestrator
@@ -133,20 +131,18 @@ resources:
         - job_cluster_key: dbw-jc-dbr-32-8lts-smt
           new_cluster:
             spark_version: 16.4.x-scala2.13
+            node_type_id: Standard_D8as_v4
             azure_attributes:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8as_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.job_cluster_single_node_policy_id}   # Job Cluster – Single Node (BYOX)
-            num_workers: 0
-            spark_conf:
-              spark.databricks.cluster.profile: singleNode
+            policy_id: ${var.job_cluster_single_node_policy_id}    # All-Purpose Single Node (BYOX)
+            is_single_node: true
 
     smt-nd-tables-monitoring:
       name: SMT ND Tables Monitoring
@@ -158,7 +154,7 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 30 6 ? * * *"  # Every day at 12pm IST
+        quartz_cron_expression: "0 30 6 ? * * *"   # Every day at 12pm IST
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
@@ -177,20 +173,18 @@ resources:
         - job_cluster_key: dbw-jc-dbr-32-8lts-nd
           new_cluster:
             spark_version: 16.4.x-scala2.13
+            node_type_id: Standard_D8as_v4
             azure_attributes:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D8as_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.job_cluster_single_node_policy_id}   # Job Cluster – Single Node (BYOX)
-            num_workers: 0
-            spark_conf:
-              spark.databricks.cluster.profile: singleNode
+            policy_id: ${var.job_cluster_single_node_policy_id}    # All-Purpose Single Node (BYOX)
+            is_single_node: true
 
     table-size-monitor-setup:
       name: Table Size Monitor Setup
@@ -202,7 +196,7 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 1 ? * * *"   # Every day at 1 AM
+        quartz_cron_expression: "0 0 1 ? * * *"    # Every day at 1 AM
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
@@ -215,20 +209,18 @@ resources:
         - job_cluster_key: dbw-jc-dbr-16-4lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
+            node_type_id: Standard_D4ds_v5
             azure_attributes:
               availability: ON_DEMAND_AZURE
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_D4ds_v5
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.job_cluster_single_node_policy_id}   # Job Cluster – Single Node (BYOX)
-            num_workers: 0
-            spark_conf:
-              spark.databricks.cluster.profile: singleNode
+            policy_id: ${var.job_cluster_single_node_policy_id}    # All-Purpose Single Node (BYOX)
+            is_single_node: true
 
     data-completeness-setup:
       name: Data Completeness Setup
@@ -237,25 +229,16 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 2 ? * * *"   # Every day at 2 AM
+        quartz_cron_expression: "0 0 2 ? * * *"    # Every day at 2 AM
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
-        - task_key: data_completeness_others # MES and Curvedata Generic pipelines
+        - task_key: data_completeness_others        # MES, MWS and Curvedata Generic pipelines
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
             source: WORKSPACE
             parameters:
-              - INCLUDE=Curvedata_generic,Tooldb,MATDB
-              - EXCLUDE=ALL
-          job_cluster_key: dbw-jc-dbr-64-8lts-sn
-
-        - task_key: data_completeness_mws # MMWS pipeline
-          spark_python_task:
-            python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring_mws.py
-            source: WORKSPACE
-            parameters:
-              - INCLUDE=MWS
+              - INCLUDE=Curvedata_generic,Tooldb,MATDB,MWS
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-64-8lts-sn
 
@@ -264,7 +247,7 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/data_completeness_monitoring.py
             source: WORKSPACE
             parameters:
-              - INCLUDE=OPP,HybridOpticalBonding,TransferAutomold,CLDA
+              - INCLUDE=AtlasCopco,OPP,HybridOpticalBonding,TransferAutomold,CLDA
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-64-8lts-sn
 
@@ -280,17 +263,18 @@ resources:
         - job_cluster_key: dbw-jc-dbr-64-8lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
+            node_type_id: Standard_E8as_v4
             azure_attributes:
-              availability: ON_DEMAND_AZURE
+              availability: SPOT_WITH_FALLBACK_AZURE  # autoscaling policy uses spot
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_E8as_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.job_cluster_autoscaling_policy_id}   # Job Cluster – Autoscaling (BYOX)
+            policy_id: ${var.job_cluster_autoscaling_policy_id}   # All-Purpose Autoscaling (BYOX)
+            is_single_node: false
             autoscale:
               min_workers: 2
               max_workers: 4
@@ -305,7 +289,7 @@ resources:
         enabled: true
       max_concurrent_runs: 1
       schedule:
-        quartz_cron_expression: "0 0 1 ? * * *"   # Every day at 1 AM
+        quartz_cron_expression: "0 0 1 ? * * *"    # Every day at 1 AM
         timezone_id: UTC
         pause_status: ${var.databricks_pause_status}
       tasks:
@@ -318,17 +302,18 @@ resources:
         - job_cluster_key: dbw-jc-dbr-64-8lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
+            node_type_id: Standard_E8as_v4
             azure_attributes:
-              availability: ON_DEMAND_AZURE
+              availability: SPOT_WITH_FALLBACK_AZURE  # autoscaling policy uses spot
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            node_type_id: Standard_E8as_v4
             runtime_engine: STANDARD
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.job_cluster_autoscaling_policy_id}   # Job Cluster – Autoscaling (BYOX)
+            policy_id: ${var.job_cluster_autoscaling_policy_id}   # All-Purpose Autoscaling (BYOX)
+            is_single_node: false
             autoscale:
               min_workers: 2
               max_workers: 4
