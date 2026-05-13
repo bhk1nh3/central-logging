@@ -47,10 +47,10 @@ variables:
     default: "smt-nd-monitoring-job"
   job_cluster_single_node_policy_id:
     description: Policy id of compute
-    default: 0008784D03F069CE
+    default: 001ACE9E3838C551
   job_cluster_autoscaling_policy_id:
     description: Policy id of compute
-    default: 0002A3C0119F4A00
+    default: 000F42A943491973
 
 
 # These are the default workspace settings
