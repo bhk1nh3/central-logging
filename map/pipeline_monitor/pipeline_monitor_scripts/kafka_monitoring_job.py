@@ -172,7 +172,7 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
 
 def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
     """
-    Read Kafka messages for the MWS pipeline (last 1 hour), extract plant SAP IDs
+    Read Kafka messages for the  pipeline (last 1 hour), extract plant SAP IDs
     from headers, and compute per-plant message count and total message size.
     @param config: Configuration dictionary containing pipeline and Kafka details.
     @return: Dictionary mapping SAP plant IDs to aggregated stats (count, bytes).
@@ -192,7 +192,7 @@ def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
     end_time = datetime.now()
     start_time = end_time - timedelta(hours=1)
 
-    logger.info(f"Reading MWS Kafka data from {start_time} to {end_time}")
+    logger.info(f"Reading Kafka data from {start_time} to {end_time}")
 
     # --- Secure secrets handling ---
     secret_scope = kafka_conf["secret_scope"]
@@ -397,7 +397,6 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
         dbutils.secrets.get(scope="byox-scope-ops", key="byox-ops-kafka-api-secret"),
     )
 
-     #  ADD MWS header-based metrics
     logger.info("Starting header-based Kafka processing")
 
     all_header_stats = {}
