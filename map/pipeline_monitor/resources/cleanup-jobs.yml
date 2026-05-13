@@ -21,20 +21,12 @@ resources:
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/cleanup_job.py
             source: WORKSPACE
-          job_cluster_key: dbw-jc-dbr-16-4lts-sn
-      job_clusters:
-        - job_cluster_key: dbw-jc-dbr-16-4lts-sn
-          new_cluster:
-            spark_version: 16.4.x-scala2.13
+          new_cluster:                                      # FIX: inline new_cluster instead of job_clusters
+            spark_version: 16.4.x-scala2.13               #      DABs injects cluster_type:"job" on job_clusters
+            node_type_id: Standard_D4ds_v5                 #      which conflicts with policy fixed cluster_type:"all-purpose"
+            policy_id: ${var.job_cluster_single_node_policy_id}
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            azure_attributes:
-              availability: ON_DEMAND_AZURE
-            node_type_id: Standard_D4ds_v4
-            runtime_engine: STANDARD
-            enable_elastic_disk: true
-            kind: CLASSIC_PREVIEW
-            data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.job_cluster_single_node_policy_id}
-            is_single_node: true
+            custom_tags:
+              space_name: mesx                             # required by policy allowlist
