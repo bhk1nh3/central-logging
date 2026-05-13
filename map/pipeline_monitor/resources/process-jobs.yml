@@ -8,6 +8,10 @@
 # yaml-language-server: $schema=/usr/share/schemas/databricks-bundle-configuration.schema.json
 # See https://docs.databricks.com/dev-tools/bundles/index.html for documentation.
 
+# Policy ID reference:
+#   var.job_cluster_single_node_policy_id  → "Job Cluster – Single Node (BYOX)"      (sections 5.8)
+#   var.job_cluster_autoscaling_policy_id  → "Job Cluster – Autoscaling (BYOX)"      (section 5.7)
+
 resources:
   jobs:
     pipeline-monitoring-orchestrator:
@@ -79,12 +83,10 @@ resources:
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.cluster_policy_id}
-            cluster_type: all-purpose             # REQUIRED by policy
-            is_single_node: true
-            autoscale:                            # REQUIRED by policy even for single-node
-              min_workers: 1
-              max_workers: 1
+            policy_id: ${var.job_cluster_single_node_policy_id}   # Job Cluster – Single Node (BYOX)
+            num_workers: 0
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
 
     smt-pipeline-monitoring-orchestrator:
       name: SMT Pipeline Monitoring Orchestrator
@@ -141,12 +143,10 @@ resources:
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.cluster_policy_id}
-            cluster_type: all-purpose             # REQUIRED by policy
-            is_single_node: true
-            autoscale:                            # REQUIRED by policy even for single-node
-              min_workers: 1
-              max_workers: 1
+            policy_id: ${var.job_cluster_single_node_policy_id}   # Job Cluster – Single Node (BYOX)
+            num_workers: 0
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
 
     smt-nd-tables-monitoring:
       name: SMT ND Tables Monitoring
@@ -187,12 +187,10 @@ resources:
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.cluster_policy_id}
-            cluster_type: all-purpose             # REQUIRED by policy
-            is_single_node: true
-            autoscale:                            # REQUIRED by policy even for single-node
-              min_workers: 1
-              max_workers: 1
+            policy_id: ${var.job_cluster_single_node_policy_id}   # Job Cluster – Single Node (BYOX)
+            num_workers: 0
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
 
     table-size-monitor-setup:
       name: Table Size Monitor Setup
@@ -227,12 +225,10 @@ resources:
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.cluster_policy_id}
-            cluster_type: all-purpose             # REQUIRED by policy
-            is_single_node: true
-            autoscale:                            # REQUIRED by policy even for single-node
-              min_workers: 1
-              max_workers: 1
+            policy_id: ${var.job_cluster_single_node_policy_id}   # Job Cluster – Single Node (BYOX)
+            num_workers: 0
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
 
     data-completeness-setup:
       name: Data Completeness Setup
@@ -294,8 +290,7 @@ resources:
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.cluster_policy_id}
-            cluster_type: all-purpose             # REQUIRED by policy
+            policy_id: ${var.job_cluster_autoscaling_policy_id}   # Job Cluster – Autoscaling (BYOX)
             autoscale:
               min_workers: 2
               max_workers: 4
@@ -333,8 +328,7 @@ resources:
             enable_elastic_disk: true
             kind: CLASSIC_PREVIEW
             data_security_mode: DATA_SECURITY_MODE_AUTO
-            policy_id: ${var.cluster_policy_id}
-            cluster_type: all-purpose             # REQUIRED by policy
+            policy_id: ${var.job_cluster_autoscaling_policy_id}   # Job Cluster – Autoscaling (BYOX)
             autoscale:
               min_workers: 2
               max_workers: 4
