@@ -70,7 +70,7 @@ resources:
             policy_id: ${var.job_cluster_single_node_policy_id}
             apply_policy_default_values: true
             custom_tags:
-              space_name: mes
+              space_name: ops
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
@@ -121,7 +121,7 @@ resources:
             policy_id: ${var.job_cluster_single_node_policy_id}
             apply_policy_default_values: true
             custom_tags:
-              space_name: mes
+              space_name: ops
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
@@ -156,7 +156,7 @@ resources:
             policy_id: ${var.job_cluster_single_node_policy_id}
             apply_policy_default_values: true
             custom_tags:
-              space_name: mes
+              space_name: ops
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
@@ -188,7 +188,7 @@ resources:
             policy_id: ${var.job_cluster_single_node_policy_id}
             apply_policy_default_values: true
             custom_tags:
-              space_name: mes
+              space_name: ops
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
@@ -247,7 +247,7 @@ resources:
             policy_id: ${var.job_cluster_autoscaling_policy_id}
             apply_policy_default_values: true
             custom_tags:
-              space_name: mes
+              space_name: ops
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
@@ -282,7 +282,7 @@ resources:
             policy_id: ${var.job_cluster_autoscaling_policy_id}
             apply_policy_default_values: true
             custom_tags:
-              space_name: mes
+              space_name: ops
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
