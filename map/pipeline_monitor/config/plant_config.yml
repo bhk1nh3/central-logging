@@ -6,6 +6,8 @@
 
 AGGREGATED_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness_aggregated
 DETAILS_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness
+MWS_AGGREGATED_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness_aggregated_mws
+MWS_DETAILS_OUTPUT_TABLE: x_ops_raw_structured.shared_data_completeness_mws
 PROCESS_TABLES_METRICS_OUTPUT_TABLE : x_ops_raw_structured.process_tables_completeness_metrics
 PROCESS_TABLES_SCHEMA : bmlpdp_x_me_emea_p.x_mesx_raw_structured
 
@@ -157,9 +159,3 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.smd_asm_programs"
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.ict_tests"
       - name: "bmlpdp_x_me_emea_p.x_smt_raw_structured.inspections"
-
-  AtlasCopco:
-    pipeline_process_timestamp_column: "message_header.event_timestamp"
-    partition_column: "pipeline_processed_month"
-    tables:
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.scr_atlas_copco_tightening"
