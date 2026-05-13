@@ -15,6 +15,7 @@ from pyspark.sql import functions as F
 from datetime import datetime, timedelta
 from logging_setup import setup_logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import reduce as functools_reduce
 from common_functions import load_config, get_output_table_name, filter_pipelines
 
 logger = setup_logging()
@@ -223,8 +224,7 @@ def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plan
         logger.exception(f"[{table_name}] Data presence monitoring FAILED")
         raise
 
-def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame, output_table: str,  process_reference_df: DataFrame=None, parameter_df: DataFrame = None):
-    process_table = table_config["table"]
+def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], plants: dict, plant_mapping_df: DataFrame, output_table: str,  process_reference_df: DataFrame=None, parameter_df: DataFrame = None):
 
     if process_reference_df is None or parameter_df is None:
         logger.warning(f"[{pipeline_name}] process_reference_df  or parameter_df is None")
@@ -279,7 +279,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
             )
             process_dfs.append(df)
         except Exception:
-            logger.exception(f"[{tc['table']}] Failed to build scan. Skipping.")
+            logger.exception(f"[{table_config['table']}] Failed to build scan. Skipping.")
 
     if not process_dfs:
         logger.warning(f"[{pipeline_name}] No process table scans built. Skipping.")
@@ -314,7 +314,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
     mismatch_count = mismatched_df.count()
 
     if mismatch_count == 0:
-        logger.info(f"[{process_table}] All lines are synced")
+        logger.info(f"[{pipeline_name}] All lines are synced")
         param_agg_df.unpersist()
         return
 
@@ -324,7 +324,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_config: dict, plants: 
              F.lit(pipeline_name).alias("pipeline"),
              "sap_plant_id",
              F.concat(
-                 F.lit(process_table),
+                 F.col("process_table"),
                  F.lit(" [Line="),
                  F.col("line_number").cast("string"),
                  F.lit("]")
