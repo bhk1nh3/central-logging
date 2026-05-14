@@ -147,7 +147,7 @@ resources:
       name: SMT ND Tables Monitoring
       description: Job runs everyday once to check ND tables status.
       tags:
-        pipeline_name: ${var.smt_nd_monitoring_orchestrator:}
+        pipeline_name: ${var.smt_nd_monitoring_orchestrator}
         pipeline_type: batch
       queue:
         enabled: true
