@@ -26,16 +26,17 @@ resources:
         - job_cluster_key: dbw-jc-dbr-16-4lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
+            azure_attributes:
+              availability: ON_DEMAND_AZURE
+            kind: CLASSIC_PREVIEW
+            enable_elastic_disk: true
+            single_user_name: ${workspace.current_user.userName}
+            node_type_id: Standard_D4ds_v5
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
+            policy_id: ${var.job_cluster_single_node_policy_id}
+            apply_policy_default_values: true
+            custom_tags:
+              space_name: ops
             spark_env_vars:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
-            azure_attributes:
-              availability: ON_DEMAND_AZURE
-            node_type_id: Standard_D4d_v4
-            runtime_engine: STANDARD
-            enable_elastic_disk: true
-            kind: CLASSIC_PREVIEW
-            data_security_mode: DATA_SECURITY_MODE_DEDICATED
-            single_user_name: ${workspace.current_user.userName}
-            is_single_node: true
-            num_workers: 1
