@@ -26,6 +26,11 @@ resources:
         - job_cluster_key: dbw-jc-dbr-16-4lts-sn
           new_cluster:
             spark_version: 16.4.x-scala2.13
+            azure_attributes:
+              availability: ON_DEMAND_AZURE
+            kind: CLASSIC_PREVIEW
+            enable_elastic_disk: true
+            single_user_name: ${workspace.current_user.userName}
             node_type_id: Standard_D4ds_v5
             data_security_mode: DATA_SECURITY_MODE_DEDICATED
             policy_id: ${var.job_cluster_single_node_policy_id}

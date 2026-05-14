@@ -47,10 +47,10 @@ variables:
     default: "smt-nd-monitoring-job"
   job_cluster_single_node_policy_id:
     description: Policy id of compute
-    default: 001ACE9E3838C551
+    default: 000DF7409C969318
   job_cluster_autoscaling_policy_id:
     description: Policy id of compute
-    default: 000F42A943491973
+    default: 001154E3DD1FA1D6
 
 
 # These are the default workspace settings
@@ -117,8 +117,8 @@ targets:
         space_name: ${var.byox_space_name}
     variables:
       job_monitoring_teams_notification_channel_id: 1c60b21f-3a33-40dc-97af-1d7fc78a47f2
-      job_cluster_single_node_policy_id: 001ACE9E3838C551
-      job_cluster_autoscaling_policy_id: 000F42A943491973
+      job_cluster_single_node_policy_id: 000FF0956F14068F
+      job_cluster_autoscaling_policy_id: 0009D4274A61E902
   # The target for production deployment.
   production:
     mode: production
