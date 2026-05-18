@@ -535,6 +535,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                           process_mes_sync_monitoring,
                           pipeline_name,
                           table_configs,          # all tables passed together
+                          plants,
                           plant_mapping_df,
                           output_table,
                           process_reference_df,

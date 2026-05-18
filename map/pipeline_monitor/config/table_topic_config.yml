@@ -7,6 +7,7 @@
 table_monitoring_output: x_ops_raw_structured.shared_pipeline_monitoring
 kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
 mapping_output_table: x_ops_raw_structured.final_topic_mapping
+
 process_reference_table: "bmlpdp_x_me_emea_p.x_mesx_harmonization.process_reference"
 parameter_table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_dp_parameter_results"
 
