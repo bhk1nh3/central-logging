@@ -184,4 +184,3 @@ jobs:
       run_deployment: ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment == 'true' }}
       cleanup_deployment: ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment != 'true' }}
     secrets: inherit
-
