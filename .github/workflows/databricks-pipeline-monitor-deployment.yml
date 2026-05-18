@@ -180,10 +180,8 @@ jobs:
       cancel-in-progress: false
     with:
       environment: ${{ matrix.environment }}
-      bundle_path:
-        ${{ needs.prepare-databricks-pipeline-deployment.outputs.deployment_bundle_path }}
-      run_deployment:
-        ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment == 'true' }}
-      cleanup_deployment:
-        ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment != 'true' }}
+      bundle_path: ${{ needs.prepare-databricks-pipeline-deployment.outputs.deployment_bundle_path }}
+      run_deployment: ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment == 'true' }}
+      cleanup_deployment: ${{ needs.prepare-databricks-pipeline-deployment.outputs.run_deployment != 'true' }}
     secrets: inherit
+
