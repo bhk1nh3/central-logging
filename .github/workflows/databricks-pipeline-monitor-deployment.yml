@@ -12,21 +12,19 @@
 # Name of the workflow which appears also as batch designator
 name: 'Databricks pipeline monitor deployment'
 
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events
   push:
     branches:
       - main
     paths:
       - 'map/**'
   pull_request:
-    types: 
+    types:
       - opened
       - reopened
       - synchronize
       - closed
-    branches: 
+    branches:
       - develop
       - main
     paths:
@@ -37,8 +35,8 @@ jobs:
     runs-on: [ raas-internal-small ]
 
     container:
-      image: python:3.9  # Runs the workflow inside a Python 3.9 container
-      env: # Defines environment variables available inside the container
+      image: python:3.9
+      env:
         NO_PROXY: localhost,127.0.0.1,*bosch.com,bosch*.com
         JAVA_OPTS: >-
           -Djava.net.auseSystemProxies=true -Djdk.http.auth.tunneling.disabledSchemes=false
@@ -49,47 +47,41 @@ jobs:
           -Dsun.jnu.encoding=UTF-8
           -Dfile.encoding=UTF-8
           -DLC_CTYPE=UTF-8
-      credentials: # Docker Hub credentials for authentication
+      credentials:
         username: ${{ secrets.DOCKER_HUB_USER }}
         password: ${{ secrets.DOCKER_HUB_TOKEN }}
-      ports: # Exposes necessary network ports for services inside the container
+      ports:
         - 8080:8080
         - 3128:3128
         - 443:443
 
     steps:
-      # Step 1: Verify Python and pip setup
       - name: check python setup
         run: |
           python --version
           pip --version
 
-      # Step 2: Create a GitHub App token for repository authentication
       - uses: actions/create-github-app-token@v1
         id: de-build-automation-token
         with:
           app-id: ${{ secrets.DE_BUILD_AUTOMATION_APP_ID }}
           private-key: ${{ secrets.DE_BUILD_AUTOMATION_APP_PK }}
 
-      # Step 3: Checkout the project source code from the repository
       - name: checkout Project
         uses: actions/checkout@v3
         with:
-          fetch-tags: true  # Ensures all Git tags are fetched
-          set-safe-directory: true  # Marks repo as safe for Git operations
-          token: ${{ steps.de-build-automation-token.outputs.token }}  # Uses the GitHub App token
-          fetch-depth: 0  # Fetches full commit history for versioning tools if needed
+          fetch-tags: true
+          set-safe-directory: true
+          token: ${{ steps.de-build-automation-token.outputs.token }}
+          fetch-depth: 0
 
-      # Step 4: List project directory contents to verify correct structure
       - name: Check contents
         run: ls -ltr
 
-      # Step 5: Install required Python dependencies from the map/requirements.txt file
       - name: Install dependencies from map folder
         run: |
           pip install -r map/requirements.txt
 
-      # Step 6: Run pytest for the pipeline_monitor test suite
       - name: Run pytest
         run: python -m pytest map/pipeline_monitor/tests -vvv --tb=long
 
@@ -97,34 +89,28 @@ jobs:
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks pipeline deployment'
     needs: Run-test-cases-for-map
-    # Set GitHub token permissions needed for the preparation steps
+    # ⬇️ SKIP DEPLOYMENT FOR DEPENDABOT
+    if: ${{ !startsWith(github.head_ref, 'dependabot/') }}
     permissions:
       contents: read
-    # Use a defined Linux runner with external connections
     runs-on: [ raas-external-small ]
-    # Set the default shell to "Bash" for all runs
     defaults:
       run:
         shell: bash
-    # Set job scoped environmental variables
     env:
       DEPLOYMENT_BUNDLE_PATH: map/pipeline_monitor
       DEPLOYMENT_CONFIG_FILE: databricks-deployment-properties.json
-    # Define job outputs
     outputs:
       deployment_bundle_path: ${{ steps.set-variables.outputs.deployment_bundle_path }}
       deployment_matrix: ${{ steps.set-variables.outputs.deployment_matrix }}
       run_deployment: ${{ steps.set-variables.outputs.cleanup_deployment != 'true' }}
-    # Iterative execution of the preparation steps
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE
       - name: 'Checkout repository'
-        # Current version is v4.2.2
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           sparse-checkout: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
           sparse-checkout-cone-mode: true
-      # Derive Databricks pipeline environment variables
+
       - name: 'Derive environment variables'
         run: |
           if [ "$GITHUB_BASE_REF" == 'develop' -a "${GITHUB_HEAD_REF:0:8}" == 'feature/' ]; then
@@ -149,7 +135,7 @@ jobs:
               "title=Wrong Pull Request Setup::" "$GITHUB_HEAD_REF"
             exit 1
           fi
-      # Set Databricks pipeline deployment variables
+
       - name: 'Set deployment variables'
         id: set-variables
         working-directory: ${{ env.DEPLOYMENT_BUNDLE_PATH }}
@@ -163,11 +149,12 @@ jobs:
           printf 'cleanup_deployment=%s\n' "${CLEANUP_DEPLOYMENT:-false}" \
             >> "$GITHUB_OUTPUT"
 
-  # Call the workflow containing the Databricks pipeline deployment steps
   call-databricks-pipeline-deployment:
     name: 'Call Databricks pipeline deployment'
     uses: bios-asc/imagen/.github/workflows/shared-databricks-pipeline-deployment.yml@release/v2.1.0
     needs: prepare-databricks-pipeline-deployment
+    # ⬇️ ONLY RUN IF PREPARE JOB SUCCEEDED
+    if: ${{ needs.prepare-databricks-pipeline-deployment.result == 'success' }}
     permissions:
       contents: read
     strategy:
