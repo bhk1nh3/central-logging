@@ -351,7 +351,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
     )
 
     alert_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
-    logger.warning(f"[{process_table}] {mismatch_count} mismatched line(s) found. Alerts written.")
+    logger.warning(f"[{pipeline_name}] {mismatch_count} mismatched line(s) found. Alerts written.")
     param_agg_df.unpersist()
 
 
