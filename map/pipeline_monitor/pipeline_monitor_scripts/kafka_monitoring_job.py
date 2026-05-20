@@ -8,12 +8,17 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import asyncio
 import aiohttp
+import time
 import concurrent.futures
 from datetime import datetime, timedelta
 from typing import Dict, List, Tuple, Any, Coroutine
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, DateType
+from collections import defaultdict
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name, normalize_pipeline_config
+from pyspark.sql.functions import count, sum as spark_sum
+from pyspark.sql.functions import col, expr, length
+
 
 logger = setup_logging()
 
@@ -165,6 +170,106 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
 
     return record
 
+def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
+    """
+    Read Kafka messages for the  pipeline (last 1 hour), extract plant SAP IDs
+    from headers, and compute per-plant message count and total message size.
+    @param config: Configuration dictionary containing pipeline and Kafka details.
+    @return: Dictionary mapping SAP plant IDs to aggregated stats (count, bytes).
+
+    """
+    pipeline_conf = config["pipelines"][pipeline_name]
+    kafka_conf = config["kafka_config"]
+
+    #  Skip pipelines without header_key
+    header_key = pipeline_conf.get("header_key")
+    if not header_key:
+        return {}
+
+    topic = pipeline_conf["tables"][0]["topic"]
+
+    #duration_seconds = 60
+    end_time = datetime.now()
+    start_time = end_time - timedelta(hours=1)
+
+    logger.info(f"Reading Kafka data from {start_time} to {end_time}")
+
+    # --- Secure secrets handling ---
+    secret_scope = kafka_conf["secret_scope"]
+
+    username = dbutils.secrets.get(
+        scope=secret_scope,
+        key=kafka_conf["api_key"]
+    )
+
+    password = dbutils.secrets.get(
+        scope=secret_scope,
+        key=kafka_conf["api_secret"]
+    )
+
+    sasl_config = (
+        f'kafkashaded.org.apache.kafka.common.security.plain.PlainLoginModule '
+        f'required username="{username}" password="{password}";'
+    )
+
+    df = (
+        spark.read
+        .format("kafka")
+        .option("kafka.bootstrap.servers", kafka_conf["bootstrap_servers"])
+        .option("subscribe", topic)
+        .option("startingTimestamp", int(start_time.timestamp() * 1000))
+        .option("endingTimestamp", int(end_time.timestamp() * 1000))
+        .option("kafka.security.protocol", kafka_conf["security_protocol"])
+        .option("kafka.sasl.mechanism", kafka_conf["sasl_mechanism"])
+        .option("kafka.sasl.jaas.config", sasl_config)
+        .option("includeHeaders", "true")
+        .load()
+    )
+
+    df_headers = (
+        df
+        .withColumn(
+            "sap_plant_id",
+            expr(f"""
+                CAST(
+                    element_at(
+                        transform(
+                            filter(headers, x -> x.key = '{header_key}'),
+                            x -> x.value
+                        ),
+                        1
+                    ) AS STRING
+                )
+            """)
+        )
+        .withColumn("msg_size", length(col("value").cast("string")).cast("long"))
+        .filter(col("sap_plant_id").isNotNull())
+    )
+
+
+    #Convert the aggregated rows into a dictionary.
+    #Each row contains data for one SAP plant.
+    #We store:
+    #   key   → SAP plant ID
+    #   value → message count and total message size
+    # If any value is null, we replace it with 0.
+
+    df_agg = df_headers.groupBy("sap_plant_id").agg(
+            count("*").alias("count"),
+            spark_sum("msg_size").alias("total_bytes")
+    )
+
+    rows = df_agg.collect()
+
+    # Map SAP ID → stats
+    stats = {}
+    for row in rows:
+        stats[row["sap_plant_id"]] = {
+                "count": int(row["count"]) if row["count"] is not None else 0,
+                "bytes": int(row["total_bytes"]) if row["total_bytes"] is not None else 0
+        }
+
+    return stats
 
 async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, interval: str,
                             auth: Tuple[str, str]) -> List[Dict[str, Any]]:
@@ -186,6 +291,25 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
 
     async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
         for pipeline_name, pipeline_data in config["pipelines"].items():
+            if pipeline_data.get("shared_topic"):
+                topic_name = pipeline_data["tables"][0]["topic"]
+
+                tasks.append(
+                     fetch_topic_metrics(
+                          session,
+                          topic_name,
+                          kafka_config["kafka_cluster_id"],
+                          interval,
+                          kafka_config["api_url"],
+                          basic_auth,
+                          kafka_config,
+                          pipeline_name,
+                          "__shared__",
+                          current_time
+                     )
+                )
+
+                continue
             table_configs = normalize_pipeline_config(pipeline_data)
 
             for table_config in table_configs:
@@ -197,7 +321,7 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
                 plant_specific = table_config.get("plant_specific", {})
 
                 included_plants = {
-                    name: p for name, p in config["plants"].items() if name.lower() not in excluded_plants
+                      name: p for name, p in config["plants"].items() if name.lower() not in excluded_plants
                 }
 
                 for plant_key, plant_info in included_plants.items():
@@ -273,19 +397,132 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
         dbutils.secrets.get(scope="byox-scope-ops", key="byox-ops-kafka-api-secret"),
     )
 
-    logger.info("Starting async metrics collection")
+    logger.info("Starting header-based Kafka processing")
 
+    all_header_stats = {}
+
+    for pipeline_name in config["pipelines"]:
+        stats = consume_kafka_by_header(config, pipeline_name)
+
+        if stats:
+            all_header_stats[pipeline_name] = stats
+
+    logger.info("Starting async metrics collection")
     metrics_list: List[Dict[str, Any]] = run_async(fetch_all_metrics(config, current_time, interval, auth))
+
+    sap_to_plant = {
+        v["sap_plant_id"]: k for k, v in config["plants"].items()
+    }
+
+    for pipeline_name, pipeline_stats in all_header_stats.items():
+        # Find the shared API metrics row
+        shared_record = next(
+            (
+                r for r in metrics_list
+                if r["pipeline"] == pipeline_name
+                and r["plant_name"] == "__shared__"
+            ),
+            None
+        )
+
+        # Remove shared placeholder row
+        metrics_list = [
+            r for r in metrics_list
+            if not (
+                r["pipeline"] == pipeline_name
+                and r["plant_name"] == "__shared__"
+            )
+        ]
+
+        if not shared_record:
+            logger.warning(f"No shared record found for {pipeline_name}")
+            continue
+
+        # Convert SAP IDs -> plant names
+        plant_stats = {}
+
+        for sap_id, stats in pipeline_stats.items():
+            plant_name = sap_to_plant.get(sap_id)
+
+            if plant_name:
+                plant_stats[plant_name] = stats
+
+        # Calculate total bytes for proportional split
+        total_bytes = sum(
+            v["bytes"]
+            for v in plant_stats.values()
+            if v["bytes"]
+        )
+
+        total_incoming = shared_record.get("incoming_rate")
+        total_outgoing = shared_record.get("outgoing_rate")
+        total_sent = shared_record.get("sent_records")
+        total_retained = shared_record.get("retained_bytes")
+
+        # Create plant-level rows
+        for plant_name in config["plants"]:
+
+            stat = plant_stats.get(plant_name)
+
+            count_val = (
+                float(stat["count"])
+                if stat and stat["count"] is not None
+                else None
+            )
+
+            bytes_val = stat["bytes"] if stat else None
+
+            # proportional incoming rate
+            if bytes_val and total_bytes:
+                ratio = bytes_val / total_bytes
+                plant_incoming = (
+                    round(ratio * total_incoming,4)
+                    if total_outgoing is not None
+                            else None
+                )
+                plant_outgoing = (
+                     round(ratio * total_outgoing, 4)
+                     if total_outgoing is not None
+                     else None
+                )
+
+                plant_sent = (
+                     round(ratio * total_sent, 4)
+                     if total_sent is not None
+                     else None
+                )
+
+                plant_retained = (
+                    round(ratio * total_retained, 4)
+                    if total_retained is not None
+                    else None
+                )
+            else:
+                plant_incoming = None
+                plant_outgoing = None
+                plant_sent = None
+                plant_retained = None
+
+            metrics_list.append({
+                "pipeline": pipeline_name,
+                "plant_name": plant_name,
+                "topic": shared_record["topic"],
+                "incoming_rate": plant_incoming,
+                "outgoing_rate": plant_outgoing,
+                "received_records": count_val,
+                "sent_records": plant_sent,
+                "retained_bytes": plant_retained,
+                "processed_at": shared_record["processed_at"],
+                "date": shared_record["processed_at"].date()
+            })
 
     if not metrics_list:
         logger.warning("No metrics fetched")
         return
 
-    logger.info(f"Collected {len(metrics_list)} metrics in-memory. Converting to Spark DataFrame...")
+    logger.info(f"Collected {len(metrics_list)} metrics. Converting to Spark DataFrame...")
 
     df = spark.createDataFrame(metrics_list, get_kafka_metrics_schema())
-
-    logger.info(f"Writing {len(metrics_list)} records to Delta table '{output_table}'...")
     df.write.format("delta").mode("append").saveAsTable(output_table)
 
     logger.info(f"Successfully wrote {len(metrics_list)} records to '{output_table}'")
