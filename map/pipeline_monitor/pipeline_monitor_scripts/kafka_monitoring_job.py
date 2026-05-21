@@ -12,7 +12,7 @@ import time
 import concurrent.futures
 from datetime import datetime, timedelta
 from typing import Dict, List, Tuple, Any, Coroutine
-from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, DateType
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType, TimestampType, DateType
 from collections import defaultdict
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name, normalize_pipeline_config
