@@ -13,7 +13,7 @@ from unittest.mock import MagicMock, AsyncMock, patch, mock_open
 from datetime import datetime
 import sys
 import os
-from pyspark.sql.types import StructType, DoubleType, TimestampType, DateType
+from pyspark.sql.types import StructType, DoubleType, IntegerType, TimestampType, DateType
 
 pytest_plugins = ('pytest_asyncio',)
 sys.modules['logging_setup'] = MagicMock()
@@ -76,7 +76,7 @@ def test_get_kafka_metrics_schema_success():
     assert schema.fields[3].name == "incoming_rate"
     assert isinstance(schema.fields[3].dataType, DoubleType)
     assert schema.fields[8].name == "threshold_minutes"
-    assert isinstance(schema.fields[8].dataType, DoubleType)
+    assert isinstance(schema.fields[8].dataType, IntegerType)
     assert isinstance(schema.fields[9].dataType, TimestampType)
     assert isinstance(schema.fields[10].dataType, DateType)
 
