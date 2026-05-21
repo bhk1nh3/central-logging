@@ -72,11 +72,13 @@ def test_get_kafka_metrics_schema_success():
     """Test Kafka metrics schema generation."""
     schema = get_kafka_metrics_schema()
     assert isinstance(schema, StructType)
-    assert len(schema.fields) == 10
+    assert len(schema.fields) == 11
     assert schema.fields[3].name == "incoming_rate"
     assert isinstance(schema.fields[3].dataType, DoubleType)
-    assert isinstance(schema.fields[8].dataType, TimestampType)
-    assert isinstance(schema.fields[9].dataType, DateType)
+    assert schema.fields[8].name == "threshold_minutes"
+    assert isinstance(schema.fields[8].dataType, DoubleType)
+    assert isinstance(schema.fields[9].dataType, TimestampType)
+    assert isinstance(schema.fields[10].dataType, DateType)
 
 
 @pytest.mark.asyncio
@@ -118,12 +120,13 @@ async def test_fetch_topic_metrics_success():
         result = await fetch_topic_metrics(
             mock_session, "test-topic", "cluster-123", "interval",
             "https://api.test.com", aiohttp.BasicAuth("user", "pass"),
-            config, "test-pipeline", "test-plant", now
+            config, "test-pipeline", "test-plant", now ,60
         )
         assert result["pipeline"] == "test-pipeline"
         assert result["plant_name"] == "test-plant"
         assert result["incoming_rate"] == 10.5
         assert result["outgoing_rate"] == 20.3
+        assert result["threshold_minutes"] == 60
         assert result["processed_at"] == now
         assert result["date"] == now.date()
 
@@ -193,6 +196,7 @@ async def test_fetch_all_metrics_success():
                 "received_records": 100.0,
                 "sent_records": 50.0,
                 "retained_bytes": 1024.0,
+                "threshold_minutes": 60,
                 "processed_at": now,
                 "date": now.date()
             },
@@ -205,6 +209,7 @@ async def test_fetch_all_metrics_success():
                 "received_records": 150.0,
                 "sent_records": 75.0,
                 "retained_bytes": 2048.0,
+                "threshold_minutes": 60,
                 "processed_at": now,
                 "date": now.date()
             }
@@ -267,6 +272,7 @@ def test_process_kafka_metrics_monitoring_success(mock_spark, mock_dataframe_cha
                 "plant_name": "PlantA",
                 "topic": "test.topic",
                 "incoming_rate": 10.0,
+                "threshold_minutes": 60,
                 "processed_at": datetime.now(),
                 "date": datetime.now().date()
             }

@@ -38,7 +38,7 @@ def get_kafka_metrics_schema() -> StructType:
         StructField("received_records", DoubleType(), True),
         StructField("sent_records", DoubleType(), True),
         StructField("retained_bytes", DoubleType(), True),
-        StructField("threshold_minutes", DoubleType(), True),
+        StructField("threshold_minutes", IntegerType(), True)
         StructField("processed_at", TimestampType(), True),
         StructField("date", DateType(), True),
     ])
