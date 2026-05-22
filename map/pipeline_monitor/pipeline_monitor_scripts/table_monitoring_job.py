@@ -304,12 +304,21 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
             how="left"
     )
 
-
-    mismatched_df = comparison_df.filter(
-             F.col("process_timestamp")!= F.col("parameter_timestamp")
-
-
+    comparison_df = (
+            comparison_df
+            .withColumn(
+                "lag_seconds",
+                F.abs(
+                    F.unix_timestamp("process_timestamp") -
+                    F.unix_timestamp("parameter_timestamp")
+                )
+            )
     )
+
+    mismatched_df = (
+            comparison_df
+            .filter(F.col("lag_seconds") > 300)
+        )
 
     mismatch_count = mismatched_df.count()
 
