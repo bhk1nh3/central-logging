@@ -291,8 +291,38 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
     process_agg_df = (
            all_process_df
             .groupBy("process_table", "sap_plant_id", "mes_source", "process_number", "line_number")
-            .agg(F.max("result_timestamp").alias("process_timestamp"))
+            .agg(F.max("_metadata.file_modification_time").alias("process_timestamp"))
     )
+
+    overall_process_df = (process_agg_df.groupBy("sap_plant_id","mes_source","process_number")
+        .agg(F.max("process_timestamp").alias("overall_process_timestamp"))
+    )
+
+    overall_param_df = (param_agg_df.groupBy("sap_plant_id","mes_source","process_number")
+        .agg(F.max("parameter_timestamp").alias("overall_parameter_timestamp"))
+    )
+
+    overall_comparison_df = (overall_process_df.join(overall_param_df,on=["sap_plant_id", "mes_source", "process_number"],how="inner")
+    )
+
+    # Only unsynced processes
+    unsynced_process_df = (
+        overall_comparison_df
+        .filter(
+            F.col("overall_process_timestamp") !=
+            F.col("overall_parameter_timestamp")
+        )
+        .select(
+            "sap_plant_id",
+            "mes_source",
+            "process_number"
+        )
+    )
+
+    if unsynced_process_df.count() == 0:
+        logger.info(f"[{pipeline_name}] All process tables are synced overall.")
+        param_agg_df.unpersist()
+        return
 
     process_valid_df = process_agg_df.join(
            valid_lines_df, on=["process_number", "mes_source", "line_number"], how="inner"
@@ -315,10 +345,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
             )
     )
 
-    mismatched_df = (
-            comparison_df
-            .filter(F.col("lag_seconds") > 300)
-        )
+    mismatched_df = (comparison_df.filter(F.col("lag_seconds") > 300))
 
     mismatch_count = mismatched_df.count()
 
