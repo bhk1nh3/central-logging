@@ -12,7 +12,7 @@ import time
 import concurrent.futures
 from datetime import datetime, timedelta
 from typing import Dict, List, Tuple, Any, Coroutine
-from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, DateType
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType, TimestampType, DateType
 from collections import defaultdict
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name, normalize_pipeline_config
@@ -38,6 +38,7 @@ def get_kafka_metrics_schema() -> StructType:
         StructField("received_records", DoubleType(), True),
         StructField("sent_records", DoubleType(), True),
         StructField("retained_bytes", DoubleType(), True),
+        StructField("threshold_minutes", IntegerType(), True),
         StructField("processed_at", TimestampType(), True),
         StructField("date", DateType(), True),
     ])
@@ -106,7 +107,7 @@ async def fetch_single_metric(session: aiohttp.ClientSession, url: str, payload:
 
 async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluster_id: str,
                               interval: str, url: str, auth: aiohttp.BasicAuth, kafka_config: Dict[str, Any],
-                              pipeline: str, plant: str, current_time: datetime) -> Dict[str, Any]:
+                              pipeline: str, plant: str, current_time: datetime, threshold_minutes: int) -> Dict[str, Any]:
     """
     Fetch all metrics for a single Kafka topic concurrently.
 
@@ -162,6 +163,7 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
         "received_records": None,
         "sent_records": None,
         "retained_bytes": None,
+        "threshold_minutes": threshold_minutes,
         "processed_at": current_time,
         "date": current_time.date(),
     }
@@ -292,8 +294,12 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
     async with aiohttp.ClientSession(connector=connector, timeout=timeout) as session:
         for pipeline_name, pipeline_data in config["pipelines"].items():
             if pipeline_data.get("shared_topic"):
-                topic_name = pipeline_data["tables"][0]["topic"]
-
+                table_config = pipeline_data["tables"][0]
+                topic_name = table_config["topic"]
+                threshold_minutes = table_config.get(
+                     "threshold_minutes",
+                     pipeline_data.get("threshold_minutes", 60)
+                )
                 tasks.append(
                      fetch_topic_metrics(
                           session,
@@ -305,7 +311,8 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
                           kafka_config,
                           pipeline_name,
                           "__shared__",
-                          current_time
+                          current_time,
+                          threshold_minutes
                      )
                 )
 
@@ -325,6 +332,14 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
                 }
 
                 for plant_key, plant_info in included_plants.items():
+                    plant_thresholds = table_config.get("plant_thresholds", {})
+                    threshold_minutes = plant_thresholds.get(
+                        plant_key,
+                        table_config.get(
+                            "threshold_minutes",
+                            pipeline_data.get("threshold_minutes", 60)
+                        )
+                    )
                     if plant_key in plant_specific:
                         topic_name = plant_specific[plant_key]
                     else:
@@ -340,7 +355,8 @@ async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, inte
                         kafka_config,
                         pipeline_name,
                         plant_key,
-                        current_time
+                        current_time,
+                        threshold_minutes
                     ))
 
         logger.info(f"Fetching metrics for {len(tasks)} topics concurrently (batched execution)")
@@ -503,6 +519,19 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
                 plant_sent = None
                 plant_retained = None
 
+            plant_thresholds = (
+                config["pipelines"][pipeline_name]
+                ["tables"][0]
+                .get("plant_thresholds", {})
+            )
+
+            threshold_minutes = plant_thresholds.get(
+                plant_name,
+                config["pipelines"][pipeline_name]
+                ["tables"][0]
+                .get("threshold_minutes", 60)
+            )
+
             metrics_list.append({
                 "pipeline": pipeline_name,
                 "plant_name": plant_name,
@@ -512,6 +541,7 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
                 "received_records": count_val,
                 "sent_records": plant_sent,
                 "retained_bytes": plant_retained,
+                "threshold_minutes": threshold_minutes,
                 "processed_at": shared_record["processed_at"],
                 "date": shared_record["processed_at"].date()
             })

@@ -111,14 +111,14 @@ def calculate_kafka_activity(kafka_df: DataFrame, joined_df: DataFrame) -> DataF
     return (
         kafka_df
         .join(
-            joined_df.select("pipeline", "plant_name", "topic", "threshold_minutes").distinct(),
+            joined_df.select("pipeline", "plant_name", "topic", "pipeline_threshold_minutes").distinct(),
             ["pipeline", "plant_name", "topic"],
             "inner"
         )
         .withColumn("window_end", F.current_timestamp())
         .withColumn(
             "window_start",
-            F.expr("window_end - MAKE_INTERVAL(0,0,0,0,0,threshold_minutes,0)")
+            F.expr("window_end - MAKE_INTERVAL(0,0,0,0,0,pipeline_threshold_minutes,0)")
         )
         .filter(
             (F.col("incoming_rate") > 0) &
@@ -179,6 +179,11 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
 
     mapping_df = spark.createDataFrame(build_mappings_from_config(config))
 
+    pipeline_df = pipeline_df.withColumnRenamed(
+        "threshold_minutes",
+        "pipeline_threshold_minutes"
+    )
+
     joined = (
         mapping_df
         .join(pipeline_df, ["pipeline", "plant_name", "table_name"], "left")
@@ -195,7 +200,7 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
             F.round((F.unix_timestamp("current_timestamp") - F.unix_timestamp("last_modified")) / 60, 0)
         )
         .withColumn("kafka_active", F.coalesce("kafka_active", F.lit(0)))
-        .withColumn("latency_threshold", F.col("threshold_minutes"))
+        .withColumn("latency_threshold", F.col("pipeline_threshold_minutes"))
     )
 
     result = calculate_health_status(result)

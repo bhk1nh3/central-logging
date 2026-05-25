@@ -345,6 +345,7 @@ pipelines:
           RtP: 600
           CaP: 360
           CeaP: 360
+          PgP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-partdetails-v1-{sap_plant_id}"
         exclude_plants: [ "BhP", "RtP1", "BueP", "FeP", "AdP" ]
       - topic: "kfkhwshared00.me-datapublisher-p-partmissing-v1-{sap_plant_id}"
