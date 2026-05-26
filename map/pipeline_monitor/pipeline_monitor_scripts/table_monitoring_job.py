@@ -291,7 +291,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
     process_agg_df = (
            all_process_df
             .groupBy("process_table", "sap_plant_id", "mes_source", "process_number", "line_number")
-            .agg(F.max("_metadata.file_modification_time").alias("process_timestamp"))
+            .agg(F.max("result_timestamp").alias("process_timestamp"))
     )
 
     overall_process_df = (process_agg_df.groupBy("sap_plant_id","mes_source","process_number")
