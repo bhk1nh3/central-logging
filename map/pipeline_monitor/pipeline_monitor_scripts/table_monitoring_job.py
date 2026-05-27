@@ -306,12 +306,17 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
     )
 
     # Only unsynced processes
+    # Only unsynced processes
     unsynced_process_df = (
         overall_comparison_df
-        .filter(
-            F.col("overall_process_timestamp") !=
-            F.col("overall_parameter_timestamp")
+        .withColumn(
+            "overall_lag_seconds",
+            F.abs(
+                F.unix_timestamp("overall_process_timestamp") -
+                F.unix_timestamp("overall_parameter_timestamp")
+            )
         )
+        .filter(F.col("overall_lag_seconds") > 300)
         .select(
             "sap_plant_id",
             "mes_source",
