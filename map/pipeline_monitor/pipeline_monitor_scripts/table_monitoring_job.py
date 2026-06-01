@@ -231,6 +231,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
         return
 
     last_24h = datetime.now() - timedelta(hours=24)
+    last_2days = (datetime.now() - timedelta(days=2)).date()
 
     valid_configs = [
         table_config for table_config in table_configs
