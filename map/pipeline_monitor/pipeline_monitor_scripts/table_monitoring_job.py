@@ -492,7 +492,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
             )
             process_reference_df.count()  # materialise cache
 
-            last_2days = (datetime.now() - timedelta(days=2)).date()
+            last_24h = datetime.now() - timedelta(hours=24)
             parameter_df = (
                 spark.read.table(parameter_table)
                 .filter(F.col("result_timestamp") >= F.lit(last_24h))
