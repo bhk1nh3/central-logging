@@ -229,7 +229,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
     if process_reference_df is None or parameter_df is None:
         logger.warning(f"[{pipeline_name}] process_reference_df  or parameter_df is None")
         return
-
+    import time
     spark.conf.set("spark.sql.adaptive.enabled", "true")                          # ← add
     spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")       # ← add
     spark.conf.set("spark.sql.shuffle.partitions", "400")
@@ -250,7 +250,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
 
     logger.info(f"[{pipeline_name}] Batch MES sync: {len(valid_configs)} process tables.")
 
-
+    t_param_start = time.time()
     param_agg_df = (
         parameter_df
         .groupBy("mes_source", "process_number", "sap_plant_id", "line_number")
@@ -266,7 +266,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
             .select("process_number", F.col("mes_instance").alias("mes_source"), "line_number")
             .distinct()
     )
-
+    t_scan_start = time.time()
     process_dfs = []
     for table_config in valid_configs:
         try:
@@ -321,7 +321,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
         )
         .filter(F.col("lag_seconds") > 3600)
     )
-
+    t_count_start = time.time()
     mismatch_count = mismatched_df.count()
 
     if mismatch_count == 0:
@@ -329,6 +329,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
         param_agg_df.unpersist()
         return
 
+    t_write_start = time.time()
     alert_df = (
         mismatched_df
         .select(
