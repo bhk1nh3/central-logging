@@ -498,31 +498,12 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
             )
             process_reference_df.count()  # materialise cache
 
-            all_mes_sync_configs = []
-            for pname, pdata in pipelines.items():
-                if pdata.get("monitoring_type") == "mes_sync":
-                    _, _, _, tconfigs = extract_pipeline_config(pdata)
-                    all_mes_sync_configs.extend(tconfigs)
-
-            relevant_sap_ids = list(set(tc["sap_plant_id"] for tc in all_mes_sync_configs if tc.get("sap_plant_id")))
-            relevant_mes_sources = list(set(tc["mes_source"] for tc in all_mes_sync_configs if tc.get("mes_source")))
-            relevant_process_numbers = list(set(tc["process_number"] for tc in all_mes_sync_configs if tc.get("process_number")))
-
-            logger.info(
-                        f"Filtering parameter_df to {len(relevant_sap_ids)} plants, "
-                        f"{len(relevant_mes_sources)} mes_sources, "
-                        f"{len(relevant_process_numbers)} process_numbers"
-            )
-
             last_2days = (datetime.now() - timedelta(days=2)).date()
             last_24h = datetime.now() - timedelta(hours=24)
             parameter_df = (
                 spark.read.table(parameter_table)
                 .filter(F.col("result_date") >= F.lit(last_2days))
                 .filter(F.col("result_timestamp") >= F.lit(last_24h))
-                .filter(F.col("sap_plant_id").isin(relevant_sap_ids))
-                .filter(F.col("mes_source").isin(relevant_mes_sources))
-                .filter(F.col("process_number").isin(relevant_process_numbers))
                 .select("mes_source", "process_number", "sap_plant_id", "line_number", "result_timestamp")
                 .cache()
             )
