@@ -245,7 +245,7 @@ resources:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
             source: WORKSPACE
             parameters:
-              - INCLUDE=SMT_ND
+              - INCLUDE=MES
               - EXCLUDE=ALL
           job_cluster_key: dbw-jc-dbr-32-8lts-nd
       job_clusters:
