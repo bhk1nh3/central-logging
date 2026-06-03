@@ -259,6 +259,8 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
     )
     param_agg_df.count()  # materialise cache
     logger.info(f"[{pipeline_name}] parameter_df pre-aggregated and cached.")
+    logger.info(f"[{pipeline_name}] param_agg cache: {time.time()-t_param_start:.1f}s")  # ← ADD
+
 
 
     valid_lines_df = F.broadcast(
@@ -285,6 +287,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
             process_dfs.append(df)
         except Exception:
             logger.exception(f"[{table_config['table']}] Failed to build scan. Skipping.")
+    logger.info(f"[{pipeline_name}] build scan DFs: {time.time()-t_scan_start:.1f}s")    # ← ADD
 
     if not process_dfs:
         logger.warning(f"[{pipeline_name}] No process table scans built. Skipping.")
@@ -323,6 +326,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
     )
     t_count_start = time.time()
     mismatch_count = mismatched_df.count()
+    logger.info(f"[{pipeline_name}] UNION+agg+join+count: {time.time()-t_count_start:.1f}s")  # ← ADD
 
     if mismatch_count == 0:
         logger.info(f"[{pipeline_name}] All lines are synced")
@@ -364,7 +368,10 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
 
     alert_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
     logger.warning(f"[{pipeline_name}] {mismatch_count} mismatched line(s) found. Alerts written.")
+    logger.info(f"[{pipeline_name}] write alerts: {time.time()-t_write_start:.1f}s")
+    all_process_df.unpersist()
     param_agg_df.unpersist()
+
 
 def process_single_table(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame,
                          output_table: str, pipeline_plant_id_column: str = "sap_plant_id",
