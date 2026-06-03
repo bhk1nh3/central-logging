@@ -48,6 +48,8 @@ kafka_config:
   secret_scope: "byox-scope-mws"
   api_key: "mwsapikey"
   api_secret: "mwsapisecret"
+  mes_api_key: "mwsapikey"
+  mes_api_secret: "mwsapisecret"
 
 pipelines:
 

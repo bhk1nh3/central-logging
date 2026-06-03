@@ -226,6 +226,47 @@ resources:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
 
+    mes-header-kafka-monitoring:
+      name: MES Header Monitoring
+      description: Job runs everyday once to check  tables status.
+      queue:
+        enabled: true
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 30 6 ? * * *"  # Every day at 12pm IST
+        timezone_id: UTC
+        pause_status: ${var.databricks_pause_status}
+      tasks:
+        - task_key: pipeline_monitor_task_mes_header
+          webhook_notifications:
+            on_failure:
+              - id: ${var.job_monitoring_teams_notification_channel_id}
+          spark_python_task:
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
+            source: WORKSPACE
+            parameters:
+              - INCLUDE=SMT_ND
+              - EXCLUDE=ALL
+          job_cluster_key: dbw-jc-dbr-32-8lts-nd
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-32-8lts-nd
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            azure_attributes:
+              availability: ON_DEMAND_AZURE
+            kind: CLASSIC_PREVIEW
+            enable_elastic_disk: true
+            single_user_name: ${workspace.current_user.userName}
+            node_type_id: Standard_D8as_v4
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
+            policy_id: ${var.job_cluster_single_node_policy_id}
+            apply_policy_default_values: true
+            custom_tags:
+              space_name: ops
+            spark_env_vars:
+              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+
     data-completeness-setup:
       name: Data Completeness Setup
       description: Initial setup of tables, views and others for the all pipeline monitor.
