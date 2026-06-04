@@ -297,6 +297,11 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
     all_process_df = functools_reduce(DataFrame.union, process_dfs)
     all_process_df = all_process_df.repartition(200, "sap_plant_id", "process_number")
 
+    t_union_cache = time.time()
+    all_process_df = all_process_df.cache()
+    all_process_df.count()
+    logger.info(f"[{pipeline_name}] all_process_df cached: {time.time()-t_union_cache:.1f}s")
+
     process_agg_df = (
            all_process_df
             .groupBy("process_table", "sap_plant_id", "mes_source", "process_number", "line_number")
