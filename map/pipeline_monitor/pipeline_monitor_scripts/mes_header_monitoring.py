@@ -224,6 +224,7 @@ def validate_mes_headers(config,output_table):
 
 
 def main():
+    print("***** MES HEADER VALIDATION SCRIPT STARTED *****")
     config = load_config("table_topic_config.yml")
     output_table = get_output_table_name(config,"mes_header_validation")
     create_validation_table(output_table)

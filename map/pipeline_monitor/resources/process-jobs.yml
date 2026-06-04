@@ -242,7 +242,7 @@ resources:
             on_failure:
               - id: ${var.job_monitoring_teams_notification_channel_id}
           spark_python_task:
-            python_file: ${workspace.file_path}/pipeline_monitor_scripts/table_monitoring_job.py
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/mes_header_monitoring.py
             source: WORKSPACE
             parameters:
               - INCLUDE=MES
