@@ -78,7 +78,7 @@ def validate_mes_headers(config,output_table):
 
     # Last 2 hours window
     end_time = datetime.now()
-    start_time = end_time - timedelta(hours=24))
+    start_time = end_time - timedelta(hours=24)
 
     total_failures = 0
 
