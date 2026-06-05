@@ -498,6 +498,17 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
     process_reference_df = None
     parameter_df = None
 
+    all_pipeline_configs = {}
+    for pipeline_name, pipeline_data in pipelines.items():
+        plant_id_col, threshold, timestamp_col, table_configs = extract_pipeline_config(pipeline_data)
+        all_pipeline_configs[pipeline_name] = {
+             "pipeline_data": pipeline_data,
+             "plant_id_col": plant_id_col,
+             "threshold": threshold,
+             "timestamp_col": timestamp_col,
+             "table_configs": table_configs
+        }
+
     has_mes_sync = any(pd.get("monitoring_type") == "mes_sync" for pd in pipelines.values())
     if has_mes_sync:
         if process_reference_table and parameter_table:
@@ -511,12 +522,30 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
             )
             process_reference_df.count()  # materialise cache
 
+            all_mes_sync_configs = []
+            for pname, cfg in all_pipeline_configs.items():
+                if cfg["pipeline_data"].get("monitoring_type") == "mes_sync":
+                    all_mes_sync_configs.extend(cfg["table_configs"])
+
+            relevant_sap_ids = list(set(tc["sap_plant_id"] for tc in all_mes_sync_configs if tc.get("sap_plant_id")))
+            relevant_mes_sources = list(set(tc["mes_source"] for tc in all_mes_sync_configs if tc.get("mes_source")))
+            relevant_process_numbers = list(set(tc["process_number"] for tc in all_mes_sync_configs if tc.get("process_number")))
+
+            logger.info(
+                   f"Filtering parameter_df: {len(relevant_sap_ids)} plants, "
+                   f"{len(relevant_mes_sources)} mes_sources, "
+                   f"{len(relevant_process_numbers)} process_numbers"
+            )
+
             last_2days = (datetime.now() - timedelta(days=2)).date()
             last_24h = datetime.now() - timedelta(hours=24)
             parameter_df = (
                 spark.read.table(parameter_table)
                 .filter(F.col("result_date") >= F.lit(last_2days))
                 .filter(F.col("result_timestamp") >= F.lit(last_24h))
+                .filter(F.col("sap_plant_id").isin(relevant_sap_ids))
+                .filter(F.col("mes_source").isin(relevant_mes_sources))
+                .filter(F.col("process_number").isin(relevant_process_numbers))
                 .select("mes_source", "process_number", "sap_plant_id", "line_number", "result_timestamp")
                 .cache()
             )
@@ -530,10 +559,14 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
             )
     logger.info(f"Processing {len(pipelines)} pipelines")
 
-    for pipeline_name, pipeline_data in pipelines.items():
-        execution_mode = pipeline_data.get("mode", "parallel").lower()
+    for pipeline_name, pipeline_extracted_config in all_pipeline_configs.items():
+        pipeline_data  = pipeline_extracted_config["pipeline_data"]
+        plant_id_col   = pipeline_extracted_config["plant_id_col"]
+        threshold      = pipeline_extracted_config["threshold"]
+        timestamp_col  = pipeline_extracted_config["timestamp_col"]
+        table_configs  = pipeline_extracted_config["table_configs"]  # reuse — no re-discovery
         monitoring_type = pipeline_data.get("monitoring_type", "freshness")
-        plant_id_col, threshold, timestamp_col, table_configs = extract_pipeline_config(pipeline_data)
+        execution_mode  = pipeline_data.get("mode", "parallel").lower()
 
         total_tables = len(table_configs)
         processed_count = skipped_count = 0
