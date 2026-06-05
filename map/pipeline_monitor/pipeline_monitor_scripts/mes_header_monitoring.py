@@ -168,9 +168,9 @@ def validate_mes_headers(config,output_table):
                         .saveAsTable(output_table)
                     )
 
-                logger.info(
+                    logger.info(
                     f"{record_count} records written for topic {topic_name}"
-                )
+                    )
 
                 else:
                     logger.info(f"No failures found for {topic_name}")
