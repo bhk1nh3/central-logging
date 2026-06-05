@@ -20,7 +20,8 @@ def get_validation_schema() -> StructType:
         StructField("partition", IntegerType(), True),
         StructField("offset", StringType(), True),
         StructField("message_timestamp", TimestampType(), True),
-        StructField("validation_error", StringType(), True),
+        StructField("mes_instance", StringType(), True),
+        StructField("payload_identifier", StringType(), True),
         StructField("processed_at", TimestampType(), True),
         StructField("date", DateType(), True),
     ])
@@ -35,7 +36,8 @@ def create_validation_table(output_table: str) -> None:
             partition INT,
             offset STRING,
             message_timestamp TIMESTAMP,
-            validation_error STRING,
+            mes_instance STRING,
+            payload_identifier STRING,
             processed_at TIMESTAMP,
             date DATE
         )
@@ -43,6 +45,7 @@ def create_validation_table(output_table: str) -> None:
     """)
 
     logger.info(f"Validation table verified: {output_table}")
+
 
 
 def get_kafka_dataframe(kafka_conf,topic_name,start_time,end_time):
@@ -140,74 +143,34 @@ def validate_mes_headers(config,output_table):
                         """)
                     )
 
-                    .withColumn(
-                        "mes_instance_error",
-                        when(
-                            col("mes_instance").isNull()
-                            | (trim(col("mes_instance")) == ""),
-                            lit(
-                                "mes_instance should not be empty or null"
-                            )
-                        )
-                    )
-
-                    .withColumn(
-                        "payload_identifier_error",
-                        when(
-                            col("payload_identifier").isNull()
-                            | (trim(col("payload_identifier")) == ""),
-                            lit(
-                                "payload_identifier should not be empty or null"
-                            )
-                        )
-                    )
-
-                    .filter(
-                        col("mes_instance_error").isNotNull()
-                        |
-                        col("payload_identifier_error").isNotNull()
-                    )
-
-                    .withColumn(
-                        "validation_error",
-                        concat_ws(
-                            "; ",
-                            col("mes_instance_error"),
-                            col("payload_identifier_error")
-                        )
-                    )
-
                     .select(
                         lit("MES").alias("pipeline"),
                         lit(topic_name).alias("topic"),
                         col("partition"),
                         col("offset").cast("string"),
-                        col("timestamp").alias(
-                            "message_timestamp"
-                        ),
-                        col("validation_error"),
-                        current_timestamp().alias(
-                            "processed_at"
-                        ),
+                        col("timestamp").alias("message_timestamp"),
+                        col("mes_instance"),
+                        col("payload_identifier"),
+                        current_timestamp().alias("processed_at"),
                         current_date().alias("date")
                     )
                 )
 
                 failure_count = df_validation.count()
 
-                if failure_count > 0:
+                record_count = df_validation.count()
+
+                if record_count > 0:
                     (
                         df_validation.write
                         .format("delta")
                         .mode("append")
                         .saveAsTable(output_table)
                     )
-                    total_failures += failure_count
 
-                    logger.info(
-                        f"{failure_count} failures written "
-                        f"for topic {topic_name}"
-                    )
+                logger.info(
+                    f"{record_count} records written for topic {topic_name}"
+                )
 
                 else:
                     logger.info(f"No failures found for {topic_name}")
