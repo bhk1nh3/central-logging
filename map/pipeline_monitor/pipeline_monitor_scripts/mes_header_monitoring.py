@@ -157,8 +157,7 @@ def validate_mes_headers(config,output_table):
                 )
 
                 (
-                     df_validation.write.format("delta").mode("append").saveAsTable(output_table)                    )
-                     logger.info(f"{record_count} records written for topic {topic_name}")
+                    df_validation.write.format("delta").mode("append").saveAsTable(output_table))
 
             except Exception as ex:
                 logger.error(
@@ -166,9 +165,7 @@ def validate_mes_headers(config,output_table):
                     f"{topic_name}: {str(ex)}"
                 )
 
-    logger.info(
-        f"Total validation failures: {total_failures}"
-    )
+    logger.info(f"Total validation failures: {total_failures}")
 
 
 def main():
