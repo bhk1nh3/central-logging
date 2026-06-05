@@ -156,24 +156,9 @@ def validate_mes_headers(config,output_table):
                     )
                 )
 
-                failure_count = df_validation.count()
-
-                record_count = df_validation.count()
-
-                if record_count > 0:
-                    (
-                        df_validation.write
-                        .format("delta")
-                        .mode("append")
-                        .saveAsTable(output_table)
-                    )
-
-                    logger.info(
-                    f"{record_count} records written for topic {topic_name}"
-                    )
-
-                else:
-                    logger.info(f"No failures found for {topic_name}")
+                (
+                     df_validation.write.format("delta").mode("append").saveAsTable(output_table)                    )
+                     logger.info(f"{record_count} records written for topic {topic_name}")
 
             except Exception as ex:
                 logger.error(
