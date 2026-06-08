@@ -225,13 +225,36 @@ def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plan
         raise
 
 def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], plants: dict, plant_mapping_df: DataFrame, output_table: str,  process_reference_df: DataFrame=None, parameter_df: DataFrame = None):
+    """
+        Compares max(result_timestamp) per line_number between each process table
+        and mes_dp_parameter_results. Writes an alert row for any line where
+        the timestamps differ by more than 1 hour (3600 seconds).
+        Steps:
+            1. Filter table_configs to only those with valid metadata.
+            2. Pre-aggregate parameter_df once across all keys.
+            3. Get valid line numbers from process_reference (broadcast).
+            4. UNION all process table scans into one DataFrame and cache.
+            5. Aggregate max(result_timestamp) per line from process tables.
+            6. Join with parameter timestamps and flag lag > 3600 seconds.
+            7. Write one alert row per mismatched line to output_table.
+
+        @param pipeline_name:        Pipeline name written into alert rows.
+        @param table_configs:        List of table config dicts — each must contain table, sap_plant_id, mes_source, process_number.
+        @param plants:               Plant configuration dict from YAML (not used directly but kept for signature consistency).
+        @param plant_mapping_df:     DataFrame mapping sap_plant_id to plant_name.
+        @param output_table:         Fully qualified Delta table to write alerts.
+        @param process_reference_df: Cached DataFrame from process_reference table providing valid line numbers per process.
+        @param parameter_df:         Cached DataFrame from mes_dp_parameter_results pre-filtered to last 24 hours and relevant
+                                     plants/sources/processes.
+        @return: None
+        """
 
     if process_reference_df is None or parameter_df is None:
         logger.warning(f"[{pipeline_name}] process_reference_df  or parameter_df is None")
         return
-    import time
-    spark.conf.set("spark.sql.adaptive.enabled", "true")                          # ← add
-    spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")       # ← add
+
+    spark.conf.set("spark.sql.adaptive.enabled", "true")
+    spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
     spark.conf.set("spark.sql.shuffle.partitions", "400")
 
     last_24h = datetime.now() - timedelta(hours=24)
@@ -250,25 +273,20 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
 
     logger.info(f"[{pipeline_name}] Batch MES sync: {len(valid_configs)} process tables.")
 
-    t_param_start = time.time()
     param_agg_df = (
         parameter_df
         .groupBy("mes_source", "process_number", "sap_plant_id", "line_number")
         .agg(F.max("result_timestamp").alias("parameter_timestamp"))
         .cache()
     )
-    param_agg_df.count()  # materialise cache
+    param_agg_df.count()
     logger.info(f"[{pipeline_name}] parameter_df pre-aggregated and cached.")
-    logger.info(f"[{pipeline_name}] param_agg cache: {time.time()-t_param_start:.1f}s")  # ← ADD
-
-
 
     valid_lines_df = F.broadcast(
             process_reference_df
             .select("process_number", F.col("mes_instance").alias("mes_source"), "line_number")
             .distinct()
     )
-    t_scan_start = time.time()
     process_dfs = []
     for table_config in valid_configs:
         try:
@@ -287,7 +305,6 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
             process_dfs.append(df)
         except Exception:
             logger.exception(f"[{table_config['table']}] Failed to build scan. Skipping.")
-    logger.info(f"[{pipeline_name}] build scan DFs: {time.time()-t_scan_start:.1f}s")    # ← ADD
 
     if not process_dfs:
         logger.warning(f"[{pipeline_name}] No process table scans built. Skipping.")
@@ -297,10 +314,8 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
     all_process_df = functools_reduce(DataFrame.union, process_dfs)
     all_process_df = all_process_df.repartition(200, "sap_plant_id", "process_number")
 
-    t_union_cache = time.time()
     all_process_df = all_process_df.cache()
     all_process_df.count()
-    logger.info(f"[{pipeline_name}] all_process_df cached: {time.time()-t_union_cache:.1f}s")
 
     process_agg_df = (
            all_process_df
@@ -329,9 +344,7 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
         )
         .filter(F.col("lag_seconds") > 3600)
     )
-    t_count_start = time.time()
     mismatch_count = mismatched_df.count()
-    logger.info(f"[{pipeline_name}] UNION+agg+join+count: {time.time()-t_count_start:.1f}s")  # ← ADD
 
     if mismatch_count == 0:
         logger.info(f"[{pipeline_name}] All lines are synced")
@@ -373,7 +386,6 @@ def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], p
 
     alert_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
     logger.warning(f"[{pipeline_name}] {mismatch_count} mismatched line(s) found. Alerts written.")
-    logger.info(f"[{pipeline_name}] write alerts: {time.time()-t_write_start:.1f}s")
     all_process_df.unpersist()
     param_agg_df.unpersist()
 

@@ -321,7 +321,7 @@ pipelines:
       - topic: "kfkhwshared00.me-datapublisher-p-blocks-v1-{sap_plant_id}"
         exclude_plants: [ "BhP", "RtP1", "SzhP", "CeaP", "PgP", "WujP", "NhP", "CaP", "SzP", "MdP", "AnP", "BrgP", "JuP", "BueP", "FeP", "AdP" ]
         plant_thresholds:
-          CljP: 1440
+          CljP: 7200
           RtP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-changeover-v1-{sap_plant_id}"
         exclude_plants: [ "BrgP", "BhP", "WujP", "NhP", "RtP1", "BueP", "FeP", "AdP" ]
@@ -364,7 +364,7 @@ pipelines:
         exclude_plants: [ "BhP", "RtP1", "CljP", "PgP", "NhP", "CaP", "MdP", "AnP", "SzP", "BueP", "FeP", "AdP" ]
         plant_thresholds:
           CeaP: 360
-          WujP: 1440
+          WujP: 10080
       - topic: "kfkhwshared00.me-datapublisher-p-productionlot-v1-{sap_plant_id}"
         exclude_plants: [ "HtvP", "BhP", "BrgP", "RtP", "CeaP", "MdP", "NhP", "CaP", "AnP", "CljP", "WujP", "SzP", "PgP", "SzhP", "JuP", "RtP1", "BueP", "FeP", "AdP"]
       - topic: "kfkhwshared00.me-datapublisher-p-performancedata-v1-{sap_plant_id}"
