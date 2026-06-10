@@ -22,7 +22,6 @@ from pyspark.sql.functions import col, expr, length
 
 logger = setup_logging()
 
-
 def get_kafka_metrics_schema() -> StructType:
     """
     Return the schema for the Kafka metrics DataFrame.
