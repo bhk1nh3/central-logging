@@ -22,7 +22,6 @@ from pyspark.sql.functions import col, expr, length
 
 logger = setup_logging()
 
-
 def get_kafka_metrics_schema() -> StructType:
     """
     Return the schema for the Kafka metrics DataFrame.
@@ -196,7 +195,7 @@ def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
 
     logger.info(f"Reading Kafka data from {start_time} to {end_time}")
 
-    # --- Secure secrets handling ---
+    #--- Secure secrets handling ---
     secret_scope = kafka_conf["secret_scope"]
 
     username = dbutils.secrets.get(
@@ -214,64 +213,71 @@ def consume_kafka_by_header(config: Dict, pipeline_name: str) -> Dict:
         f'required username="{username}" password="{password}";'
     )
 
-    df = (
-        spark.read
-        .format("kafka")
-        .option("kafka.bootstrap.servers", kafka_conf["bootstrap_servers"])
-        .option("subscribe", topic)
-        .option("startingTimestamp", int(start_time.timestamp() * 1000))
-        .option("endingTimestamp", int(end_time.timestamp() * 1000))
-        .option("kafka.security.protocol", kafka_conf["security_protocol"])
-        .option("kafka.sasl.mechanism", kafka_conf["sasl_mechanism"])
-        .option("kafka.sasl.jaas.config", sasl_config)
-        .option("includeHeaders", "true")
-        .load()
-    )
-
-    df_headers = (
-        df
-        .withColumn(
-            "sap_plant_id",
-            expr(f"""
-                CAST(
-                    element_at(
-                        transform(
-                            filter(headers, x -> x.key = '{header_key}'),
-                            x -> x.value
-                        ),
-                        1
-                    ) AS STRING
-                )
-            """)
+    try:
+        df = (
+            spark.read
+            .format("kafka")
+            .option("kafka.bootstrap.servers", kafka_conf["bootstrap_servers"])
+            .option("subscribe", topic)
+            .option("startingTimestamp", int(start_time.timestamp() * 1000))
+            .option("endingTimestamp", int(end_time.timestamp() * 1000))
+            .option("kafka.security.protocol", kafka_conf["security_protocol"])
+            .option("kafka.sasl.mechanism", kafka_conf["sasl_mechanism"])
+            .option("kafka.sasl.jaas.config", sasl_config)
+            .option("includeHeaders", "true")
+            .load()
         )
-        .withColumn("msg_size", length(col("value").cast("string")).cast("long"))
-        .filter(col("sap_plant_id").isNotNull())
-    )
+
+        df_headers = (
+            df
+            .withColumn(
+                "sap_plant_id",
+                expr(f"""
+                    CAST(
+                        element_at(
+                            transform(
+                                filter(headers, x -> x.key = '{header_key}'),
+                                x -> x.value
+                            ),
+                            1
+                        ) AS STRING
+                    )
+                """)
+            )
+            .withColumn("msg_size", length(col("value").cast("string")).cast("long"))
+            .filter(col("sap_plant_id").isNotNull())
+        )
 
 
-    #Convert the aggregated rows into a dictionary.
-    #Each row contains data for one SAP plant.
-    #We store:
-    #   key   → SAP plant ID
-    #   value → message count and total message size
-    # If any value is null, we replace it with 0.
+        #Convert the aggregated rows into a dictionary.
+        #Each row contains data for one SAP plant.
+        #We store:
+        #   key   → SAP plant ID
+        #   value → message count and total message size
+        # If any value is null, we replace it with 0.
 
-    df_agg = df_headers.groupBy("sap_plant_id").agg(
+        df_agg = df_headers.groupBy("sap_plant_id").agg(
             count("*").alias("count"),
             spark_sum("msg_size").alias("total_bytes")
-    )
+        )
 
-    rows = df_agg.collect()
+        rows = df_agg.collect()
 
-    # Map SAP ID → stats
-    stats = {}
-    for row in rows:
-        stats[row["sap_plant_id"]] = {
+        # Map SAP ID → stats
+        stats = {}
+        for row in rows:
+            stats[row["sap_plant_id"]] = {
                 "count": int(row["count"]) if row["count"] is not None else 0,
                 "bytes": int(row["total_bytes"]) if row["total_bytes"] is not None else 0
-        }
+            }
 
-    return stats
+        return stats
+    except Exception as e:
+            logger.warning(
+                f"[{pipeline_name}] Skipping header read — no Kafka data "
+                f"in last 1h (topic: {topic}). Error: {e}"
+            )
+            return {}
 
 async def fetch_all_metrics(config: Dict[str, Any], current_time: datetime, interval: str,
                             auth: Tuple[str, str]) -> List[Dict[str, Any]]:
@@ -422,6 +428,11 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
 
         if stats:
             all_header_stats[pipeline_name] = stats
+        else:
+            logger.info(
+                   f"[{pipeline_name}] No header stats — will appear "
+                   f"as grey (no production) in mapping."
+            )
 
     logger.info("Starting async metrics collection")
     metrics_list: List[Dict[str, Any]] = run_async(fetch_all_metrics(config, current_time, interval, auth))
