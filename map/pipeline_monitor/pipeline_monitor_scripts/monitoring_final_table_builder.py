@@ -146,7 +146,7 @@ def calculate_health_status(df: DataFrame) -> DataFrame:
     """
     kafka_processing_lag_minutes = (
         F.unix_timestamp(F.current_timestamp()) -
-        F.unix_timestamp(F.col("kafka_timestamp"))
+        F.unix_timestamp(F.col("processed_at"))
     ) / F.lit(60)
 
     return df.withColumn(
