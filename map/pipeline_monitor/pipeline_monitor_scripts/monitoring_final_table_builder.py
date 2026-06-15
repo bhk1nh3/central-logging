@@ -144,11 +144,27 @@ def calculate_health_status(df: DataFrame) -> DataFrame:
     @param df: Input DataFrame with age_minutes and kafka_active columns.
     @return: DataFrame with status column added.
     """
+    kafka_inflight_minutes = (
+        F.unix_timestamp(F.current_timestamp()) -
+        F.unix_timestamp(F.col("kafka_timestamp"))
+    ) / 60
+
     return df.withColumn(
         "status",
         F.when((F.col("age_minutes") <= F.col("latency_threshold")) & (F.col("kafka_active") == 1), "GREEN")
          .when((F.col("age_minutes") <= F.col("latency_threshold")) & (F.col("kafka_active") == 0), "YELLOW")
-         .when((F.col("age_minutes") > F.col("latency_threshold")) & (F.col("kafka_active") == 1), "RED")
+         .when(
+             (F.col("age_minutes") > F.col("latency_threshold")) &
+             (F.col("kafka_active") == 1) &
+             (kafka_inflight_minutes <= 10),
+             "GREEN"
+         )
+         # TRUE RED: Table stale + Kafka active but data not recent
+         .when(
+             (F.col("age_minutes") > F.col("latency_threshold")) &
+             (F.col("kafka_active") == 1),
+             "RED"
+         )
          .when((F.col("age_minutes") > F.col("latency_threshold")) & (F.col("kafka_active") == 0), "ORANGE")
          .otherwise("UNKNOWN")
     )
