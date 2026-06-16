@@ -93,7 +93,7 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
 
   CLDA:
-    pipeline_process_timestamp_column: "result_date"
+    pipeline_process_timestamp_column: "kafka_timestamp"
     partition_type: "daily"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.twa_laserwelding_process_pre_clda"

@@ -8,6 +8,9 @@ table_monitoring_output: x_ops_raw_structured.shared_pipeline_monitoring
 kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
 mapping_output_table: x_ops_raw_structured.final_topic_mapping
 
+process_reference_table: "bmlpdp_x_me_emea_p.x_mesx_harmonization.process_reference"
+parameter_table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_dp_parameter_results"
+
 plants:
   AnP: { sap_plant_id: "0850", kafka_name: "prodanpae" }
   HtvP: { sap_plant_id: "6580", kafka_name: "prodhtvpae" }
@@ -318,7 +321,7 @@ pipelines:
       - topic: "kfkhwshared00.me-datapublisher-p-blocks-v1-{sap_plant_id}"
         exclude_plants: [ "BhP", "RtP1", "SzhP", "CeaP", "PgP", "WujP", "NhP", "CaP", "SzP", "MdP", "AnP", "BrgP", "JuP", "BueP", "FeP", "AdP" ]
         plant_thresholds:
-          CljP: 1440
+          CljP: 7200
           RtP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-changeover-v1-{sap_plant_id}"
         exclude_plants: [ "BrgP", "BhP", "WujP", "NhP", "RtP1", "BueP", "FeP", "AdP" ]
@@ -361,7 +364,7 @@ pipelines:
         exclude_plants: [ "BhP", "RtP1", "CljP", "PgP", "NhP", "CaP", "MdP", "AnP", "SzP", "BueP", "FeP", "AdP" ]
         plant_thresholds:
           CeaP: 360
-          WujP: 1440
+          WujP: 10080
       - topic: "kfkhwshared00.me-datapublisher-p-productionlot-v1-{sap_plant_id}"
         exclude_plants: [ "HtvP", "BhP", "BrgP", "RtP", "CeaP", "MdP", "NhP", "CaP", "AnP", "CljP", "WujP", "SzP", "PgP", "SzhP", "JuP", "RtP1", "BueP", "FeP", "AdP"]
       - topic: "kfkhwshared00.me-datapublisher-p-performancedata-v1-{sap_plant_id}"
@@ -373,6 +376,7 @@ pipelines:
 
   MES-PIVOTING:
     partitioned_date_column: "result_date"
+    monitoring_type: "mes_sync"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.*_process_.*$"
         exclude_plants: ["MdP", "JuP", "SzhP", "WujP", "HtvP", "BrgP", "PgP", "CeaP", "BhP", "RtP1", "BueP", "FeP", "AdP"]

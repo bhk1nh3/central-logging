@@ -15,6 +15,7 @@ from pyspark.sql import functions as F
 from datetime import datetime, timedelta
 from logging_setup import setup_logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import reduce as functools_reduce
 from common_functions import load_config, get_output_table_name, filter_pipelines
 
 logger = setup_logging()
@@ -38,18 +39,38 @@ def discover_tables_from_pattern(pattern: str, exclude_tables: List[str] = None)
         regex_pattern = (f".{table_pattern}" if table_pattern.startswith("*") else table_pattern).replace("*", ".*")
         compiled_regex = re.compile(regex_pattern)
 
-        matched_tables = [
-            f"{catalog}.{schema}.{t.name}"
-            for t in spark.catalog.listTables(f"{catalog}.{schema}")
-            if compiled_regex.match(t.name) and (
-                        not exclude_tables or f"{catalog}.{schema}.{t.name}" not in exclude_tables)
-        ]
+        matched_tables = []
 
-        logger.info("Discovery completed. %d tables matched.", len(matched_tables))
+        for t in spark.catalog.listTables(f"{catalog}.{schema}"):
+            full_table_name = f"{catalog}.{schema}.{t.name}"
+
+            if not compiled_regex.match(t.name):
+                continue
+            if exclude_tables and full_table_name in exclude_tables:
+                continue
+            table_info = {
+                 "table": full_table_name
+            }
+            process_match = re.search(
+                   r"(\d+)_(.+)_process_(\d+)",
+                   t.name
+            )
+
+            if process_match:
+                table_info["sap_plant_id"] = process_match.group(1)
+                table_info["mes_source"] = process_match.group(2)
+                table_info["process_number"] = process_match.group(3)
+
+            matched_tables.append(table_info)
+
+        logger.info("Discovery completed. %d tables matched.",len(matched_tables))
+
         return matched_tables
+
     except Exception:
-        logger.exception("Failed to discover tables for pattern: %s", pattern)
+        logger.exception("Failed to discover tables for pattern: %s",pattern)
         raise
+
 
 
 def create_monitoring_table(output_table: str) -> None:
@@ -203,6 +224,171 @@ def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plan
         logger.exception(f"[{table_name}] Data presence monitoring FAILED")
         raise
 
+def process_mes_sync_monitoring(pipeline_name: str, table_configs: List[dict], plants: dict, plant_mapping_df: DataFrame, output_table: str,  process_reference_df: DataFrame=None, parameter_df: DataFrame = None):
+    """
+        Compares max(result_timestamp) per line_number between each process table
+        and mes_dp_parameter_results. Writes an alert row for any line where
+        the timestamps differ by more than 1 hour (3600 seconds).
+        Steps:
+            1. Filter table_configs to only those with valid metadata.
+            2. Pre-aggregate parameter_df once across all keys.
+            3. Get valid line numbers from process_reference (broadcast).
+            4. UNION all process table scans into one DataFrame and cache.
+            5. Aggregate max(result_timestamp) per line from process tables.
+            6. Join with parameter timestamps and flag lag > 3600 seconds.
+            7. Write one alert row per mismatched line to output_table.
+
+        @param pipeline_name:        Pipeline name written into alert rows.
+        @param table_configs:        List of table config dicts — each must contain table, sap_plant_id, mes_source, process_number.
+        @param plants:               Plant configuration dict from YAML (not used directly but kept for signature consistency).
+        @param plant_mapping_df:     DataFrame mapping sap_plant_id to plant_name.
+        @param output_table:         Fully qualified Delta table to write alerts.
+        @param process_reference_df: Cached DataFrame from process_reference table providing valid line numbers per process.
+        @param parameter_df:         Cached DataFrame from mes_dp_parameter_results pre-filtered to last 24 hours and relevant
+                                     plants/sources/processes.
+        @return: None
+        """
+
+    if process_reference_df is None or parameter_df is None:
+        logger.warning(f"[{pipeline_name}] process_reference_df  or parameter_df is None")
+        return
+
+    spark.conf.set("spark.sql.adaptive.enabled", "true")
+    spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
+    spark.conf.set("spark.sql.shuffle.partitions", "400")
+
+    last_24h = datetime.now() - timedelta(hours=24)
+    last_2days = (datetime.now() - timedelta(days=2)).date()
+
+    valid_configs = [
+        table_config for table_config in table_configs
+        if all([table_config.get("sap_plant_id"), table_config.get("mes_source"), table_config.get("process_number")])
+    ]
+    skipped = len(table_configs) - len(valid_configs)
+    if skipped:
+        logger.warning(f"[{pipeline_name}] {skipped} table(s) missing metadata, skipped.")
+    if not valid_configs:
+        logger.warning(f"[{pipeline_name}] No valid table configs. Skipping MES sync batch.")
+        return
+
+    logger.info(f"[{pipeline_name}] Batch MES sync: {len(valid_configs)} process tables.")
+
+    param_agg_df = (
+        parameter_df
+        .groupBy("mes_source", "process_number", "sap_plant_id", "line_number")
+        .agg(F.max("result_timestamp").alias("parameter_timestamp"))
+        .cache()
+    )
+    param_agg_df.count()
+    logger.info(f"[{pipeline_name}] parameter_df pre-aggregated and cached.")
+
+    valid_lines_df = F.broadcast(
+            process_reference_df
+            .select("process_number", F.col("mes_instance").alias("mes_source"), "line_number")
+            .distinct()
+    )
+    process_dfs = []
+    for table_config in valid_configs:
+        try:
+            df = (
+                  spark.read.table(table_config["table"])
+                  .filter(F.col("result_date") >= F.lit(last_2days))
+                  .select(
+                      F.lit(table_config["table"]).alias("process_table"),
+                      F.lit(table_config["sap_plant_id"]).alias("sap_plant_id"),
+                      F.lit(table_config["mes_source"]).alias("mes_source"),
+                      F.lit(table_config["process_number"]).alias("process_number"),
+                      "line_number",
+                      "result_timestamp"
+                  )
+            )
+            process_dfs.append(df)
+        except Exception:
+            logger.exception(f"[{table_config['table']}] Failed to build scan. Skipping.")
+
+    if not process_dfs:
+        logger.warning(f"[{pipeline_name}] No process table scans built. Skipping.")
+        param_agg_df.unpersist()
+        return
+
+    all_process_df = functools_reduce(DataFrame.union, process_dfs)
+    all_process_df = all_process_df.repartition(200, "sap_plant_id", "process_number")
+
+    all_process_df = all_process_df.cache()
+    all_process_df.count()
+
+    process_agg_df = (
+           all_process_df
+            .groupBy("process_table", "sap_plant_id", "mes_source", "process_number", "line_number")
+            .agg(F.max("result_timestamp").alias("process_timestamp"))
+    )
+
+    process_valid_df = process_agg_df.join(
+           valid_lines_df, on=["process_number", "mes_source", "line_number"], how="inner"
+    )
+
+    comparison_df = process_valid_df.join(
+            param_agg_df,
+            on=["mes_source", "process_number", "sap_plant_id", "line_number"],
+            how="left"
+    )
+
+    mismatched_df = (
+        comparison_df
+        .withColumn(
+             "lag_seconds",
+             F.abs(
+                 F.unix_timestamp("process_timestamp") -
+                 F.unix_timestamp("parameter_timestamp")
+             )
+        )
+        .filter(F.col("lag_seconds") > 3600)
+    )
+    mismatch_count = mismatched_df.count()
+
+    if mismatch_count == 0:
+        logger.info(f"[{pipeline_name}] All lines are synced")
+        param_agg_df.unpersist()
+        return
+
+    t_write_start = time.time()
+    alert_df = (
+        mismatched_df
+        .select(
+             F.lit(pipeline_name).alias("pipeline"),
+             "sap_plant_id",
+             F.concat(
+                 F.col("process_table"),
+                 F.lit(" [Line="),
+                 F.col("line_number").cast("string"),
+                 F.lit("]")
+             ).alias("table_name"),
+             F.least(
+                 F.col("process_timestamp"),
+                 F.col("parameter_timestamp")
+             ).alias("last_modified"),
+             F.current_timestamp().alias("current_timestamp"),
+             F.lit(60).alias("threshold_minutes"),
+             F.current_date().alias("date")
+        )
+        .join(plant_mapping_df, "sap_plant_id", "left")
+        .select(
+              "pipeline",
+              "plant_name",
+              "sap_plant_id",
+              "table_name",
+              "last_modified",
+              "current_timestamp",
+              "threshold_minutes",
+              "date"
+        )
+    )
+
+    alert_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
+    logger.warning(f"[{pipeline_name}] {mismatch_count} mismatched line(s) found. Alerts written.")
+    all_process_df.unpersist()
+    param_agg_df.unpersist()
+
 
 def process_single_table(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame,
                          output_table: str, pipeline_plant_id_column: str = "sap_plant_id",
@@ -265,7 +451,6 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     try:
         spark.catalog.clearCache()
         gc.collect()
-        time.sleep(0.2)
     except Exception as e:
         logger.warning(f"Cleanup failed after table {input_table}: {e}")
 
@@ -291,14 +476,20 @@ def extract_pipeline_config(pipeline_data: dict) -> Tuple[str, int, str, List[Di
         table_name = table_config.get("table")
         if table_name and ("*" in table_name or table_name.endswith("$")):
             discovered = discover_tables_from_pattern(table_name, table_config.get("exclude_tables", []))
-            table_config_list.extend({**table_config, "table": t} for t in discovered)
+            for discovered_table in discovered:
+                merged_config = {
+                    **table_config,
+                    **discovered_table
+                }
+
+                table_config_list.append(merged_config)
         else:
             table_config_list.append(table_config)
 
     return plant_id_column, threshold_minutes, timestamp_column, table_config_list
 
 
-def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 8) -> None:
+def process_pipeline_monitoring_data(config: dict, output_table: str, max_workers: int = 3) -> None:
     """
     Process all tables in pipelines concurrently or sequentially depending on pipeline mode and write monitoring data.
 
@@ -310,15 +501,83 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
     plant_mapping_df = spark.createDataFrame(
         [(p["sap_plant_id"], name) for name, p in plants.items()],
         ["sap_plant_id", "plant_name"]
-    )
+    ).cache()
 
     pipelines = filter_pipelines(config["pipelines"])
+    process_reference_table = config.get("process_reference_table")
+    parameter_table = config.get("parameter_table")
+
+    process_reference_df = None
+    parameter_df = None
+
+    all_pipeline_configs = {}
+    for pipeline_name, pipeline_data in pipelines.items():
+        plant_id_col, threshold, timestamp_col, table_configs = extract_pipeline_config(pipeline_data)
+        all_pipeline_configs[pipeline_name] = {
+             "pipeline_data": pipeline_data,
+             "plant_id_col": plant_id_col,
+             "threshold": threshold,
+             "timestamp_col": timestamp_col,
+             "table_configs": table_configs
+        }
+
+    has_mes_sync = any(pd.get("monitoring_type") == "mes_sync" for pd in pipelines.values())
+    if has_mes_sync:
+        if process_reference_table and parameter_table:
+            logger.info("Loading and caching shared reference tables for MES sync monitoring")
+
+            process_reference_df = (
+                spark.read.table(process_reference_table)
+                .select("process_number", "mes_instance", "line_number")
+                .distinct()
+                .cache()
+            )
+            process_reference_df.count()  # materialise cache
+
+            all_mes_sync_configs = []
+            for pname, cfg in all_pipeline_configs.items():
+                if cfg["pipeline_data"].get("monitoring_type") == "mes_sync":
+                    all_mes_sync_configs.extend(cfg["table_configs"])
+
+            relevant_sap_ids = list(set(tc["sap_plant_id"] for tc in all_mes_sync_configs if tc.get("sap_plant_id")))
+            relevant_mes_sources = list(set(tc["mes_source"] for tc in all_mes_sync_configs if tc.get("mes_source")))
+            relevant_process_numbers = list(set(tc["process_number"] for tc in all_mes_sync_configs if tc.get("process_number")))
+
+            logger.info(
+                   f"Filtering parameter_df: {len(relevant_sap_ids)} plants, "
+                   f"{len(relevant_mes_sources)} mes_sources, "
+                   f"{len(relevant_process_numbers)} process_numbers"
+            )
+
+            last_2days = (datetime.now() - timedelta(days=2)).date()
+
+            parameter_df = (
+                spark.read.table(parameter_table)
+                .filter(F.col("result_date") >= F.lit(last_2days))
+                .filter(F.col("sap_plant_id").isin(relevant_sap_ids))
+                .filter(F.col("mes_source").isin(relevant_mes_sources))
+                .filter(F.col("process_number").isin(relevant_process_numbers))
+                .select("mes_source", "process_number", "sap_plant_id", "line_number", "result_timestamp")
+                .cache()
+            )
+            parameter_df.count()  # materialise cache
+
+            logger.info(f"Processing {len(pipelines)} pipelines")
+        else:
+            logger.warning(
+               "mes_sync pipeline found but process_reference_table or parameter_table "
+                "not set in config. MES sync monitoring will be skipped."
+            )
     logger.info(f"Processing {len(pipelines)} pipelines")
 
-    for pipeline_name, pipeline_data in pipelines.items():
-        execution_mode = pipeline_data.get("mode", "parallel").lower()
+    for pipeline_name, pipeline_extracted_config in all_pipeline_configs.items():
+        pipeline_data  = pipeline_extracted_config["pipeline_data"]
+        plant_id_col   = pipeline_extracted_config["plant_id_col"]
+        threshold      = pipeline_extracted_config["threshold"]
+        timestamp_col  = pipeline_extracted_config["timestamp_col"]
+        table_configs  = pipeline_extracted_config["table_configs"]  # reuse — no re-discovery
         monitoring_type = pipeline_data.get("monitoring_type", "freshness")
-        plant_id_col, threshold, timestamp_col, table_configs = extract_pipeline_config(pipeline_data)
+        execution_mode  = pipeline_data.get("mode", "parallel").lower()
 
         total_tables = len(table_configs)
         processed_count = skipped_count = 0
@@ -337,20 +596,34 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
         else:
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 futures = {}
-                for table_config in table_configs:
-                    if monitoring_type == "data_presence":
-                        future = executor.submit(process_data_presence,
-                              pipeline_name,
-                              table_config,
-                              plants,
-                              plant_mapping_df,
-                              output_table,
-                              plant_id_col
-                          )
-                    else:
-                        future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
+                if monitoring_type == "mes_sync":
+                    future = executor.submit(
+                          process_mes_sync_monitoring,
+                          pipeline_name,
+                          table_configs,          # all tables passed together
+                          plants,
+                          plant_mapping_df,
+                          output_table,
+                          process_reference_df,
+                          parameter_df
+                    )
+                    futures[future] = pipeline_name
+                else:
+                    for table_config in table_configs:
+                        if monitoring_type == "data_presence":
+                            future = executor.submit(process_data_presence,
+                                pipeline_name,
+                                table_config,
+                                plants,
+                                plant_mapping_df,
+                                output_table,
+                                plant_id_col
+                            )
+
+                        else:
+                            future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
                                      output_table, plant_id_col, threshold, timestamp_col)
-                    futures[future] = table_config["table"]
+                        futures[future] = table_config["table"]
                 for future in as_completed(futures):
                     try:
                         future.result()
