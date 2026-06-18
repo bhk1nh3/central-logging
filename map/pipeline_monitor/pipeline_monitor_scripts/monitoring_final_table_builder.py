@@ -27,7 +27,7 @@ def create_monitoring_table(output_table: str) -> None:
             table_last_modified TIMESTAMP, latency_threshold INT, age_minutes DOUBLE, status STRING,
             kafka_incoming_rate_mb DOUBLE, kafka_active INT, kafka_window_start TIMESTAMP, kafka_window_end TIMESTAMP,
             total_incoming_mb DOUBLE, max_incoming_mb DOUBLE, avg_incoming_mb DOUBLE, activity_count BIGINT,
-            pipeline_timestamp TIMESTAMP, kafka_timestamp TIMESTAMP, mapped_at TIMESTAMP, date DATE
+            pipeline_timestamp TIMESTAMP, kafka_last_message_timestamp TIMESTAMP, kafka_timestamp TIMESTAMP, mapped_at TIMESTAMP, date DATE
         ) USING DELTA
     """)
     logger.info(f"Monitoring table ready: {output_table}")
@@ -146,7 +146,7 @@ def calculate_health_status(df: DataFrame) -> DataFrame:
     """
     kafka_processing_lag_minutes = (
         F.unix_timestamp(F.current_timestamp()) -
-        F.unix_timestamp(F.col("processed_at"))
+        F.unix_timestamp(F.col("kafka_last_message_timestamp"))
     ) / F.lit(60)
 
     return df.withColumn(
@@ -233,6 +233,7 @@ def process_consolidated_mapping(config: Dict, output_table: str) -> None:
         F.col("window_end").alias("kafka_window_end"),
         "total_incoming_mb", "max_incoming_mb", "avg_incoming_mb", "activity_count",
         F.col("current_timestamp").alias("pipeline_timestamp"),
+        F.col("kafka_last_message_timestamp").alias("kafka_last_message_timestamp"),
         F.col("processed_at").alias("kafka_timestamp"),
         F.current_timestamp().alias("mapped_at"),
         F.to_date(F.current_timestamp()).alias("date")
