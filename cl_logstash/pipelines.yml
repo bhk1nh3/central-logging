@@ -19,6 +19,3 @@
 - pipeline.id: adapter_tensorflow
   path.config: "${LOGSTASH_BASE}/pipeline/adapter_tensorflow.conf"
   queue.type: persisted
-- pipeline.id: data_publisher
-  path.config: "${LOGSTASH_BASE}/pipeline/data_publisher.conf"
-  queue.type: persisted
