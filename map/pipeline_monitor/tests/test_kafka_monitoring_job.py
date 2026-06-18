@@ -72,13 +72,17 @@ def test_get_kafka_metrics_schema_success():
     """Test Kafka metrics schema generation."""
     schema = get_kafka_metrics_schema()
     assert isinstance(schema, StructType)
-    assert len(schema.fields) == 11
+    assert len(schema.fields) == 12
     assert schema.fields[3].name == "incoming_rate"
     assert isinstance(schema.fields[3].dataType, DoubleType)
     assert schema.fields[8].name == "threshold_minutes"
     assert isinstance(schema.fields[8].dataType, IntegerType)
+    assert schema.fields[9].name == "kafka_last_message_timestamp"
     assert isinstance(schema.fields[9].dataType, TimestampType)
-    assert isinstance(schema.fields[10].dataType, DateType)
+    assert schema.fields[10].name == "processed_at"
+    assert isinstance(schema.fields[10].dataType, TimestampType)
+    assert schema.fields[11].name == "date"
+    assert isinstance(schema.fields[11].dataType, DateType)
 
 
 @pytest.mark.asyncio
@@ -117,6 +121,11 @@ async def test_fetch_topic_metrics_success():
     with patch('map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.fetch_single_metric',
                new_callable=AsyncMock) as mock_fetch:
         mock_fetch.side_effect = [("incoming_rate", 10.5), ("outgoing_rate", 20.3)]
+        # ADD: mock the session.post for kafka_last_message_timestamp fetch
+        mock_response = MagicMock()
+        mock_response.json = AsyncMock(return_value={
+               "data": [{"timestamp": "2024-01-15T10:25:00Z"}]   # ← mock timestamp response
+        })
         result = await fetch_topic_metrics(
             mock_session, "test-topic", "cluster-123", "interval",
             "https://api.test.com", aiohttp.BasicAuth("user", "pass"),
@@ -127,6 +136,7 @@ async def test_fetch_topic_metrics_success():
         assert result["incoming_rate"] == 10.5
         assert result["outgoing_rate"] == 20.3
         assert result["threshold_minutes"] == 60
+        assert "kafka_last_message_timestamp" in result
         assert result["processed_at"] == now
         assert result["date"] == now.date()
 
@@ -197,6 +207,7 @@ async def test_fetch_all_metrics_success():
                 "sent_records": 50.0,
                 "retained_bytes": 1024.0,
                 "threshold_minutes": 60,
+                "kafka_last_message_timestamp": now,
                 "processed_at": now,
                 "date": now.date()
             },
@@ -210,6 +221,7 @@ async def test_fetch_all_metrics_success():
                 "sent_records": 75.0,
                 "retained_bytes": 2048.0,
                 "threshold_minutes": 60,
+                "kafka_last_message_timestamp": now,
                 "processed_at": now,
                 "date": now.date()
             }
@@ -273,6 +285,7 @@ def test_process_kafka_metrics_monitoring_success(mock_spark, mock_dataframe_cha
                 "topic": "test.topic",
                 "incoming_rate": 10.0,
                 "threshold_minutes": 60,
+                "kafka_last_message_timestamp": datetime.now(),
                 "processed_at": datetime.now(),
                 "date": datetime.now().date()
             }
