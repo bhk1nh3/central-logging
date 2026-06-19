@@ -31,7 +31,7 @@ on:
       - main
     paths:
       - 'map/**'
-      - '.github/workflows/**
+      - '.github/workflows/**'
 
 jobs:
   Run-test-cases-for-map:
