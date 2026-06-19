@@ -89,7 +89,7 @@ jobs:
         run: |
           pip install -r map/requirements.txt
 
-      # Step 6: Run pytest for the pipeline_monitor test suite
+      # Step 6-1: Run pytest for the pipeline_monitor test suite
       - name: Run pytest
         run: python -m pytest map/pipeline_monitor/tests -vvv --tb=long
 
