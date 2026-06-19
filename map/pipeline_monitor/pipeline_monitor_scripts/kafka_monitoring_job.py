@@ -182,6 +182,7 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
 
         async with session.post(url, json=latest_ts_payload, headers=headers, auth=auth, timeout=15) as resp:
             resp_json = await resp.json()
+            logger.info(f"RAW_TIMESTAMP_RESPONSE for topic '{topic}': status={resp.status}, body={resp_json}")  # ← ADD
             data = resp_json.get("data", [])
             active_buckets = [d for d in data if d.get("value", 0) > 0]
 
