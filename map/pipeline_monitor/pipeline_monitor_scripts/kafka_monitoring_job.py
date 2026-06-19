@@ -183,14 +183,12 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
         async with session.post(url, json=latest_ts_payload, headers=headers, auth=auth, timeout=15) as resp:
             resp_json = await resp.json()
             data = resp_json.get("data", [])
-            if data:
-                latest_ts_str = (data[-1].get("timestamp")
-                    or data[-1].get("interval_start")
-                    or data[-1].get("start")
-                )
+            active_buckets = [d for d in data if d.get("value", 0) > 0]
+
+            if active_buckets:
+                latest_ts_str = active_buckets[-1].get("timestamp")
                 if latest_ts_str:
-                    record["kafka_last_message_timestamp"] = datetime.fromisoformat(
-                        latest_ts_str.replace("Z", "+00:00")
+                    record["kafka_last_message_timestamp"] = datetime.fromisoformat(latest_ts_str.replace("Z", "+00:00")
                     )
     except Exception as e:
         logger.warning(f"Could not fetch latest timestamp for topic '{topic}': {e}")
