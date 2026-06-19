@@ -97,7 +97,7 @@ jobs:
           pip install coverage pytest pytest-asyncio
 
       # Step 7: Run tests WITH coverage (replacement for pytest)
-      - name: Run coverage
+      - name: test coverage
         run: |
           coverage erase
           coverage run --branch --source=map/pipeline_monitor/pipeline_monitor_scripts -m pytest map/pipeline_monitor/tests
