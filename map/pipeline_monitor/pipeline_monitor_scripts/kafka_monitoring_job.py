@@ -184,7 +184,10 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
             resp_json = await resp.json()
             data = resp_json.get("data", [])
             if data:
-                latest_ts_str = data[-1].get("timestamp")   # last data point timestamp
+                latest_ts_str = (data[-1].get("timestamp")
+                    or data[-1].get("interval_start")
+                    or data[-1].get("start")
+                )
                 if latest_ts_str:
                     record["kafka_last_message_timestamp"] = datetime.fromisoformat(
                         latest_ts_str.replace("Z", "+00:00")
@@ -577,6 +580,7 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
                 "sent_records": plant_sent,
                 "retained_bytes": plant_retained,
                 "threshold_minutes": threshold_minutes,
+                "kafka_last_message_timestamp": shared_record.get("kafka_last_message_timestamp"),
                 "processed_at": shared_record["processed_at"],
                 "date": shared_record["processed_at"].date()
             })
