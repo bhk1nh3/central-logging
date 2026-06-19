@@ -173,7 +173,7 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
 
     try:
         latest_ts_payload = {
-            "aggregations": [{"metric": "io.confluent.kafka.server/received_records", "agg": "MAX"}],
+            "aggregations": [{"metric": "io.confluent.kafka.server/received_records", "agg": "SUM"}],
             "granularity": "PT1M",
             "intervals": [interval],
             "group_by": ["metric.topic"],
