@@ -96,7 +96,7 @@ jobs:
         run: |
           pip install coverage pytest pytest-asyncio
 
-      # Step 7: Run tests WITH coverage (replacement for pytest)
+      # Step 7: Run tests WITH coverage
       - name: test coverage
         run: |
           coverage erase
@@ -106,17 +106,24 @@ jobs:
       - name: Generate coverage report files
         run: |
           coverage xml -o coverage.xml
+          coverage json -o coverage.json
           coverage html
           coverage report
 
-      # Step 9: Upload coverage.xml (like Scala cobertura.xml)
+      # Step 8.1: Generate custom Scala-like coverage summary
+      - name: Generate custom coverage summary
+        run: |
+          python generate_coverage_summary.py > custom-coverage-summary.md
+          cat custom-coverage-summary.md
+
+      # Step 9: Upload coverage.xml
       - name: Upload coverage report
         uses: actions/upload-artifact@v3
         with:
           name: CODE_COVERAGE_REPORT
           path: coverage.xml
 
-      # Step 10: Generate GitHub summary (like Scala markdown)
+      # Step 10: Generate GitHub summary
       - name: Code Coverage Summary
         uses: irongut/CodeCoverageSummary@v1.3.0
         with:
@@ -128,6 +135,9 @@ jobs:
       - name: Write to Job Summary
         run: |
           cat code-coverage-results.md >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Custom Line / Branch / Complexity Coverage" >> $GITHUB_STEP_SUMMARY
+          cat custom-coverage-summary.md >> $GITHUB_STEP_SUMMARY  
 
 
   prepare-databricks-pipeline-deployment:
