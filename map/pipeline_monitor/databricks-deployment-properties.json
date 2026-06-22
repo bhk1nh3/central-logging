@@ -51,16 +51,8 @@
             "--restart",
             "--no-wait"
           ]
-        },
-        "mean-time-between-failure" : {
-          "run_flags": [
-            "--refresh-all",
-            "--restart",
-            "--no-wait"
-          ]
         }
-    },
-
+      },
       "cleanup_jobs": {
         "monitoring_jobs_cleanup": {
           "run_flags": [
@@ -116,13 +108,6 @@
           ]
         },
         "data-completeness-setup-process-tables" : {
-          "run_flags": [
-            "--refresh-all",
-            "--restart",
-            "--no-wait"
-          ]
-        },
-        "mean-time-between-failure" : {
           "run_flags": [
             "--refresh-all",
             "--restart",
@@ -185,13 +170,6 @@
           ]
         },
         "data-completeness-setup-process-tables" : {
-          "run_flags": [
-            "--refresh-all",
-            "--restart",
-            "--no-wait"
-          ]
-        },
-        "mean-time-between-failure" : {
           "run_flags": [
             "--refresh-all",
             "--restart",
