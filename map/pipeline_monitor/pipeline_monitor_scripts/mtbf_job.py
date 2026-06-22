@@ -1235,9 +1235,7 @@ def main():
         weekly_table = get_output_table_name(config, "weekly_mtbf_table")
         monthly_table = get_output_table_name(config, "monthly_mtbf_table")
         create_mtbf_tables(failure_history_table,daily_table,weekly_table,monthly_table)
-
         process_mtbf(client=client,failure_history_table=failure_history_table,deployment_alerts_table=deployment_alerts_table,daily_table=daily_table,weekly_table=weekly_table,monthly_table=monthly_table,last_processed=last_processed)
-
 
         logger.info("MTBF job completed successfully")
 
