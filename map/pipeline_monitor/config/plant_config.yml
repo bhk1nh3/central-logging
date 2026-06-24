@@ -115,7 +115,7 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.opp_base"
 
   SMT:
-    pipeline_process_timestamp_column: "kafka_timestamp"
+    pipeline_process_timestamp_column: "sourcetimestamp"
     partition_column: eventcreatedon
     kafka_partition_column: sourcepartition
     kafka_offset_column: sourceoffset
