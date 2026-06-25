@@ -358,14 +358,13 @@ pipelines:
         plant_thresholds:
           CeaP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-sessions-v1-{sap_plant_id}"
-        exclude_plants: [ "BhP", "RtP1", "CljP", "PgP", "NhP", "CaP", "MdP", "AnP", "SzP", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BhP", "RtP1", "CljP", "PgP", "NhP", "CaP", "MdP", "AnP", "SzP", "BueP", "FeP", "AdP", "WujP" ]
         plant_thresholds:
           CeaP: 360
-          WujP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-productionlot-v1-{sap_plant_id}"
         exclude_plants: [ "HtvP", "BhP", "BrgP", "RtP", "CeaP", "MdP", "NhP", "CaP", "AnP", "CljP", "WujP", "SzP", "PgP", "SzhP", "JuP", "RtP1", "BueP", "FeP", "AdP"]
       - topic: "kfkhwshared00.me-datapublisher-p-performancedata-v1-{sap_plant_id}"
-        exclude_plants: [ "AnP", "BrgP", "RtP", "CljP", "WujP", "HtvP", "NhP", "JuP", "PgP", "SzP", "SzhP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "AnP", "BrgP", "RtP", "CljP", "WujP", "HtvP", "NhP", "JuP", "PgP", "SzP", "SzhP", "BhP", "RtP1", "BueP", "FeP", "AdP", "CeaP" ]
         plant_thresholds:
           CaP: 360
       - topic: "kfkhwshared00.me-datapublisher-p-quantities-v1-{sap_plant_id}"
