@@ -4,9 +4,81 @@
 <head>
     <meta charset="UTF-8">
     <title>Code Coverage Report</title>
+
+    <style>
+        body {
+              font-family: Arial, sans-serif;
+              background-color: #f5f7fa;
+              margin: 0;
+              padding: 30px;
+        }
+
+        h1 {
+              text-align: center;
+              color: #333;
+        }
+
+      .card {
+              background-color: #ffffff;
+              padding: 20px;
+              border-radius: 10px;
+              box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+              max-width: 1100px;
+              margin: auto;
+      }
+
+      table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 20px;
+      }
+
+      th {
+            background-color: #1f4e79;
+            color: white;
+            padding: 10px;
+            text-align: left;
+      }
+
+      td {
+            padding: 8px;
+            border: 1px solid #ddd;
+      }
+
+      tr:nth-child(even) {
+            background-color: #f9f9f9;
+      }
+
+      tr:last-child {
+            font-weight: bold;
+            background-color: #e6f2ff;
+      }
+
+      .good {
+            color: green;
+            font-weight: bold;
+      }
+
+      .medium {
+            color: orange;
+            font-weight: bold;
+      }
+
+      .bad {
+            color: red;
+            font-weight: bold;
+      }
+
+      .link {
+            margin-top: 20px;
+            display: block;
+            text-align: center;
+      }
+    </style>
 </head>
 <body>
-    <h1>Code Coverage Report</h1>
+<h1>Code Coverage Report</h1>
+<div class="card">
     <table>
 <thead>
 <tr>
@@ -97,5 +169,11 @@
 </tr>
 </tbody>
 </table>
+
+    <div class="link">
+        <a href="coverage/index.html">Open detailed HTML coverage report</a>
+    </div>
+</div>
+
 </body>
 </html>
