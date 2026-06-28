@@ -128,8 +128,30 @@ jobs:
         uses: irongut/CodeCoverageSummary@v1.3.0
         with:
           filename: coverage.xml
+          badge: true
           format: markdown
+          indicators: true
           output: both
+
+      # Step 10.1: Prepare files for GitHub Pages
+      - name: Prepare GitHub Pages content
+        if: (github.ref == 'refs/heads/main')
+        run: |
+          rm -rf docs
+          mkdir -p docs
+          mkdir -p docs/coverage
+
+          cp -f code-coverage-results.md docs/
+          cp -r htmlcov/* docs/coverage/
+
+      # Step 10.2: Deploy to Github pages
+      - name: Deploy to Github pages
+        uses: peaceiris/actions-gh-pages@v4.0.0
+        if: (github.ref == 'refs/heads/main')
+        with:
+          github_token: ${{ secrets.DE_BDC_GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: docs
 
       # Step 11: Show coverage in GitHub UI
       - name: Write to Job Summary
@@ -137,7 +159,8 @@ jobs:
           cat code-coverage-results.md >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "## Custom Line / Branch / Complexity Coverage" >> $GITHUB_STEP_SUMMARY
-          cat custom-coverage-summary.md >> $GITHUB_STEP_SUMMARY  
+          cat custom-coverage-summary.md >> $GITHUB_STEP_SUMMARY
+      
 
 
   prepare-databricks-pipeline-deployment:
