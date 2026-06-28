@@ -116,6 +116,11 @@ jobs:
           python generate_coverage_summary.py > custom-coverage-summary.md
           cat custom-coverage-summary.md
 
+      - name: Debug coverage folder
+        run: |
+          echo "Listing files after coverage html:"
+          ls -ltr
+
       # Step 9: Upload coverage.xml
       - name: Upload coverage report
         uses: actions/upload-artifact@v3
