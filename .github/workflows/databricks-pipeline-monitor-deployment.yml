@@ -107,15 +107,17 @@ jobs:
         run: |
           coverage xml -o coverage.xml
           coverage json -o coverage.json
-          coverage html -d htmlcov
+          coverage html -d test_reports/coverage
           coverage report
-          
+
       - name: Debug files after coverage
         run: |
           echo "Current directory:"
           pwd
           echo "Files:"
-          ls -ltr    
+          ls -ltr
+          echo "Coverage HTML files:"
+          ls -ltr test_reports/coverage
 
       # Step 8.1: Generate custom Scala-like coverage summary
       - name: Generate custom coverage summary
@@ -152,17 +154,14 @@ jobs:
           mkdir -p docs
           mkdir -p docs/coverage
           
-          echo "Before copy:"
+          echo "Current files before publishing:"
           ls -ltr
-
+          
+          echo "Checking coverage HTML folder:"
+          ls -ltr test_reports/coverage
+          
           cp -f index.html docs/
-          if [ -d "htmlcov" ]; then
-            echo "Copying coverage HTML..."
-            cp -r htmlcov/* docs/coverage/
-          else
-            echo "WARNING: htmlcov folder NOT found"
-          fi
-      
+          cp -r test_reports/coverage/* docs/coverage/
 
       # Step 10.2: Deploy to Github pages
       - name: Deploy to Github pages
