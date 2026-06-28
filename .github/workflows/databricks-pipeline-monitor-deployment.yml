@@ -148,7 +148,7 @@ jobs:
           python - <<'EOF'
           import markdown
 
-          with open("code-coverage-results.md", "r", encoding="utf-8") as f:
+          with open("custom-coverage-summary.md", "r", encoding="utf-8") as f:
               md = f.read()
 
           html_body = markdown.markdown(md, extensions=["tables"])
