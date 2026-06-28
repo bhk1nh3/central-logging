@@ -142,26 +142,54 @@ jobs:
           indicators: true
           output: both
 
-      - name: Convert coverage markdown to HTML
+      - name: Convert coverage markdown to full HTML
         run: |
           pip install markdown
-          python -c "import markdown; open('index.html','w').write(markdown.markdown(open('code-coverage-results.md').read()))"
+          python - <<'EOF'
+          import markdown
+
+          with open("code-coverage-results.md", "r", encoding="utf-8") as f:
+              md = f.read()
+
+          html_body = markdown.markdown(md, extensions=["tables"])
+
+          full_html = f"""
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <meta charset="UTF-8">
+              <title>Code Coverage Report</title>
+          </head>
+          <body>
+              <h1>Code Coverage Report</h1>
+              {html_body}
+          </body>
+          </html>
+          """
+
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(full_html)
+
+          with open("code-coverage-results.html", "w", encoding="utf-8") as f:
+              f.write(full_html)
+          EOF
 
       # Step 10.1: Prepare files for GitHub Pages
       - name: Prepare GitHub Pages content
         run: |
-          rm -rf docs
-          mkdir -p docs
-          mkdir -p docs/coverage
-          
-          echo "Current files before publishing:"
-          ls -ltr
-          
-          echo "Checking coverage HTML folder:"
-          ls -ltr test_reports/coverage
-          
-          cp -f index.html docs/
-          cp -r test_reports/coverage/* docs/coverage/
+            rm -rf docs
+            mkdir -p docs
+            mkdir -p docs/coverage
+            
+            echo "Current files before publishing:"
+            ls -ltr
+            
+            echo "Checking coverage HTML folder:"
+            ls -ltr test_reports/coverage
+            
+            cp -f index.html docs/
+            cp -f code-coverage-results.html docs/
+            cp -r test_reports/coverage/* docs/coverage/
 
       # Step 10.2: Deploy to Github pages
       - name: Deploy to Github pages
