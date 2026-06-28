@@ -133,16 +133,21 @@ jobs:
           indicators: true
           output: both
 
+      - name: Convert coverage markdown to HTML
+        run: |
+          pip install markdown
+          python -c "import markdown; open('index.html','w').write(markdown.markdown(open('code-coverage-results.md').read()))"
+
       # Step 10.1: Prepare files for GitHub Pages
       - name: Prepare GitHub Pages content
-        if: (github.ref == 'refs/heads/main')
         run: |
           rm -rf docs
           mkdir -p docs
           mkdir -p docs/coverage
 
-          cp -f code-coverage-results.md docs/
+          cp -f index.html docs/
           cp -r htmlcov/* docs/coverage/
+          
 
       # Step 10.2: Deploy to Github pages
       - name: Deploy to Github pages
