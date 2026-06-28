@@ -244,9 +244,19 @@ jobs:
           </body>
           </html>
           """
+          
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(full_html)
+
+          with open("code-coverage-results.html", "w", encoding="utf-8") as f:
+              f.write(full_html)
+
+          print("✅ HTML files created")
+          EOF
 
 
-      # Step 10.1: Prepare files for GitHub Pages
+
+                     # Step 10.1: Prepare files for GitHub Pages
       - name: Prepare GitHub Pages content
         run: |
             rm -rf docs
