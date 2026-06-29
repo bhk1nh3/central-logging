@@ -47,7 +47,6 @@ and sends it to elasticsearch. Its use is restricted to internal purposes within
 ## Code Coverage Report
 
 - Summary: https://pages.github.boschdevcloud.com/bios-asc/central-logging/code-coverage-results.html
-- Detailed: https://pages.github.boschdevcloud.com/bios-asc/central-logging/coverage/index.html  
 
 
 ### Maintainers <a name="maintainers"></a>
