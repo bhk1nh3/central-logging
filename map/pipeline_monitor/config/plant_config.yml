@@ -63,7 +63,7 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
 
   MATDB:
-    pipeline_process_timestamp_column: "pipeline_process_ts"
+    pipeline_process_timestamp_column: "kafka_timestamp"
     partition_column: "partition_year"
     partition_type: "yearly"
     tables:
@@ -77,13 +77,13 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_setup_history"
 
   Curvedata_generic:
-    pipeline_process_timestamp_column: "machine_processed_date"
+    pipeline_process_timestamp_column: "kafka_timestamp"
     partition_type: "daily"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.curvedata_generic"
 
   Tooldb:
-    pipeline_process_timestamp_column: "pipeline_processed_timestamp"
+    pipeline_process_timestamp_column: "kafka_timestamp"
     partition_column: "partition_year"
     partition_type: "yearly"
     tables:
@@ -93,7 +93,7 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
 
   CLDA:
-    pipeline_process_timestamp_column: "result_date"
+    pipeline_process_timestamp_column: "kafka_timestamp"
     partition_type: "daily"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.twa_laserwelding_process_pre_clda"
@@ -108,38 +108,14 @@ pipelines:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.environment_cabinet"
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.lbw_vision_dbc_eps"
 
-  TransferAutomold:
-    pipeline_process_timestamp_column: "timestamp"
-    partition_column: "pipeline_processed_year"
-    partition_type: "yearly"
-    tables:
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_error"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_preheating"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_cleaning"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_aoi"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_media"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_parameterchange"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_performance"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_degating"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.tfm_asmpt_molding"
-
-  HybridOpticalBonding:
-    pipeline_process_timestamp_column: "timestamp"
-    partition_column: "result_month"
-    partition_type: "monthly"
-    tables:
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_unloader"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_loader"
-      - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.hob_locationresults_mitsplc"
-
   OPP:
-    pipeline_process_timestamp_column: "pipeline_processed_date"
+    pipeline_process_timestamp_column: "kafka_timestamp"
     partition_type: "daily"
     tables:
       - name: "bmlpdp_x_me_emea_p.x_machine_raw_structured.opp_base"
 
   SMT:
-    pipeline_process_timestamp_column: eventheader.eventcreatedat
+    pipeline_process_timestamp_column: "sourcetimestamp"
     partition_column: eventcreatedon
     kafka_partition_column: sourcepartition
     kafka_offset_column: sourceoffset
