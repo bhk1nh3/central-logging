@@ -176,7 +176,7 @@ def test_fetch_latest_modification_time_success(
     assert result is mock_final_df
     mock_spark.read.table.assert_called_once_with("test_table")
 
-@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.get_previous_last_modified'
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.get_previous_last_modified')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_time')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.filter_pipelines')
 def test_process_pipeline_monitoring_data_success(
