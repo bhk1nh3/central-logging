@@ -51,14 +51,6 @@ kafka_config:
 
 pipelines:
 
-  MWS:
-    shared_topic: true
-    partitioned_date_column: "result_date"
-    header_key: "plant_sap_id"
-    tables:
-      - table: "bmlpdp_x_me_emea_p.x_mws_raw_structured.mws_test_steps"
-        topic: "kfkhwshared00.kfkhwshared00.stream.mws.all.json.processed"
-        exclude_plants: ["CaP","BhP", "RtP1", "BueP", "FeP","AdP"]
 
   MATDB:
     partitioned_date_column: "pipeline_process_ts"
@@ -370,29 +362,12 @@ pipelines:
       - topic: "kfkhwshared00.me-datapublisher-p-quantities-v1-{sap_plant_id}"
         exclude_plants: [ "AnP", "BrgP",  "JuP",  "PgP","WujP", "NhP", "CaP", "SzhP", "SzP", "CeaP", "MdP", "RtP", "CljP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
-  MES-PIVOTING:
-    partitioned_date_column: "result_date"
-    tables:
-      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.*_process_.*$"
-        exclude_plants: ["MdP", "JuP", "SzhP", "WujP", "HtvP", "BrgP", "PgP", "CeaP", "BhP", "RtP1", "BueP", "FeP", "AdP"]
 
   OPP_TABLES:
     partitioned_date_column: "pipeline_processed_date"
     tables:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.opp_base"
         group_by_product: true
-
-
-  DMS_ENERGYDATA:
-     partitioned_date_column: "process_date"
-     tables:
-       - table: "bmlpdp_x_me_emea_p.x_energydata_raw_structured.dms_meter_data"
-         topic: "kfkhwshared00.{plant}.{plant}.pull.dms-api-meter-data.json.processed"
-         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-       - table: "bmlpdp_x_me_emea_p.x_energydata_raw_structured.dms_object_data"
-         topic: "kfkhwshared00.{plant}.{plant}.pull.dms-api-object-data.json.processed"
-         exclude_plants: [ "AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
 
   AGV:
@@ -419,62 +394,6 @@ pipelines:
         exclude_plants: [ "CeaP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP", "CljP", "MdP" ]
 
 
-  CLDA:
-    partitioned_date_column: "result_date"
-    tables:
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.twa_laserwelding_process_pre_clda"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.twa-processpre-discretevalues.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.adt_2kscrewpump_pumpusage_clda"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.adt-2kscrew-pumpusage-discretevalues.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.smp_performancedata_clda"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.smp-performance-discretevalues.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.adt_2kscrewpump_dispensing_clda"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.adt-2kscrew-process-discretevalues.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.twa_laserwelding_process_clda"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.twa-process-discretevalues.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.twa_laserwelding_process_post_clda"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.twa-processpost-discretevalues.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.adt_2kscrewpump_needlecheck_clda"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.adt-2kscrew-needlecheck-discretevalues.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.adt_2kscrewpump_weightcheck_clda"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.adt-2kscrew-weightcheck-discretevalues.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.xts_cycletime"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.xts-cycletime.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-        plant_specific:
-          JuP: "kfkhwshared00.prodjupae.prodjupae.push.xts-cycletime.json.raw"
-
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.environment_cabinet"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.environment-cabinet.json.raw"
-        exclude_plants: [ "HtvP", "CljP", "MdP", "BrgP", "SzP", "RtP", "CeaP", "CaP", "PgP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-        plant_specific:
-          JuP: "kfkhwshared00.prodjupae.prodjupae.push.plc-environmentcabinet.json.raw"
-
-  LBW_VISION:
-    partitioned_date_column: "result_date"
-    tables:
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.lbw_vision_dbc_eps"
-        topic: "kfkhwshared00.{plant}.{plant}.pull.lbw-vision-dbc.json.raw"
-        exclude_plants: [ "CljP", "MdP", "BrgP", "SzP", "RtP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-        plant_specific:
-          HtvP: "kfkhwshared00.prodhtvpae.prodhtvpae.push.lbw-vision-dbc.json.enriched"
-
   MMPD:
     monitoring_type: "data_presence"
     tables:
@@ -490,12 +409,4 @@ pipelines:
         exclude_plants: [ "AdP", "FeP", "BueP", "RtP1", "BhP", "WujP", "SzhP", "CaP", "CeaP" ]
       - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mmpd_location_group_contents"
         exclude_plants: [ "AdP", "FeP", "BueP", "RtP1", "BhP", "WujP", "SzhP", "CaP", "CeaP" ]
-
-  Q_DAS:
-    partitioned_date_column: "processDate"
-    plant_id_column: "sapPlantId"
-    tables:
-      - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.qdas_spc"
-        exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
-        threshold_minutes: 1440
 

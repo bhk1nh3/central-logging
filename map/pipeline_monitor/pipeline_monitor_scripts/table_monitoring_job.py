@@ -102,12 +102,10 @@ def fetch_latest_modification_time(
     df = (
         spark.read.table(table_name)
         .filter(F.col(plant_id_column).isin(plant_id_list))
-        .filter(
-            F.col("_metadata.file_modification_time") >= F.lit(last_24h_time))
-        .filter(F.col(timestamp_column) >= F.lit(last_2days_date))
+        .filter(F.col(timestamp_column) >= F.lit(last_24h_time))
     )
 
-    last_modified_col = F.col("_metadata.file_modification_time").alias("last_modified")
+    last_modified_col = F.to_timestamp(F.col(timestamp_column)).alias("last_modified")
 
     if group_by_product:
         # Group by plant ID and product (typically used in multi-pipeline scenarios like OPP)
@@ -132,6 +130,31 @@ def fetch_latest_modification_time(
         )
 
     return df
+
+def get_previous_last_modified(output_table: str,pipeline_name: str,table_name: str,group_by_product: bool = False) -> DataFrame:
+    """
+    Look up the most recent last_modified value PREVIOUSLY WRITTEN to our own
+    monitoring output table for this pipeline/table. For group_by_product
+    tables, groups by (sap_plant_id, product) since 'pipeline' column holds
+    the product name for those rows. For normal tables, groups by sap_plant_id
+    only, filtered to this specific pipeline.
+    """
+    base = (
+        spark.read.table(output_table)
+        .filter(F.col("table_name") == table_name)
+    )
+
+    if group_by_product:
+        return (
+            base.groupBy("sap_plant_id", F.col("pipeline").alias("product"))
+            .agg(F.max("last_modified").alias("prev_last_modified"))
+        )
+    else:
+        base = base.filter(F.col("pipeline") == pipeline_name)
+        return (
+            base.groupBy("sap_plant_id")
+            .agg(F.max("last_modified").alias("prev_last_modified"))
+        )
 
 def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plant_mapping_df: DataFrame,
     output_table: str,pipeline_plant_id_column: str = "sap_plant_id") -> None:
@@ -242,22 +265,67 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     for plant_name, threshold in table_config.get("plant_thresholds", {}).items():
         threshold_expr = F.when(F.col("plant_name") == plant_name, threshold).otherwise(threshold_expr)
 
-    pipeline_col = (F.col("product") if group_by_product else F.lit(pipeline_name))
+    if group_by_product:
+        # Expected set = historical (plant, product) combos seen so far in
+        # monitoring output, since there's no static product list in YAML.
+        prev_df = get_previous_last_modified(output_table, pipeline_name, input_table, group_by_product=True)
 
-    result_df = (
-        modification_df
-        .join(plant_mapping_df, "sap_plant_id", "inner")
-        .select(
-            pipeline_col.alias("pipeline"),
-            "plant_name",
-            "sap_plant_id",
-            F.lit(input_table).alias("table_name"),
-            "last_modified",
-            F.current_timestamp().alias("current_timestamp"),
-            threshold_expr.alias("threshold_minutes"),
-            F.current_date().alias("date")
+        merged_df = (
+            prev_df.alias("prev")
+            .join(modification_df.alias("fresh"), ["sap_plant_id", "product"], "full_outer")
+            .withColumn(
+                "final_product",
+                F.coalesce(F.col("fresh.product"), F.col("prev.product"), F.lit("UNKNOWN"))
+            )
+            .withColumn(
+                "last_modified",
+                F.coalesce(F.col("fresh.last_modified"), F.col("prev.prev_last_modified"))
+            )
         )
-    )
+
+        result_df = (
+            merged_df
+            .join(plant_mapping_df, "sap_plant_id", "inner")
+            .select(
+                F.col("final_product").alias("pipeline"),
+                "plant_name",
+                "sap_plant_id",
+                F.lit(input_table).alias("table_name"),
+                "last_modified",
+                F.current_timestamp().alias("current_timestamp"),
+                threshold_expr.alias("threshold_minutes"),
+                F.current_date().alias("date")
+            )
+        )
+    else:
+        # Expected set = all plants configured for this table in YAML.
+        pipeline_col = F.lit(pipeline_name)
+        expected_plants_df = spark.createDataFrame(
+            [(pid,) for pid in plant_id_list], ["sap_plant_id"]
+        )
+        prev_df = get_previous_last_modified(output_table, pipeline_name, input_table, group_by_product=False)
+
+        merged_df = (
+            expected_plants_df
+            .join(modification_df, "sap_plant_id", "left")
+            .join(prev_df, "sap_plant_id", "left")
+            .withColumn("last_modified", F.coalesce(F.col("last_modified"), F.col("prev_last_modified")))
+        )
+
+        result_df = (
+            merged_df
+            .join(plant_mapping_df, "sap_plant_id", "inner")
+            .select(
+                pipeline_col.alias("pipeline"),
+                "plant_name",
+                "sap_plant_id",
+                F.lit(input_table).alias("table_name"),
+                "last_modified",
+                F.current_timestamp().alias("current_timestamp"),
+                threshold_expr.alias("threshold_minutes"),
+                F.current_date().alias("date")
+            )
+        )
 
     result_df.write.format("delta").mode("append").option("mergeSchema", "true").saveAsTable(output_table)
 
