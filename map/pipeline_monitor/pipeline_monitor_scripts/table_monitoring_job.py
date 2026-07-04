@@ -139,9 +139,7 @@ def get_previous_last_modified(prev_history_df: DataFrame,pipeline_name: str,tab
     the product name for those rows. For normal tables, groups by sap_plant_id
     only, filtered to this specific pipeline.
     """
-    base = (
-        .filter(F.col("table_name") == table_name)
-    )
+    base = prev_history_df.filter(F.col("table_name") == table_name)
 
     if group_by_product:
         return (
