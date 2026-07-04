@@ -328,7 +328,7 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
 
     logger.info(f"[{input_table}] Monitoring data written successfully")
     try:
-        spark.catalog.clearCache()
+        #spark.catalog.clearCache()
         gc.collect()
         time.sleep(0.2)
     except Exception as e:
@@ -436,6 +436,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
         logger.info(
             f"[{pipeline_name}] Completed: Processed={processed_count}, Skipped={skipped_count}, Total={total_tables}")
 
+    prev_history_df.unpersist()
 
 def main() -> None:
     """
