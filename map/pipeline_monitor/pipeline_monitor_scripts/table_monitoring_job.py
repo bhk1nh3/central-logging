@@ -131,7 +131,7 @@ def fetch_latest_modification_time(
 
     return df
 
-def get_previous_last_modified(output_table: str,pipeline_name: str,table_name: str,group_by_product: bool = False) -> DataFrame:
+def get_previous_last_modified(prev_history_df: DataFrame,pipeline_name: str,table_name: str,group_by_product: bool = False) -> DataFrame:
     """
     Look up the most recent last_modified value PREVIOUSLY WRITTEN to our own
     monitoring output table for this pipeline/table. For group_by_product
@@ -139,7 +139,6 @@ def get_previous_last_modified(output_table: str,pipeline_name: str,table_name: 
     the product name for those rows. For normal tables, groups by sap_plant_id
     only, filtered to this specific pipeline.
     """
-    lookback_date = (datetime.now() - timedelta(days=3)).date()
     base = (
         spark.read.table(output_table)
         .filter(F.col("table_name") == table_name)
@@ -381,6 +380,15 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
         [(p["sap_plant_id"], name) for name, p in plants.items()],
         ["sap_plant_id", "plant_name"]
     )
+
+    #read recent monitoring history ONCE per run, cache it
+    lookback_date = (datetime.now() - timedelta(days=3)).date()
+    prev_history_df = (
+        spark.read.table(output_table)
+        .filter(F.col("date") >= F.lit(lookback_date))
+        .cache()
+    )
+    prev_history_df.count()  # materialize the cache now, not lazily later
 
     pipelines = filter_pipelines(config["pipelines"])
     logger.info(f"Processing {len(pipelines)} pipelines")
