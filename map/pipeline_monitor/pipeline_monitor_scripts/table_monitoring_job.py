@@ -140,9 +140,7 @@ def get_previous_last_modified(prev_history_df: DataFrame,pipeline_name: str,tab
     only, filtered to this specific pipeline.
     """
     base = (
-        spark.read.table(output_table)
         .filter(F.col("table_name") == table_name)
-        .filter(F.col("date") >= F.lit(lookback_date))
     )
 
     if group_by_product:
@@ -229,7 +227,7 @@ def process_data_presence(pipeline_name: str,table_config:dict,plants: dict,plan
 
 
 def process_single_table(pipeline_name: str, table_config: dict, plants: dict, plant_mapping_df: DataFrame,
-                         output_table: str, pipeline_plant_id_column: str = "sap_plant_id",
+                         output_table: str, prev_history_df: DataFrame, pipeline_plant_id_column: str = "sap_plant_id",
                          pipeline_threshold: int = 60, pipeline_timestamp_column: Optional[str] = None) -> None:
     """
     Process a single table: fetch modification times, apply thresholds, write monitoring data.
@@ -269,7 +267,7 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
     if group_by_product:
         # Expected set = historical (plant, product) combos seen so far in
         # monitoring output, since there's no static product list in YAML.
-        prev_df = get_previous_last_modified(output_table, pipeline_name, input_table, group_by_product=True)
+        prev_df = get_previous_last_modified(prev_history_df, pipeline_name, input_table, group_by_product=True)
 
         merged_df = (
             prev_df.alias("prev")
@@ -304,7 +302,7 @@ def process_single_table(pipeline_name: str, table_config: dict, plants: dict, p
         expected_plants_df = spark.createDataFrame(
             [(pid,) for pid in plant_id_list], ["sap_plant_id"]
         )
-        prev_df = get_previous_last_modified(output_table, pipeline_name, input_table, group_by_product=False)
+        prev_df = get_previous_last_modified(prev_history_df, pipeline_name, input_table, group_by_product=False)
 
         merged_df = (
             expected_plants_df
@@ -407,7 +405,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
             for table_config in table_configs:
                 try:
                     process_single_table(pipeline_name, table_config, plants, plant_mapping_df,
-                                         output_table, plant_id_col, threshold, timestamp_col)
+                                         output_table, prev_history_df, plant_id_col, threshold, timestamp_col)
                     processed_count += 1
                 except Exception as e:
                     skipped_count += 1
@@ -427,7 +425,7 @@ def process_pipeline_monitoring_data(config: dict, output_table: str, max_worker
                           )
                     else:
                         future = executor.submit(process_single_table, pipeline_name, table_config, plants, plant_mapping_df,
-                                     output_table, plant_id_col, threshold, timestamp_col)
+                                     output_table, prev_history_df, plant_id_col, threshold, timestamp_col)
                     futures[future] = table_config["table"]
                 for future in as_completed(futures):
                     try:
