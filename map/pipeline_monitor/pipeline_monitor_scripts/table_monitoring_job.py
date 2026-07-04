@@ -139,9 +139,11 @@ def get_previous_last_modified(output_table: str,pipeline_name: str,table_name: 
     the product name for those rows. For normal tables, groups by sap_plant_id
     only, filtered to this specific pipeline.
     """
+    lookback_date = (datetime.now() - timedelta(days=3)).date()
     base = (
         spark.read.table(output_table)
         .filter(F.col("table_name") == table_name)
+        .filter(F.col("date") >= F.lit(lookback_date))
     )
 
     if group_by_product:
