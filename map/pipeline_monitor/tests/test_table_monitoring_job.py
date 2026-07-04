@@ -96,6 +96,7 @@ def mock_dataframe_chain():
     mock_df.select.return_value = mock_df
     mock_df.groupBy.return_value = mock_df
     mock_df.join.return_value = mock_df
+    mock_df.withColumn.return_value = mock_df
 
     mock_write = MagicMock()
     mock_format = MagicMock()
