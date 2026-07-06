@@ -95,7 +95,7 @@ targets:
         space_name: ${var.byox_space_name}
     variables:
       databricks_bundle_suffix: "_${var.DATABRICKS_BUNDLE_MODIFIER}"
-      databricks_pause_status: PAUSED
+      databricks_pause_status: UNPAUSED
       job_monitoring_teams_notification_channel_id: d38fd3c0-65f8-48cc-b757-14f790ed287a
       job_cluster_single_node_policy_id: 001ACE9E3838C551
       job_cluster_autoscaling_policy_id: 000F42A943491973
