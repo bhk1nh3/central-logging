@@ -231,7 +231,7 @@ pipelines:
         exclude_plants: [ "MdP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim1001"
-        topic: "kfkhwshared00.{plant}.{plant}.smd-panasonic-panacim1001.json.standardized"
+        topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim1001.json.standardized"
         threshold_minutes: 1440
         exclude_plants: [ "MdP", "RtP", "CeaP", "CaP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP"]
 
