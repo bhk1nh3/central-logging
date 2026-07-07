@@ -69,7 +69,7 @@ pipelines:
         plant_specific:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-matdata.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-matdata.json.raw"
-          Mdp: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-matdata.json.raw"
+          MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-matdata.json.raw"
         plant_thresholds:
           MdP: 1440
 
