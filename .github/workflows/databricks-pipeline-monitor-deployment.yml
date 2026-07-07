@@ -110,14 +110,6 @@ jobs:
           coverage html -d test_reports/coverage
           coverage report
 
-      - name: Debug files after coverage
-        run: |
-          echo "Current directory:"
-          pwd
-          echo "Files:"
-          ls -ltr
-          echo "Coverage HTML files:"
-          ls -ltr test_reports/coverage
 
       # Step 8.1: Generate custom  coverage summary
       - name: Generate custom coverage summary

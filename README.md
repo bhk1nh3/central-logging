@@ -44,9 +44,9 @@ This repository contains all the code related to monitoring data pipelines.
 In the current version it consumes data from a sample logfile line by line, refactors every line into their components, 
 and sends it to elasticsearch. Its use is restricted to internal purposes within the Robert Bosch group.
 
-## Code Coverage Report
+# Code Coverage
 
-- Summary: https://pages.github.boschdevcloud.com/bios-asc/central-logging/code-coverage-results.html
+- [Code Coverage Report](https://pages.github.boschdevcloud.com/bios-asc/central-logging/code-coverage-results.html)
 
 
 ### Maintainers <a name="maintainers"></a>
