@@ -250,6 +250,7 @@ jobs:
 
         # Step 10.1: Prepare files for GitHub Pages
       - name: Prepare GitHub Pages content
+        if: (github.ref == 'refs/heads/main')
         run: |
             rm -rf docs
             mkdir -p docs
@@ -267,6 +268,7 @@ jobs:
 
       # Step 10.2: Deploy to Github pages
       - name: Deploy to Github pages
+        if: (github.ref == 'refs/heads/main')
         uses: peaceiris/actions-gh-pages@v4.0.0
         with:
           github_token: ${{ secrets.DE_BDC_GITHUB_TOKEN }}
