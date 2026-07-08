@@ -100,7 +100,7 @@ jobs:
       - name: test coverage
         run: |
           coverage erase
-          coverage run --branch --source=map/pipeline_monitor/pipeline_monitor_scripts -m pytest map/pipeline_monitor/tests
+          coverage run --branch --source=map/pipeline_monitor/pipeline_monitor_scripts -m pytest -vv map/pipeline_monitor/tests
 
       # Step 8: Generate coverage reports
       - name: Generate coverage report files
