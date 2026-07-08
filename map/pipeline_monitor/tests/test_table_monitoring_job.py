@@ -180,6 +180,16 @@ def test_fetch_latest_modification_time_success(
     assert result is mock_final_df
     mock_spark.read.table.assert_called_once_with("test_table")
 
+def test_fetch_latest_modification_time_no_timestamp():
+    """Test missing timestamp column."""
+
+    with pytest.raises(ValueError):
+        table_monitoring_job.fetch_latest_modification_time(
+            table_name="test_table",
+            plant_id_list=["0850"],
+            plant_id_column="sap_plant_id",
+            timestamp_column=""
+        )
 
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_time')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.filter_pipelines')

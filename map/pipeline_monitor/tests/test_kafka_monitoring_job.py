@@ -25,7 +25,8 @@ from map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job import (
     fetch_topic_metrics,
     fetch_all_metrics,
     run_async,
-    process_kafka_metrics_monitoring
+    process_kafka_metrics_monitoring,
+    consume_kafka_by_header
 )
 
 
@@ -105,6 +106,33 @@ async def test_fetch_single_metric_success():
     assert value == 1.0
     mock_session.post.assert_called_once()
 
+@pytest.mark.asyncio
+async def test_fetch_single_metric_empty_data():
+    """Test empty API response."""
+
+    mock_response = MagicMock()
+    mock_response.status = 200
+    mock_response.json = AsyncMock(return_value={"data": []})
+
+    mock_context = AsyncMock()
+    mock_context.__aenter__.return_value = mock_response
+    mock_context.__aexit__.return_value = None
+
+    mock_session = MagicMock()
+    mock_session.post.return_value = mock_context
+
+    key, value = await fetch_single_metric(
+        mock_session,
+        "https://api.test.com",
+        {},
+        {},
+        aiohttp.BasicAuth("user", "pass"),
+        "incoming_rate",
+        "test-topic"
+    )
+
+    assert key == "incoming_rate"
+    assert value is None
 
 @pytest.mark.asyncio
 async def test_fetch_topic_metrics_success():
@@ -285,3 +313,18 @@ def test_process_kafka_metrics_monitoring_success(mock_spark, mock_dataframe_cha
         mock_dataframe_chain.write.mode.assert_called_with("append")
         mock_dataframe_chain.write.saveAsTable.assert_called_with(output_table)
         mock_fetch_all.assert_called_once()
+
+
+def test_consume_kafka_by_header_no_header_key():
+    """Test pipeline without header_key."""
+    config = {
+        "pipelines": {
+            "TEST": {}
+        },
+        "kafka_config": {}
+    }
+    result = consume_kafka_by_header(
+        config,
+        "TEST"
+    )
+    assert result == {}
