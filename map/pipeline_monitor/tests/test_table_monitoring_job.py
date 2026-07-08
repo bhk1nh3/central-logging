@@ -191,6 +191,35 @@ def test_fetch_latest_modification_time_no_timestamp():
             timestamp_column=""
         )
 
+def test_process_single_table_all_plants_excluded(
+    mock_spark,
+    mock_pyspark_functions,
+    monkeypatch
+):
+    """Test all plants excluded."""
+
+    inject_spark(monkeypatch, mock_spark)
+
+    table_config = {
+        "table": "test_table",
+        "exclude_plants": ["AnP", "HtvP"]
+    }
+
+    plants = {
+        "AnP": {"sap_plant_id": "0850"},
+        "HtvP": {"sap_plant_id": "6580"}
+    }
+
+    plant_mapping_df = MagicMock()
+
+    table_monitoring_job.process_single_table(
+        "TEST_PIPELINE",
+        table_config,
+        plants,
+        plant_mapping_df,
+        "output_table"
+    )
+
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_time')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.filter_pipelines')
 def test_process_pipeline_monitoring_data_success(

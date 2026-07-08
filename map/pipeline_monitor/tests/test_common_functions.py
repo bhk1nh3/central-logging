@@ -102,6 +102,7 @@ def test_normalize_pipeline_config_dict_with_tables():
     assert result[0]["table"] == "table1"
 
 
+
 def test_parse_include_exclude_include_only():
     """Test parsing INCLUDE parameter only."""
     with patch('sys.argv', ['script.py', 'INCLUDE=MWS,MATDB']):

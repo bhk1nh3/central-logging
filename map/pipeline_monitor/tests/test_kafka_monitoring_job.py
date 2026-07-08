@@ -135,6 +135,37 @@ async def test_fetch_single_metric_empty_data():
     assert value is None
 
 @pytest.mark.asyncio
+async def test_fetch_single_metric_value_none():
+    """Test API response with None value."""
+
+    mock_response = MagicMock()
+    mock_response.status = 200
+    mock_response.json = AsyncMock(
+        return_value={"data": [{"value": None}]}
+    )
+
+    mock_context = AsyncMock()
+    mock_context.__aenter__.return_value = mock_response
+    mock_context.__aexit__.return_value = None
+
+    mock_session = MagicMock()
+    mock_session.post.return_value = mock_context
+
+    key, value = await fetch_single_metric(
+        mock_session,
+        "https://api.test.com",
+        {},
+        {},
+        aiohttp.BasicAuth("user", "pass"),
+        "incoming_rate",
+        "test-topic"
+    )
+
+    assert key == "incoming_rate"
+    assert value is None
+
+
+@pytest.mark.asyncio
 async def test_fetch_topic_metrics_success():
     """Test fetch topic metrics."""
     mock_session = AsyncMock()
