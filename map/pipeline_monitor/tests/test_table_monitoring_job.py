@@ -96,6 +96,7 @@ def mock_dataframe_chain():
     mock_df.select.return_value = mock_df
     mock_df.groupBy.return_value = mock_df
     mock_df.join.return_value = mock_df
+    mock_df.withColumn.return_value = mock_df
 
     mock_write = MagicMock()
     mock_format = MagicMock()
@@ -176,11 +177,11 @@ def test_fetch_latest_modification_time_success(
     assert result is mock_final_df
     mock_spark.read.table.assert_called_once_with("test_table")
 
-
+@patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.get_previous_last_modified')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_time')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.filter_pipelines')
 def test_process_pipeline_monitoring_data_success(
-        mock_filter, mock_fetch, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
+        mock_filter, mock_fetch, mock_get_prev, mock_spark, mock_pyspark_functions, mock_dataframe_chain, monkeypatch, sample_config
 ):
     """Test successful processing of pipeline monitoring data."""
     inject_spark(monkeypatch, mock_spark)
@@ -191,11 +192,13 @@ def test_process_pipeline_monitoring_data_success(
 
     mock_spark.createDataFrame.return_value = mock_dataframe_chain
     mock_fetch.return_value = mock_dataframe_chain
+    mock_get_prev.return_value = mock_dataframe_chain
 
     table_monitoring_job.process_pipeline_monitoring_data(sample_config, table_monitoring_output)
 
     assert mock_spark.createDataFrame.called, "Plant mapping DataFrame should be created"
     assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
+    assert mock_get_prev.call_count == 2, "Should look up previous values for 2 tables"
     assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
 
 
