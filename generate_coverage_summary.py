@@ -14,6 +14,13 @@ def health_icon(line_rate: float) -> str:
     return "❌"
 
 
+def calculate_rate(covered: int, total: int) -> float:
+    """
+    Calculate coverage percentage safely.
+    """
+    return (covered / total) * 100 if total else 0
+
+
 def is_valid_source_file(file_path: str) -> bool:
     normalized = file_path.replace("\\", "/")
 
@@ -36,7 +43,7 @@ with open(COVERAGE_FILE, "r", encoding="utf-8") as f:
     data = json.load(f)
 
 
-print()
+
 print("| File | Line Rate | Branch Rate | Complexity | Health |")
 print("|---|---:|---:|---:|:---:|")
 
@@ -58,8 +65,8 @@ for file_path, file_data in sorted(data["files"].items()):
     covered_branches = summary.get("covered_branches", 0)
     branches = summary.get("num_branches", 0)
 
-    line_rate = (covered_lines / statements) * 100 if statements else 0
-    branch_rate = (covered_branches / branches) * 100 if branches else 0
+    line_rate = calculate_rate(covered_lines,statements)
+    branch_rate = calculate_rate(covered_branches,branches)
 
     file_name = Path(normalized_path).name
 
@@ -77,8 +84,8 @@ for file_path, file_data in sorted(data["files"].items()):
     total_branches += branches
 
 
-summary_line_rate = (total_covered_lines / total_statements) * 100 if total_statements else 0
-summary_branch_rate = (total_covered_branches / total_branches) * 100 if total_branches else 0
+summary_line_rate = calculate_rate(total_covered_lines / total_statements)
+summary_branch_rate = calculate_rate(total_covered_branches / total_branches)
 
 print(
     f"| Summary | "
@@ -87,5 +94,3 @@ print(
     f"0 | "
     f"{health_icon(summary_line_rate)} |"
 )
-
-print()
