@@ -84,8 +84,8 @@ for file_path, file_data in sorted(data["files"].items()):
     total_branches += branches
 
 
-summary_line_rate = calculate_rate(total_covered_lines / total_statements)
-summary_branch_rate = calculate_rate(total_covered_branches / total_branches)
+summary_line_rate = calculate_rate(total_covered_lines , total_statements)
+summary_branch_rate = calculate_rate(total_covered_branches , total_branches)
 
 print(
     f"| Summary | "
