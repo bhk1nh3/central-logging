@@ -132,6 +132,10 @@ def test_discover_tables_from_pattern_success(mock_spark, monkeypatch):
     assert "catalog.schema.test_table_1" in result
     assert "catalog.schema.test_table_2" in result
 
+def test_discover_tables_invalid_pattern():
+    with pytest.raises(ValueError):
+        table_monitoring_job.discover_tables_from_pattern("invalid_pattern")
+
 
 def test_create_monitoring_table_success(mock_spark, monkeypatch):
     """Test successful creation of monitoring table."""
@@ -176,6 +180,45 @@ def test_fetch_latest_modification_time_success(
     assert result is mock_final_df
     mock_spark.read.table.assert_called_once_with("test_table")
 
+def test_fetch_latest_modification_time_no_timestamp():
+    """Test missing timestamp column."""
+
+    with pytest.raises(ValueError):
+        table_monitoring_job.fetch_latest_modification_time(
+            table_name="test_table",
+            plant_id_list=["0850"],
+            plant_id_column="sap_plant_id",
+            timestamp_column=""
+        )
+
+def test_process_single_table_all_plants_excluded(
+    mock_spark,
+    mock_pyspark_functions,
+    monkeypatch
+):
+    """Test all plants excluded."""
+
+    inject_spark(monkeypatch, mock_spark)
+
+    table_config = {
+        "table": "test_table",
+        "exclude_plants": ["AnP", "HtvP"]
+    }
+
+    plants = {
+        "AnP": {"sap_plant_id": "0850"},
+        "HtvP": {"sap_plant_id": "6580"}
+    }
+
+    plant_mapping_df = MagicMock()
+
+    table_monitoring_job.process_single_table(
+        "TEST_PIPELINE",
+        table_config,
+        plants,
+        plant_mapping_df,
+        "output_table"
+    )
 
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.fetch_latest_modification_time')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.filter_pipelines')
@@ -198,7 +241,50 @@ def test_process_pipeline_monitoring_data_success(
     assert mock_fetch.call_count == 2, "Should fetch data for 2 tables in config"
     assert mock_dataframe_chain.write.format.call_count == 2, "Should write 2 times"
 
+def test_process_data_presence_data_exists(mock_spark,mock_pyspark_functions,monkeypatch):
+    inject_spark(monkeypatch, mock_spark)
 
+    mock_df = MagicMock()
+
+    mock_df.filter.return_value = mock_df
+    mock_df.limit.return_value = mock_df
+    mock_df.count.return_value = 1
+
+    mock_spark.read.table.return_value = mock_df
+
+    table_monitoring_job.process_data_presence(
+        pipeline_name="MMPD",
+        table_config={"table": "test_table"},
+        plants={"AnP": {"sap_plant_id": "0850"}},
+        plant_mapping_df=MagicMock(),
+        output_table="output"
+    )
+
+    mock_spark.read.table.assert_called_once()
+
+def test_process_data_presence_no_data(mock_spark,mock_pyspark_functions,mock_dataframe_chain,monkeypatch):
+    inject_spark(monkeypatch, mock_spark)
+
+    mock_df = MagicMock()
+    mock_df.filter.return_value = mock_df
+    mock_df.limit.return_value = mock_df
+    mock_df.count.return_value = 0
+
+    mock_spark.read.table.return_value = mock_df
+
+    mock_mapping = MagicMock()
+    mock_mapping.filter.return_value = mock_dataframe_chain
+    mock_dataframe_chain.select.return_value = mock_dataframe_chain
+
+    table_monitoring_job.process_data_presence(
+        pipeline_name="MMPD",
+        table_config={"table": "test_table"},
+        plants={"AnP": {"sap_plant_id": "0850"}},
+        plant_mapping_df=mock_mapping,
+        output_table="output"
+    )
+
+    assert mock_dataframe_chain.write.format.called
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.process_pipeline_monitoring_data')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.create_monitoring_table')
 @patch('map.pipeline_monitor.pipeline_monitor_scripts.table_monitoring_job.get_output_table_name')
