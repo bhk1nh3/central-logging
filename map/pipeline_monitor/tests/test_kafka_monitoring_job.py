@@ -25,7 +25,8 @@ from map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job import (
     fetch_topic_metrics,
     fetch_all_metrics,
     run_async,
-    process_kafka_metrics_monitoring
+    process_kafka_metrics_monitoring,
+    consume_kafka_by_header
 )
 
 
@@ -108,6 +109,85 @@ async def test_fetch_single_metric_success():
     assert key == "incoming_rate"
     assert value == 1.0
     mock_session.post.assert_called_once()
+
+@pytest.mark.asyncio
+async def test_fetch_single_metric_timeout():
+    """Test timeout handling."""
+
+    mock_session = MagicMock()
+    mock_session.post.side_effect = asyncio.TimeoutError()
+
+    key, value = await fetch_single_metric(
+        mock_session,
+        "https://api.test.com",
+        {},
+        {},
+        aiohttp.BasicAuth("user", "pass"),
+        "incoming_rate",
+        "test-topic",
+        max_retries=1
+    )
+
+    assert key == "incoming_rate"
+    assert value is None
+
+@pytest.mark.asyncio
+async def test_fetch_single_metric_empty_data():
+    """Test empty API response."""
+
+    mock_response = MagicMock()
+    mock_response.status = 200
+    mock_response.json = AsyncMock(return_value={"data": []})
+
+    mock_context = AsyncMock()
+    mock_context.__aenter__.return_value = mock_response
+    mock_context.__aexit__.return_value = None
+
+    mock_session = MagicMock()
+    mock_session.post.return_value = mock_context
+
+    key, value = await fetch_single_metric(
+        mock_session,
+        "https://api.test.com",
+        {},
+        {},
+        aiohttp.BasicAuth("user", "pass"),
+        "incoming_rate",
+        "test-topic"
+    )
+
+    assert key == "incoming_rate"
+    assert value is None
+
+@pytest.mark.asyncio
+async def test_fetch_single_metric_value_none():
+    """Test API response with None value."""
+
+    mock_response = MagicMock()
+    mock_response.status = 200
+    mock_response.json = AsyncMock(
+        return_value={"data": [{"value": None}]}
+    )
+
+    mock_context = AsyncMock()
+    mock_context.__aenter__.return_value = mock_response
+    mock_context.__aexit__.return_value = None
+
+    mock_session = MagicMock()
+    mock_session.post.return_value = mock_context
+
+    key, value = await fetch_single_metric(
+        mock_session,
+        "https://api.test.com",
+        {},
+        {},
+        aiohttp.BasicAuth("user", "pass"),
+        "incoming_rate",
+        "test-topic"
+    )
+
+    assert key == "incoming_rate"
+    assert value is None
 
 
 @pytest.mark.asyncio
@@ -239,6 +319,62 @@ async def test_fetch_all_metrics_success():
         assert plant_a_result["received_records"] == 100.0
         assert mock_fetch.call_count == 2
 
+@pytest.mark.asyncio
+async def test_fetch_all_metrics_shared_topic():
+    """Test shared_topic branch."""
+
+    config = {
+        "plants": {
+            "PlantA": {
+                "sap_plant_id": "0001",
+                "kafka_name": "planta"
+            }
+        },
+        "pipelines": {
+            "Pipeline1": {
+                "shared_topic": True,
+                "tables": [
+                    {
+                        "topic": "shared.topic",
+                        "threshold_minutes": 30
+                    }
+                ]
+            }
+        },
+        "kafka_config": {
+            "api_url": "https://api.test.com",
+            "kafka_cluster_id": "cluster-123",
+            "batch_size": 1,
+            "batch_delay": 0,
+            "metrics": {}
+        }
+    }
+
+    now = datetime.now()
+
+    with patch(
+        'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.fetch_topic_metrics',
+        new_callable=AsyncMock
+    ) as mock_fetch:
+
+        mock_fetch.return_value = {
+            "pipeline": "Pipeline1",
+            "plant_name": "__shared__",
+            "topic": "shared.topic",
+            "incoming_rate": 10,
+            "processed_at": now,
+            "date": now.date()
+        }
+
+        result = await fetch_all_metrics(
+            config,
+            now,
+            "interval",
+            ("user", "pass")
+        )
+
+        assert len(result) == 1
+        assert result[0]["plant_name"] == "__shared__"
 
 def test_run_async_success():
     """Test run_async wrapper."""
@@ -298,3 +434,128 @@ def test_process_kafka_metrics_monitoring_success(mock_spark, mock_dataframe_cha
         mock_dataframe_chain.write.mode.assert_called_with("append")
         mock_dataframe_chain.write.saveAsTable.assert_called_with(output_table)
         mock_fetch_all.assert_called_once()
+
+
+def test_consume_kafka_by_header_no_header_key():
+    """Test pipeline without header_key."""
+    config = {
+        "pipelines": {
+            "TEST": {}
+        },
+        "kafka_config": {}
+    }
+    result = consume_kafka_by_header(
+        config,
+        "TEST"
+    )
+    assert result == {}
+
+
+def test_process_kafka_metrics_monitoring_no_metrics(mock_spark,mock_dataframe_chain, monkeypatch):
+    """Test no metrics returned."""
+
+    mock_dbutils = inject_spark_and_dbutils(
+        monkeypatch,
+        mock_spark
+    )
+    mock_dbutils.secrets.get.side_effect = [
+        "api_key",
+        "api_secret"
+    ]
+    config = {
+        "plants": {},
+        "pipelines": {}
+    }
+    with patch(
+        'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.fetch_all_metrics',
+        new_callable=AsyncMock
+    ) as mock_fetch_all, \
+         patch(
+             'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.consume_kafka_by_header',
+             return_value={}
+         ):
+
+        mock_fetch_all.return_value = []
+
+        process_kafka_metrics_monitoring(
+            config,
+            "catalog.schema.table"
+        )
+
+        mock_spark.createDataFrame.assert_not_called()
+
+def test_process_kafka_metrics_monitoring_with_header_stats(
+    mock_spark,
+    mock_dataframe_chain,
+    monkeypatch
+):
+    """Test processing when header stats are available."""
+
+    mock_dbutils = inject_spark_and_dbutils(
+        monkeypatch,
+        mock_spark
+    )
+
+    mock_dbutils.secrets.get.side_effect = [
+        "api_key",
+        "api_secret"
+    ]
+
+    mock_spark.createDataFrame.return_value = mock_dataframe_chain
+
+    now = datetime.now()
+
+    config = {
+        "plants": {
+            "PlantA": {
+                "sap_plant_id": "0001",
+                "kafka_name": "planta"
+            }
+        },
+        "pipelines": {
+            "Pipeline1": {
+                "tables": [
+                    {
+                        "threshold_minutes": 60
+                    }
+                ]
+            }
+        }
+    }
+
+    with patch(
+        'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.fetch_all_metrics',
+        new_callable=AsyncMock
+    ) as mock_fetch_all, \
+         patch(
+             'map.pipeline_monitor.pipeline_monitor_scripts.kafka_monitoring_job.consume_kafka_by_header'
+         ) as mock_header:
+
+        mock_header.return_value = {
+            "0001": {
+                "count": 100,
+                "bytes": 1000
+            }
+        }
+
+        mock_fetch_all.return_value = [
+            {
+                "pipeline": "Pipeline1",
+                "plant_name": "__shared__",
+                "topic": "shared.topic",
+                "incoming_rate": 10.0,
+                "outgoing_rate": 5.0,
+                "sent_records": 50.0,
+                "retained_bytes": 100.0,
+                "processed_at": now
+            }
+        ]
+
+        process_kafka_metrics_monitoring(
+            config,
+            "catalog.schema.table"
+        )
+
+        mock_spark.createDataFrame.assert_called()
+
+

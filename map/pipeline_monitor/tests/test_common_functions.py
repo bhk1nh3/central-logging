@@ -49,6 +49,37 @@ pipelines:
         assert "plants" in cfg
 
 
+def test_get_output_table_name_missing_catalog():
+    """Test missing DATABRICKS_CATALOG_NAME."""
+
+    with patch.dict(os.environ, {}, clear=True):
+        config = {
+            "kafka_monitoring_output": "schema.table_name"
+        }
+
+        with pytest.raises(ValueError):
+            get_output_table_name(
+                config,
+                config_key="kafka_monitoring_output"
+            )
+
+def test_get_output_table_name_invalid_format():
+    """Test invalid schema.table format."""
+
+    with patch.dict(
+        os.environ,
+        {"DATABRICKS_CATALOG_NAME": "catalog"}
+    ):
+        config = {
+            "kafka_monitoring_output": "invalidtablename"
+        }
+
+        with pytest.raises(ValueError):
+            get_output_table_name(
+                config,
+                config_key="kafka_monitoring_output"
+            )
+
 def test_get_output_table_name_with_config_key():
     """Test output table name generation using config key."""
     with patch.dict(os.environ, {"DATABRICKS_CATALOG_NAME": "test_catalog", "DATABRICKS_BUNDLE_SUFFIX":"test_bundle"}):
@@ -71,6 +102,7 @@ def test_normalize_pipeline_config_dict_with_tables():
     assert result[0]["table"] == "table1"
 
 
+
 def test_parse_include_exclude_include_only():
     """Test parsing INCLUDE parameter only."""
     with patch('sys.argv', ['script.py', 'INCLUDE=MWS,MATDB']):
@@ -90,3 +122,22 @@ def test_filter_pipelines_no_filters():
         result = filter_pipelines(all_pipelines)
         assert len(result) == 3
         assert result == all_pipelines
+
+def test_filter_pipelines_include_all():
+    all_pipelines = {
+        "MWS": {},
+        "MATDB": {},
+        "TEST": {}
+    }
+
+    with patch(
+        "sys.argv",
+        ["script.py", "INCLUDE=ALL", "EXCLUDE=TEST"]
+    ):
+        result = filter_pipelines(
+            all_pipelines
+        )
+
+        assert "MWS" in result
+        assert "MATDB" in result
+        assert "TEST" not in result

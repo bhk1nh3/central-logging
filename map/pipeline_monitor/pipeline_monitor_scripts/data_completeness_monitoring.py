@@ -243,16 +243,6 @@ def compute_kafka_offset_stats(
     spark.conf.set("spark.sql.optimizer.dynamicPartitionPruning", "true")
     spark.conf.set("spark.sql.shuffle.partitions", 25)
 
-    # SMT plant ID mapping
-    # TODO [PJASC-15658]: SMT - separate Multi plant events Kafka topic
-    merge_map = {
-        "3020": "3020-8640",
-        "8640": "3020-8640",
-        "369V": "369V-369W",
-        "369W": "369V-369W"
-    }
-    mapping_expr = F.create_map([F.lit(x) for kv in merge_map.items() for x in kv])
-
     if not spark.catalog.tableExists(input_table):
         raise ValueError(f"Table {input_table} does not exist")
 
@@ -280,19 +270,13 @@ def compute_kafka_offset_stats(
         )
         .dropDuplicates(
             ["sap_plant_id", "pipeline_process_date", "kafka_partition", "kafka_offset"]
-        ).withColumn(
-            "normalized_sap_plant_id",
-            F.coalesce(
-                mapping_expr[F.col("sap_plant_id")],
-                F.col("sap_plant_id")
-            )
         )
     ).cache()
 
     agg_df = (
         base_df
         .groupBy(
-            F.when(F.lit(pipeline == "SMT"),F.col("normalized_sap_plant_id")).otherwise(F.col("sap_plant_id")).alias("sap_plant_id"),
+            F.col("sap_plant_id").alias("sap_plant_id"),
             F.col("pipeline_process_date"),
             F.col("kafka_partition")
         )
@@ -510,9 +494,6 @@ def calculate_completeness_metrics_for_tables(
         )
     )
 
-    if pipeline_name == 'SMT':
-        agg_df = agg_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
-
     detail_df = (
         union_df
         .filter(F.col("missing_count") > 0)
@@ -528,9 +509,6 @@ def calculate_completeness_metrics_for_tables(
             "missing_kafka_offsets"
         )
     )
-
-    if pipeline_name == 'SMT':
-        detail_df = detail_df.filter(~F.col("sap_plant_id").isin(["3020","8640","369V","369W"]))
 
     return agg_df, detail_df
 
