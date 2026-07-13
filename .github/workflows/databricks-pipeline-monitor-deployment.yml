@@ -357,7 +357,7 @@ jobs:
   # Call the workflow containing the Databricks pipeline deployment steps
   call-databricks-pipeline-deployment:
     name: 'Call Databricks pipeline deployment'
-    uses: bios-asc/imagen/.github/workflows/shared-databricks-pipeline-deployment.yml@feature/fix-bcr2-issue
+    uses: bios-asc/imagen/.github/workflows/shared-databricks-pipeline-deployment.yml@release/v2.1.0
     needs: prepare-databricks-pipeline-deployment
     permissions:
       contents: read
