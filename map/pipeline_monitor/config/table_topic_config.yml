@@ -69,7 +69,7 @@ pipelines:
         plant_specific:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-matdata.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-matdata.json.raw"
-          Mdp: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-matdata.json.raw"
+          MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-matdata.json.raw"
         plant_thresholds:
           MdP: 1440
 
@@ -231,7 +231,7 @@ pipelines:
         exclude_plants: [ "MdP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim1001"
-        topic: "kfkhwshared00.{plant}.{plant}.smd-panasonic-panacim1001.json.standardized"
+        topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim1001.json.standardized"
         threshold_minutes: 1440
         exclude_plants: [ "MdP", "RtP", "CeaP", "CaP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP"]
 
