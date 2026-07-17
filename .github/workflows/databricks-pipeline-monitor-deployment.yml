@@ -50,9 +50,9 @@ jobs:
           -Dsun.jnu.encoding=UTF-8
           -Dfile.encoding=UTF-8
           -DLC_CTYPE=UTF-8
-      credentials: # Docker Hub credentials for authentication
-        username: ${{ secrets.DOCKER_HUB_USER }}
-        password: ${{ secrets.DOCKER_HUB_TOKEN }}
+#      credentials: # Docker Hub credentials for authentication
+#        username: ${{ secrets.DOCKER_HUB_USER }}
+#        password: ${{ secrets.DOCKER_HUB_TOKEN }}
       ports: # Exposes necessary network ports for services inside the container
         - 8080:8080
         - 3128:3128
@@ -288,6 +288,7 @@ jobs:
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks pipeline deployment'
     needs: Run-test-cases-for-map
+    if: github.actor != 'dependabot[bot]'
     # Set GitHub token permissions needed for the preparation steps
     permissions:
       contents: read
