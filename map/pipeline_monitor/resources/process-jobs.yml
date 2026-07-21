@@ -229,9 +229,6 @@ resources:
     mean-time-between-failure:
       name: Mean Time Between Failure
       description: Job runs nce to check the mtbf
-      webhook_notifications:
-        on_failure:
-          - id: ${var.job_monitoring_teams_notification_channel_id}
       queue:
         enabled: true
       max_concurrent_runs: 1
