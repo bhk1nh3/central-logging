@@ -75,7 +75,7 @@ sync:
   include:
     - pipeline_monitor_scripts/*.py
     - config/*.yml
-    - map/pipeline_monitor/sql/*.sql
+    - sql/*.sql
 
 targets:
   # The target for development purposes. This target is the default.
