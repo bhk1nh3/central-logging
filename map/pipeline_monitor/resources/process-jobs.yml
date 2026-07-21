@@ -245,10 +245,10 @@ resources:
               source: WORKSPACE
         - task_key: mean_time_between_failure
           depends_on:
-          - task_key: deployment_alerts_extract
+           - task_key: deployment_alerts_extract
           webhook_notifications:
-          on_failure:
-            - id: ${var.job_monitoring_teams_notification_channel_id}
+            on_failure:
+              - id: ${var.job_monitoring_teams_notification_channel_id}
           spark_python_task:
             python_file: ${workspace.file_path}/pipeline_monitor_scripts/mtbf_job.py
             source: WORKSPACE
