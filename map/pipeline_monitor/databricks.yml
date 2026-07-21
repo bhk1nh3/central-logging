@@ -30,6 +30,9 @@ variables:
   databricks_pause_status:
     description: The Databricks pause status for job triggers
     default: UNPAUSED
+  databricks_warehouse_id:
+    description: The Databricks identifier of the default warehouse in the environment specific BYOX workspace.
+    default: 967f2c7a0c73c6a9
   job_monitoring_teams_notification_channel_id:
     description: The identifier of the MS Teams channel for observability specific notifications.
     default: 9de91749-42bf-4581-9720-1e6118c6651c

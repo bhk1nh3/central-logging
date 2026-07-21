@@ -226,6 +226,55 @@ resources:
               DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
               DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
 
+    mean-time-between-failure:
+      name: Mean Time Between Failure
+      description: Job runs nce to check the mtbf
+      webhook_notifications:
+        on_failure:
+          - id: ${var.job_monitoring_teams_notification_channel_id}
+      queue:
+        enabled: true
+      max_concurrent_runs: 1
+      schedule:
+        quartz_cron_expression: "0 0 5 ? * * *"   # Every day at 5 AM
+        timezone_id: UTC
+        pause_status: ${var.databricks_pause_status}
+      tasks:
+        - task_key: deployment_alerts_extract
+          sql_task:
+            warehouse_id: ${var.databricks_warehouse_id}
+            file:
+              path: ../sql/deployment_alerts_extract.sql
+              source: WORKSPACE
+        - task_key: mean_time_between_failure
+          depends_on:
+          - task_key: deployment_alerts_extract
+          webhook_notifications:
+          on_failure:
+            - id: ${var.job_monitoring_teams_notification_channel_id}
+          spark_python_task:
+            python_file: ${workspace.file_path}/pipeline_monitor_scripts/mtbf_job.py
+            source: WORKSPACE
+          job_cluster_key: dbw-jc-dbr-16-4lts-all
+      job_clusters:
+        - job_cluster_key: dbw-jc-dbr-16-4lts-all
+          new_cluster:
+            spark_version: 16.4.x-scala2.13
+            azure_attributes:
+              availability: ON_DEMAND_AZURE
+            kind: CLASSIC_PREVIEW
+            enable_elastic_disk: true
+            single_user_name: ${workspace.current_user.userName}
+            node_type_id: Standard_D4ds_v5
+            data_security_mode: DATA_SECURITY_MODE_DEDICATED
+            policy_id: ${var.job_cluster_single_node_policy_id}
+            apply_policy_default_values: true
+            custom_tags:
+              space_name: ops
+            spark_env_vars:
+              DATABRICKS_CATALOG_NAME: ${var.DATABRICKS_CATALOG_NAME}
+              DATABRICKS_BUNDLE_SUFFIX: ${var.databricks_bundle_suffix}
+
     data-completeness-setup:
       name: Data Completeness Setup
       description: Initial setup of tables, views and others for the all pipeline monitor.
