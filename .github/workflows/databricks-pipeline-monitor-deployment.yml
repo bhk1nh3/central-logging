@@ -31,6 +31,7 @@ on:
       - main
     paths:
       - 'map/**'
+      - '.github/workflows/**'
 
 jobs:
   Run-test-cases-for-map:
@@ -89,9 +90,199 @@ jobs:
         run: |
           pip install -r map/requirements.txt
 
-      # Step 6: Run pytest for the pipeline_monitor test suite
-      - name: Run pytest
-        run: python -m pytest map/pipeline_monitor/tests -vvv --tb=long
+
+      # Step 6: Install coverage tools
+      - name: Install coverage tools
+        run: |
+          pip install coverage pytest pytest-asyncio
+
+      # Step 7: Run tests WITH coverage
+      - name: test coverage
+        run: |
+          coverage erase
+          coverage run --branch --source=map/pipeline_monitor/pipeline_monitor_scripts -m pytest -vv map/pipeline_monitor/tests
+
+      # Step 8: Generate coverage reports
+      - name: Generate coverage report files
+        run: |
+          coverage xml -o coverage.xml
+          coverage json -o coverage.json
+          coverage html -d test_reports/coverage
+          coverage report
+
+
+      # Step 8.1: Generate custom  coverage summary
+      - name: Generate custom coverage summary
+        run: |
+          python generate_coverage_summary.py > custom-coverage-summary.md
+          cat custom-coverage-summary.md
+
+      # Step 9: Upload coverage.xml
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v3
+        with:
+          name: CODE_COVERAGE_REPORT
+          path: coverage.xml
+
+      # Step 10: Generate GitHub summary
+      - name: Code Coverage Summary
+        uses: irongut/CodeCoverageSummary@v1.3.0
+        with:
+          filename: coverage.xml
+          badge: true
+          format: markdown
+          indicators: true
+          output: both
+
+      - name: Convert coverage markdown to full HTML
+        run: |
+          pip install markdown
+          python - <<'EOF'
+          import markdown
+
+          with open("custom-coverage-summary.md", "r", encoding="utf-8") as f:
+              md = f.read()
+
+          html_body = markdown.markdown(md, extensions=["tables"])
+
+          full_html = f"""
+          <!DOCTYPE html>
+          <html>
+          <head>
+              <meta charset="UTF-8">
+              <title>Code Coverage Report</title>
+  
+              <style>
+                  body {{
+                        font-family: Arial, sans-serif;
+                        background-color: #f5f7fa;
+                        margin: 0;
+                        padding: 30px;
+                  }}
+
+                  h1 {{
+                        text-align: center;
+                        color: #333;
+                  }}
+
+                .card {{
+                        background-color: #ffffff;
+                        padding: 20px;
+                        border-radius: 10px;
+                        box-shadow: 0px 2px 8px rgba(0,0,0,0.1);
+                        max-width: 1100px;
+                        margin: auto;
+                }}
+
+                table {{
+                      border-collapse: collapse;
+                      width: 100%;
+                      margin-top: 20px;
+                }}
+
+                th {{
+                      background-color: #1f4e79;
+                      color: white;
+                      padding: 10px;
+                      text-align: left;
+                }}
+
+                td {{
+                      padding: 8px;
+                      border: 1px solid #ddd;
+                }}
+
+                tr:nth-child(even) {{
+                      background-color: #f9f9f9;
+                }}
+
+                tr:last-child {{
+                      font-weight: bold;
+                      background-color: #e6f2ff;
+                }}
+
+                .good {{
+                      color: green;
+                      font-weight: bold;
+                }}
+
+                .medium {{
+                      color: orange;
+                      font-weight: bold;
+                }}
+
+                .bad {{
+                      color: red;
+                      font-weight: bold;
+                }}
+
+                .link {{
+                      margin-top: 20px;
+                      display: block;
+                      text-align: center;
+                }}
+              </style>
+          </head>
+          <body>
+          <h1>Code Coverage Report</h1>
+          <div class="card">
+              {html_body}
+  
+              <div class="link">
+                  <a href="coverage/index.html">Open detailed HTML coverage report</a>
+              </div>
+          </div>
+  
+          </body>
+          </html>
+          """
+          
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(full_html)
+
+          with open("code-coverage-results.html", "w", encoding="utf-8") as f:
+              f.write(full_html)
+
+          print("HTML files created")
+          EOF
+
+
+
+        # Step 10.1: Prepare files for GitHub Pages
+      - name: Prepare GitHub Pages content
+        if: (github.ref == 'refs/heads/main')
+        run: |
+            rm -rf docs
+            mkdir -p docs
+            mkdir -p docs/coverage
+            
+            echo "Current files before publishing:"
+            ls -ltr
+            
+            echo "Checking coverage HTML folder:"
+            ls -ltr test_reports/coverage
+            
+            cp -f index.html docs/
+            cp -f code-coverage-results.html docs/
+            cp -r test_reports/coverage/* docs/coverage/
+
+      # Step 10.2: Deploy to Github pages
+      - name: Deploy to Github pages
+        if: (github.ref == 'refs/heads/main')
+        uses: peaceiris/actions-gh-pages@v4.0.0
+        with:
+          github_token: ${{ secrets.DE_BDC_GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: docs
+
+      # Step 11: Show coverage in GitHub UI
+      - name: Write to Job Summary
+        run: |
+          cat code-coverage-results.md >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## Custom Line / Branch / Complexity Coverage" >> $GITHUB_STEP_SUMMARY
+          cat custom-coverage-summary.md >> $GITHUB_STEP_SUMMARY
+      
 
 
   prepare-databricks-pipeline-deployment:

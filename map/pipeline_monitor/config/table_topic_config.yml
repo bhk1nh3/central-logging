@@ -69,7 +69,7 @@ pipelines:
         plant_specific:
           CaP: "kfkhwshared00.kfkpscap031.KFKPSCAP031.cdc.matdb-matdata.json.raw"
           AnP: "kfkhwshared00.prodanpae.prodanpae.dbtransfer.matdb-matdata.json.raw"
-          Mdp: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-matdata.json.raw"
+          MdP: "kfkhwshared00.prodrbemae.prodmdpae.cdc.matdb-matdata.json.raw"
         plant_thresholds:
           MdP: 1440
 
@@ -231,7 +231,7 @@ pipelines:
         exclude_plants: [ "MdP","RtP","CeaP","CaP","PgP","JuP","NhP","SzhP","WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
 
       - table: "bmlpdp_x_me_emea_p.x_smt_raw_structured.panacim1001"
-        topic: "kfkhwshared00.{plant}.{plant}.smd-panasonic-panacim1001.json.standardized"
+        topic: "kfkhwshared00.{plant}.{plant}.push.smd-panasonic-panacim1001.json.standardized"
         threshold_minutes: 1440
         exclude_plants: [ "MdP", "RtP", "CeaP", "CaP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP"]
 
@@ -358,14 +358,13 @@ pipelines:
         plant_thresholds:
           CeaP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-sessions-v1-{sap_plant_id}"
-        exclude_plants: [ "BhP", "RtP1", "CljP", "PgP", "NhP", "CaP", "MdP", "AnP", "SzP", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "BhP", "RtP1", "CljP", "PgP", "NhP", "CaP", "MdP", "AnP", "SzP", "BueP", "FeP", "AdP", "WujP" ]
         plant_thresholds:
           CeaP: 360
-          WujP: 1440
       - topic: "kfkhwshared00.me-datapublisher-p-productionlot-v1-{sap_plant_id}"
         exclude_plants: [ "HtvP", "BhP", "BrgP", "RtP", "CeaP", "MdP", "NhP", "CaP", "AnP", "CljP", "WujP", "SzP", "PgP", "SzhP", "JuP", "RtP1", "BueP", "FeP", "AdP"]
       - topic: "kfkhwshared00.me-datapublisher-p-performancedata-v1-{sap_plant_id}"
-        exclude_plants: [ "AnP", "BrgP", "RtP", "CljP", "WujP", "HtvP", "NhP", "JuP", "PgP", "SzP", "SzhP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
+        exclude_plants: [ "AnP", "BrgP", "RtP", "CljP", "WujP", "HtvP", "NhP", "JuP", "PgP", "SzP", "SzhP", "BhP", "RtP1", "BueP", "FeP", "AdP", "CeaP" ]
         plant_thresholds:
           CaP: 360
       - topic: "kfkhwshared00.me-datapublisher-p-quantities-v1-{sap_plant_id}"

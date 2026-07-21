@@ -504,7 +504,7 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
                 ratio = bytes_val / total_bytes
                 plant_incoming = (
                     round(ratio * total_incoming,4)
-                    if total_outgoing is not None
+                    if total_incoming is not None
                             else None
                 )
                 plant_outgoing = (
