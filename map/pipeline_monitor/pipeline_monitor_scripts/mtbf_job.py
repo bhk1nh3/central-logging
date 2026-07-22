@@ -617,7 +617,6 @@ def main():
     """
     global logger
     logger.info("Starting MTBF job")
-    client = WorkspaceClient()
 
     config = load_config("table_topic_config.yml")
 
