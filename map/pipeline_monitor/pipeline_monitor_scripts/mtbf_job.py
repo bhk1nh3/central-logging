@@ -322,7 +322,26 @@ def process_mtbf(client,failure_history_table,deployment_alerts_table,daily_tabl
 
                         task_run_id = getattr(task, "run_id", None)
 
-                        detailed_failure_reason = get_detailed_failure_reason(client,task_run_id)
+                        detailed_failure_reason = ""
+                        if task_run_id:
+                            try:
+                                output = client.jobs.get_run_output(
+                                    run_id=task_run_id
+                                )
+
+                                error_trace = getattr(output, "error_trace", None)
+                                error = getattr(output, "error", None)
+
+                                if error_trace:
+                                    detailed_failure_reason = str(error_trace)[:2000]
+                                elif error:
+                                    detailed_failure_reason = str(error)[:2000]
+
+                            except Exception as e:
+                                logger.warning(
+                                    f"Failed to fetch task output: {e}"
+                                )
+
 
 
                         records.append({
@@ -629,7 +648,7 @@ def main():
     failure_history_table = get_output_table_name(config,"mtbf_failure_history_table")
     last_processed = get_last_processed_time(failure_history_table)
 
-    deployment_alerts_table = get_output_table_name(config,"deployment_alerts_table")
+    deployment_alerts_table = ("bmlpdp_x_me_emea_p.""x_ops_raw_structured.""me_pipeline_deployment_alerts")
 
     daily_table = get_output_table_name(config, "daily_mtbf_table")
     weekly_table = get_output_table_name(config, "weekly_mtbf_table")
