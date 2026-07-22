@@ -188,18 +188,23 @@ def get_last_processed_time(failure_history_table):
 # HELPER: FETCH DETAILED FAILURE REASON FROM OUTPUT LOGS
 # -------------------------------------------------
 
-def get_detailed_failure_reason(client,run_id, task_key):
+
+def get_detailed_failure_reason(client, task_run_id):
     try:
-        output      = client.jobs.get_run_output(run_id=run_id, task_key=task_key)
+        output = client.jobs.get_run_output(
+            run_id=task_run_id
+        )
         error_trace = getattr(output, "error_trace", None)
-        error       = getattr(output, "error", None)
+        error = getattr(output, "error", None)
         if error_trace:
             return str(error_trace)[:2000]
         if error:
             return str(error)[:2000]
-    except Exception:
-        pass
+    except Exception as e:
+        logger.warning(f"Error fetching run output: {e}")
+
     return ""
+
 
 # -------------------------------------------------
 # HELPER: AGGREGATE REASONS WITH DATE PREFIX
@@ -314,10 +319,11 @@ def process_mtbf(client,failure_history_table,deployment_alerts_table,daily_tabl
                                 f"{failure_reason} | "
                                 f"{deployment_reason}"
                             )
-                        detailed_failure_reason = get_detailed_failure_reason(client,
-                            run_id=run.run_id,
-                            task_key=task.task_key
-                        )
+
+                        task_run_id = getattr(task, "run_id", None)
+
+                        detailed_failure_reason = get_detailed_failure_reason(client,task_run_id)
+
 
                         records.append({
                             "pipeline_name":           job_name,
