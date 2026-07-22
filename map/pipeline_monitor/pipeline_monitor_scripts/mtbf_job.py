@@ -23,7 +23,9 @@ spark.conf.set("spark.sql.execution.arrow.pyspark.enabled", "false")
 # RUN_AS FILTER
 # -------------------------------------------------
 
-RUN_AS_FILTER = "asp3rt@bosch.com"
+#RUN_AS_FILTER = "asp3rt@bosch.com"
+
+RUN_AS_FILTER = None
 
 # -------------------------------------------------
 # CREATE TABLE
