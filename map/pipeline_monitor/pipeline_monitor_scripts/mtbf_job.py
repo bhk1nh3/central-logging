@@ -12,8 +12,8 @@ from pyspark.sql import functions as F
 from delta.tables import DeltaTable
 
 
-from pipeline_monitor_scripts.logging_setup import setup_logging
-from pipeline_monitor_scripts.common_functions import load_config, get_output_table_name
+from logging_setup import setup_logging
+from common_functions import load_config, get_output_table_name
 
 logger = setup_logging()
 client = WorkspaceClient()
