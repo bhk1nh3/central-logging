@@ -22,7 +22,8 @@ HOST = "https://adb-4236431387455605.5.azuredatabricks.net"
 TOKEN = "dapid22e626cdd0bf3beecbb1110188abc6c-2"
 
 logger = setup_logging()
-client = WorkspaceClient()
+
+client = WorkspaceClient(host=HOST,token=TOKEN)
 
 spark.conf.set("spark.sql.execution.arrow.pyspark.enabled", "false")
 # -------------------------------------------------
