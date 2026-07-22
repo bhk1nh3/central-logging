@@ -4,10 +4,10 @@ MTBF Job (Production - Spark Based)
 Calculates MTBF (Mean Time Between Failures) for Databricks jobs.
 """
 
+
 from databricks.sdk import WorkspaceClient
 from datetime import datetime,timedelta
 import pandas as pd
-import re
 from pyspark.sql import functions as F
 from delta.tables import DeltaTable
 
@@ -17,13 +17,13 @@ from common_functions import load_config, get_output_table_name
 
 logger = setup_logging()
 client = WorkspaceClient()
+
+spark.conf.set("spark.sql.execution.arrow.pyspark.enabled", "false")
 # -------------------------------------------------
 # RUN_AS FILTER
 # -------------------------------------------------
 
 RUN_AS_FILTER = "asp3rt@bosch.com"
-# RUN_AS_FILTER = None
-
 
 # -------------------------------------------------
 # CREATE TABLE
@@ -118,16 +118,14 @@ def upsert_table(spark_df, table_name, merge_keys):
     )
 
     (
-        delta_table.alias("existing").merge( spark_df.alias("new"),merge_condition)
-        .whenMatchedUpdateAll()
-        .whenNotMatchedInsertAll()
-        .execute()
+       delta_table.alias("existing").merge( spark_df.alias("new"),merge_condition)
+       .whenMatchedUpdateAll()
+       .whenNotMatchedInsertAll()
+       .execute()
     )
 
-def get_deployment_failure_reason(
-        deployment_alerts_table,
-        job_id
-):
+
+def get_deployment_failure_reason(deployment_alerts_table,job_id):
     try:
 
         row = (
@@ -601,7 +599,7 @@ def main():
     """
     Main execution flow.
     """
-
+    global logger
     logger.info("Starting MTBF job")
     client = WorkspaceClient()
 
