@@ -226,6 +226,13 @@ def process_mtbf(client,failure_history_table,deployment_alerts_table,daily_tabl
                 or getattr(run_as, "service_principal_name", None)
             )
             creator = getattr(job, "creator_user_name", None)
+
+            print(
+                f"Job={job.settings.name} | "
+                f"RunAs={run_as_user} | "
+                f"Creator={creator}"
+            )
+
             if (
                 (run_as_user and RUN_AS_FILTER.lower() in run_as_user.lower())
                 or
