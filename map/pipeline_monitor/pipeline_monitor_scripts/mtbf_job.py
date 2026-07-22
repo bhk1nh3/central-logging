@@ -15,6 +15,12 @@ from delta.tables import DeltaTable
 from logging_setup import setup_logging
 from common_functions import load_config, get_output_table_name
 
+# -------------------------------------------------
+# CONFIG
+# -------------------------------------------------
+HOST = "https://adb-4236431387455605.5.azuredatabricks.net"
+TOKEN = "dapid22e626cdd0bf3beecbb1110188abc6c-2"
+
 logger = setup_logging()
 client = WorkspaceClient()
 
@@ -23,9 +29,9 @@ spark.conf.set("spark.sql.execution.arrow.pyspark.enabled", "false")
 # RUN_AS FILTER
 # -------------------------------------------------
 
-#RUN_AS_FILTER = "asp3rt@bosch.com"
+RUN_AS_FILTER = "asp3rt@bosch.com"
 
-RUN_AS_FILTER = None
+#RUN_AS_FILTER = None
 
 # -------------------------------------------------
 # CREATE TABLE
