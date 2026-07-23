@@ -134,30 +134,21 @@ def upsert_table(spark_df, table_name, merge_keys):
     )
 
 
-def get_deployment_failure_reason(deployment_alerts_table,job_id):
+def get_deployment_failure_reason(job_id,failure_time):
     try:
 
         row = (
-            spark.table(deployment_alerts_table)
+            spark.table("bmlpdp_x_me_emea_p.x_ops_raw_structured.me_pipeline_deployment_alerts")
             .filter(F.col("job_id") == str(job_id))
-            .orderBy(F.col("action_name").desc())
-            .select(
-                "action_name",
-                "event_time",
-                "run_by"
-            )
+            .filter(F.upper(F.col("run_by")) == "YES")
+            .orderBy(F.col("event_time").desc())
             .limit(1)
             .collect()
         )
 
         if row:
 
-            return (
-                f"Deployment Event: "
-                f"{row[0]['action_name']} | "
-                f"{row[0]['event_time']} | "
-                f"{row[0]['run_by']}"
-            )
+            return "Deploymnet"
 
     except Exception as e:
         logger.warning(
@@ -221,7 +212,7 @@ def agg_reasons_with_date(df_source, reason_col, date_col):
     return _agg
 
 
-def process_mtbf(client,failure_history_table,deployment_alerts_table,daily_table,weekly_table,monthly_table,last_processed):
+def process_mtbf(client,failure_history_table,daily_table,weekly_table,monthly_table,last_processed):
     all_jobs = [job for job in client.jobs.list() if job.settings]
     if RUN_AS_FILTER:
         filtered_jobs = []
@@ -308,10 +299,13 @@ def process_mtbf(client,failure_history_table,deployment_alerts_table,daily_tabl
                     if result and result.value in ["FAILED", "CANCELED"]:
 
                         failure_reason          = getattr(state, "state_message", None) or ""
-                        deployment_reason = get_deployment_failure_reason(
-                            deployment_alerts_table,
-                            job.job_id
-                        )
+                        deployment_reason = ""
+
+                        if "Run cancelled by user" in failure_reason:
+                            deployment_reason = get_deployment_failure_reason(
+                                job.job_id,
+                                datetime.fromtimestamp(task.end_time/1000)
+                            )
 
                         if deployment_reason:
 
@@ -648,15 +642,11 @@ def main():
     failure_history_table = get_output_table_name(config,"mtbf_failure_history_table")
     last_processed = get_last_processed_time(failure_history_table)
 
-    deployment_alerts_table = get_output_table_name(config,"deployment_alerts_table")
-
-    print(f"Deployment alerts table = {deployment_alerts_table}")
-
     daily_table = get_output_table_name(config, "daily_mtbf_table")
     weekly_table = get_output_table_name(config, "weekly_mtbf_table")
     monthly_table = get_output_table_name(config, "monthly_mtbf_table")
     create_mtbf_tables(failure_history_table,daily_table,weekly_table,monthly_table)
-    process_mtbf(client=client,failure_history_table=failure_history_table,deployment_alerts_table=deployment_alerts_table,daily_table=daily_table,weekly_table=weekly_table,monthly_table=monthly_table,last_processed=last_processed)
+    process_mtbf(client=client,failure_history_table=failure_history_table,daily_table=daily_table,weekly_table=weekly_table,monthly_table=monthly_table,last_processed=last_processed)
 
     logger.info("MTBF job completed successfully")
 
