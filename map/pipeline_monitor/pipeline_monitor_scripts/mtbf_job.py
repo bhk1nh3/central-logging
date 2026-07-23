@@ -648,7 +648,9 @@ def main():
     failure_history_table = get_output_table_name(config,"mtbf_failure_history_table")
     last_processed = get_last_processed_time(failure_history_table)
 
-    deployment_alerts_table = ("bmlpdp_x_me_emea_p.""x_ops_raw_structured.""me_pipeline_deployment_alerts")
+    deployment_alerts_table = get_output_table_name(config,"deployment_alerts_table")
+
+    print(f"Deployment alerts table = {deployment_alerts_table}")
 
     daily_table = get_output_table_name(config, "daily_mtbf_table")
     weekly_table = get_output_table_name(config, "weekly_mtbf_table")
