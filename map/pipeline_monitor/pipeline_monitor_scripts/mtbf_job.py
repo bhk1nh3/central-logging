@@ -138,7 +138,7 @@ def get_deployment_failure_reason(job_id,failure_time):
     try:
 
         row = (
-            spark.table("bmlpdp_x_me_emea_d.x_ops_raw_structured.me_pipeline_deployment_alerts")
+            spark.table("bmlpdp_x_me_emea_d.x_ops_raw_structured.deploymnet_alerts_output")
             .filter(F.col("job_id") == str(job_id))
             .filter(F.upper(F.col("run_by")) == "YES")
             .orderBy(F.col("event_time").desc())
