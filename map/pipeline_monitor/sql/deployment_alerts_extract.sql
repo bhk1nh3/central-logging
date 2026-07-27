@@ -1,5 +1,5 @@
 CREATE OR REPLACE TABLE
-bmlpdp_x_me_emea_d.x_ops_raw_structured.deploymnet_alerts_output AS
+bmlpdp_x_me_emea_d.x_ops_raw_structured.deployment_alerts_output AS
 SELECT
     job_id,
     event_time,

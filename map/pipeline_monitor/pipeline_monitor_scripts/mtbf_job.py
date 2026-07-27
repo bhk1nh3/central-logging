@@ -136,26 +136,30 @@ def upsert_table(spark_df, table_name, merge_keys):
 
 def get_deployment_failure_reason(job_id,failure_time):
     try:
+        print(f"Checking deployment job_id={job_id}")
 
         row = (
-            spark.table("bmlpdp_x_me_emea_d.x_ops_raw_structured.deploymnet_alerts_output")
-            .filter(F.col("job_id") == str(job_id))
+            spark.table("bmlpdp_x_me_emea_d.x_ops_raw_structured.deployment_alerts_output")
+            .filter(F.col("job_id").cast("string") == str(job_id))
             .filter(F.upper(F.col("run_by")) == "YES")
             .orderBy(F.col("event_time").desc())
             .limit(1)
             .collect()
         )
 
+        print(f"Rows found={len(rows)}")12
+
         if row:
 
-            return "Deploymnet"
+            return "YES"
+        return "NO"
 
     except Exception as e:
         logger.warning(
             f"Deployment lookup failed: {e}"
         )
 
-    return ""
+    return "ERROR"
 # -------------------------------------------------
 # HELPER: GET LAST PROCESSED TIMESTAMP
 # -------------------------------------------------
@@ -306,13 +310,10 @@ def process_mtbf(client,failure_history_table,daily_table,weekly_table,monthly_t
                                 job.job_id,
                                 datetime.fromtimestamp(task.end_time/1000)
                             )
-
-                        if deployment_reason:
-
-                            failure_reason = (
-                                f"{failure_reason} | "
-                                f"{deployment_reason}"
-                            )
+                            if deployment_reason == "YES":
+                                failure_reason = "Deployment"
+                            else:
+                                failure_reason = "Manually Cancelled"
 
                         task_run_id = getattr(task, "run_id", None)
 
