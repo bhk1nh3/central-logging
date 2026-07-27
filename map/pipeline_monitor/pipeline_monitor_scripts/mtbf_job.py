@@ -138,7 +138,7 @@ def get_deployment_failure_reason(job_id,failure_time):
     try:
         print(f"Checking deployment job_id={job_id}")
 
-        row = (
+        rows = (
             spark.table("bmlpdp_x_me_emea_d.x_ops_raw_structured.deployment_alerts_output")
             .filter(F.col("job_id").cast("string") == str(job_id))
             .filter(F.upper(F.col("run_by")) == "YES")
@@ -149,7 +149,7 @@ def get_deployment_failure_reason(job_id,failure_time):
 
         print(f"Rows found={len(rows)}")
 
-        if row:
+        if rows:
 
             return "YES"
         return "NO"
