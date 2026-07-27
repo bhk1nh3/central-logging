@@ -173,7 +173,7 @@ def get_last_processed_time(failure_history_table):
             """
         ).collect()[0]["last_ts"]
         if last_ts:
-            return last_ts - timedelta(days=2)
+            return last_ts - timedelta(days=15)
     except Exception:
         pass
     return datetime(2000, 1, 1)
@@ -314,6 +314,7 @@ def process_mtbf(client,failure_history_table,daily_table,weekly_table,monthly_t
                                 failure_reason = "Deployment"
                             else:
                                 failure_reason = "Manually Cancelled"
+                                deployment_reason = "NO"
 
                         task_run_id = getattr(task, "run_id", None)
 
