@@ -147,7 +147,7 @@ def get_deployment_failure_reason(job_id,failure_time):
             .collect()
         )
 
-        print(f"Rows found={len(rows)}")12
+        print(f"Rows found={len(rows)}")
 
         if row:
 
