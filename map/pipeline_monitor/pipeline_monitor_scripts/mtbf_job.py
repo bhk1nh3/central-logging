@@ -249,8 +249,13 @@ def process_mtbf(client,failure_history_table,daily_table,weekly_table,monthly_t
     final_jobs = []
     print("\n Jobs after filtering:\n")
     for job in all_jobs:
-        job_name = job.settings.name
-        if "cleanup" in job_name.lower():
+        job_name = job.settings.name.lower()
+        if (
+            "cleanup" in job_name
+            or "setup" in job_name
+            or "tuning" in job_name
+            or "historic" in job_name
+        ):
             print(f" Skipped job (cleanup): {job_name}")
             continue
         final_jobs.append(job)
