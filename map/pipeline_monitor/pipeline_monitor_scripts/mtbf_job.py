@@ -383,6 +383,9 @@ def process_mtbf(client,failure_history_table,daily_table,weekly_table,monthly_t
         # -------------------------------------------------
         # SAVE RAW FAILURES
         # -------------------------------------------------
+        df = df.drop_duplicates(
+            subset=["run_id", "task_name"]
+        )
 
         upsert_table(spark.createDataFrame(df),failure_history_table,merge_keys=["run_id", "task_name"])
 
