@@ -498,4 +498,3 @@ pipelines:
       - table: "bmlpdp_x_me_emea_p.x_machine_raw_structured.qdas_spc"
         exclude_plants: [ "AnP", "CljP", "MdP", "BrgP", "SzP", "CeaP", "CaP", "PgP", "JuP", "NhP", "SzhP", "WujP", "BhP", "RtP1", "BueP", "FeP", "AdP" ]
         threshold_minutes: 1440
-
