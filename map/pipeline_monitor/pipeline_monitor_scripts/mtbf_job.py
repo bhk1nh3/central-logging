@@ -18,8 +18,9 @@ from common_functions import load_config, get_output_table_name
 # -------------------------------------------------
 # CONFIG
 # -------------------------------------------------
-HOST = "https://adb-4236431387455605.5.azuredatabricks.net"
-TOKEN = "dapid22e626cdd0bf3beecbb1110188abc6c-2"
+
+HOST = dbutils.secrets.get(scope="byox-scope-ops",key="byox-ops-databricks-key")
+TOKEN = dbutils.secrets.get(scope="byox-scope-ops",key="byox-ops-databricks-secret")
 
 logger = setup_logging()
 
