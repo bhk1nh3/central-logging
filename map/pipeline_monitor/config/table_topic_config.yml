@@ -304,7 +304,7 @@ pipelines:
         topic: "kfkhwshared00.{plant}.{plant}.cdc.push.tooldb-toolhistory.json.raw"
         exclude_plants: ["AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP"]
 
-      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current"
+      - table: "bmlpdp_x_me_emea_p.x_mesx_raw_structured.mes_tool_current_location"
         topic: "kfkhwshared00.{plant}.{plant}.cdc.push.tooldb-toolcurrentlocation.json.raw"
         exclude_plants: ["AnP", "BrgP", "CljP", "HtvP", "JuP", "MdP", "PgP", "SzhP", "SzP", "NhP", "CeaP", "WujP", "CaP", "BhP", "RtP1", "BueP", "FeP", "AdP"]
 
