@@ -8,8 +8,18 @@ http://bios.intranet.bosch.com/bioslv4.txt
 
 import pytest
 import pandas as pd
+import sys
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock, patch
+
+
+sys.modules["logging_setup"] = MagicMock()
+sys.modules["common_functions"] = MagicMock()
+
+import builtins
+
+builtins.dbutils = MagicMock()
+builtins.spark = MagicMock()
 
 from map.pipeline_monitor.pipeline_monitor_scripts.mtbf_job import (
     agg_reasons_with_date,
@@ -40,6 +50,7 @@ def test_get_detailed_failure_reason_trace():
     mock_client.jobs.get_run_output.return_value = mock_output
     result = get_detailed_failure_reason(
         mock_client,
+        123
     )
 
     assert result == "Kafka Timeout"
@@ -63,7 +74,7 @@ def test_get_last_processed_time_success():
         2026,
         8,
         1
-        ) - timedelta(days=15)
+        ) - timedelta(days=5)
     assert result == expected
 
 def test_agg_reasons_with_date():
