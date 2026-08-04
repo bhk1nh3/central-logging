@@ -17,7 +17,6 @@ sys.modules["logging_setup"] = MagicMock()
 sys.modules["common_functions"] = MagicMock()
 
 import builtins
-
 builtins.dbutils = MagicMock()
 builtins.spark = MagicMock()
 
