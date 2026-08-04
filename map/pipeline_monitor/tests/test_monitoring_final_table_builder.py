@@ -189,8 +189,13 @@ def test_calculate_health_status(monkeypatch, mock_spark, mock_dataframe):
     mock_col_result.__gt__ = MagicMock(return_value=MagicMock())
     mock_col_result.__eq__ = MagicMock(return_value=MagicMock())
     mock_col_result.__and__ = MagicMock(return_value=MagicMock())
+    mock_col_result.__truediv__ = MagicMock(return_value=mock_col_result)
+    mock_col_result.__sub__ = MagicMock(return_value=mock_col_result)
 
     mock_F.col.return_value = mock_col_result
+    mock_F.lit.return_value = mock_col_result
+    mock_F.unix_timestamp.return_value = mock_col_result
+    mock_F.current_timestamp.return_value = mock_col_result
 
     mock_when_result = MagicMock()
     mock_when_result.when.return_value = mock_when_result
