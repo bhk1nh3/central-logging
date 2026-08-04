@@ -7,6 +7,7 @@
 table_monitoring_output: x_ops_raw_structured.shared_pipeline_monitoring
 kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
 mapping_output_table: x_ops_raw_structured.final_topic_mapping
+mes_header_validation: x_ops_raw_structured.mes_header_validation
 
 plants:
   AnP: { sap_plant_id: "0850", kafka_name: "prodanpae" }
@@ -48,6 +49,8 @@ kafka_config:
   secret_scope: "byox-scope-mws"
   api_key: "mwsapikey"
   api_secret: "mwsapisecret"
+  mes_api_key: "mwsapikey"
+  mes_api_secret: "mwsapisecret"
 
 pipelines:
 
