@@ -288,6 +288,7 @@ jobs:
   prepare-databricks-pipeline-deployment:
     name: 'Prepare Databricks pipeline deployment'
     needs: Run-test-cases-for-map
+    if: github.actor != 'dependabot[bot]'
     # Set GitHub token permissions needed for the preparation steps
     permissions:
       contents: read
