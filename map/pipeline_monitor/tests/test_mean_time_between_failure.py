@@ -11,7 +11,7 @@ import pandas as pd
 import sys
 from datetime import datetime, timedelta
 from unittest.mock import MagicMock, patch
-
+from databricks.sdk import WorkspaceClient
 
 sys.modules["logging_setup"] = MagicMock()
 sys.modules["common_functions"] = MagicMock()
