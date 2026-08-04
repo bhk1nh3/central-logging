@@ -6,11 +6,11 @@ which accompanies this distribution, and is available at
 http://bios.intranet.bosch.com/bioslv4.txt
 """
 
-from databricks.sdk import WorkspaceClient
-from datetime import datetime,timedelta
+import pytest
 import pandas as pd
-from pyspark.sql import functions as F
-from delta.tables import DeltaTable
+import sys
+from datetime import datetime, timedelta
+from unittest.mock import MagicMock, patch
 
 
 from logging_setup import setup_logging
@@ -394,11 +394,11 @@ def process_mtbf(client,failure_history_table,daily_table,weekly_table,monthly_t
             .head(20)
         )
         df = df.drop_duplicates(
-            subset=["run_id", "task_name"]
+            subset=["run_id", "task_name", "failure_start_time", "failure_end_time"]
         )
 
         print(f"Rows after dedupe = {len(df)}")
-        upsert_table(spark.createDataFrame(df),failure_history_table,merge_keys=["run_id", "task_name"])
+        upsert_table(spark.createDataFrame(df),failure_history_table,merge_keys=["run_id", "task_name", "failure_start_time", "failure_end_time"])
 
         # -------------------------------------------------
         # RELOAD FULL FAILURE HISTORY FOR MTBF COMPUTATION
