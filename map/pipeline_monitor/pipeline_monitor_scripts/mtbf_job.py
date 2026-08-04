@@ -1,9 +1,10 @@
 """
-MTBF Job (Production - Spark Based)
-
-Calculates MTBF (Mean Time Between Failures) for Databricks jobs.
+Copyright (c) 2025 Robert Bosch GmbH and its subsidiaries.
+This program and the accompanying materials are made available under
+the terms of the Bosch Internal Open Source License v4
+which accompanies this distribution, and is available at
+http://bios.intranet.bosch.com/bioslv4.txt
 """
-
 
 from databricks.sdk import WorkspaceClient
 from datetime import datetime,timedelta
@@ -174,7 +175,7 @@ def get_last_processed_time(failure_history_table):
             """
         ).collect()[0]["last_ts"]
         if last_ts:
-            return last_ts - timedelta(days=15)
+            return last_ts - timedelta(days=5)
     except Exception:
         pass
     return datetime(2000, 1, 1)
@@ -383,10 +384,20 @@ def process_mtbf(client,failure_history_table,daily_table,weekly_table,monthly_t
         # -------------------------------------------------
         # SAVE RAW FAILURES
         # -------------------------------------------------
+
+        print(f"Rows before dedupe = {len(df)}")
+
+        print(
+             df.groupby(["run_id", "task_name"])
+            .size()
+            .sort_values(ascending=False)
+            .head(20)
+        )
         df = df.drop_duplicates(
             subset=["run_id", "task_name"]
         )
 
+        print(f"Rows after dedupe = {len(df)}")
         upsert_table(spark.createDataFrame(df),failure_history_table,merge_keys=["run_id", "task_name"])
 
         # -------------------------------------------------
