@@ -30,6 +30,9 @@ variables:
   databricks_pause_status:
     description: The Databricks pause status for job triggers
     default: UNPAUSED
+  databricks_warehouse_id:
+    description: The Databricks identifier of the default warehouse in the environment specific BYOX workspace.
+    default: 967f2c7a0c73c6a9
   job_monitoring_teams_notification_channel_id:
     description: The identifier of the MS Teams channel for observability specific notifications.
     default: 9de91749-42bf-4581-9720-1e6118c6651c
@@ -72,6 +75,7 @@ sync:
   include:
     - pipeline_monitor_scripts/*.py
     - config/*.yml
+    - sql/*.sql
 
 targets:
   # The target for development purposes. This target is the default.
@@ -97,6 +101,7 @@ targets:
       databricks_bundle_suffix: "_${var.DATABRICKS_BUNDLE_MODIFIER}"
       databricks_pause_status: PAUSED
       job_monitoring_teams_notification_channel_id: d38fd3c0-65f8-48cc-b757-14f790ed287a
+      databricks_warehouse_id: 173a54418c14b888
       job_cluster_single_node_policy_id: 001ACE9E3838C551
       job_cluster_autoscaling_policy_id: 000F42A943491973
 
@@ -117,6 +122,7 @@ targets:
         space_name: ${var.byox_space_name}
     variables:
       job_monitoring_teams_notification_channel_id: 1c60b21f-3a33-40dc-97af-1d7fc78a47f2
+      databricks_warehouse_id: 9ff5b73f5186f7b9
       job_cluster_single_node_policy_id: 000FF0956F14068F
       job_cluster_autoscaling_policy_id: 0009D4274A61E902
   # The target for production deployment.

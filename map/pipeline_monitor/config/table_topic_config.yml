@@ -7,6 +7,10 @@
 table_monitoring_output: x_ops_raw_structured.shared_pipeline_monitoring
 kafka_monitoring_output: x_ops_raw_structured.kafka_metrics
 mapping_output_table: x_ops_raw_structured.final_topic_mapping
+mtbf_failure_history_table: x_ops_raw_structured.mtbf_failure_history
+daily_mtbf_table: x_ops_raw_structured.mtbf_daily
+weekly_mtbf_table: x_ops_raw_structured.mtbf_weekly
+monthly_mtbf_table: x_ops_raw_structured.mtbf_monthly
 
 plants:
   AnP: { sap_plant_id: "0850", kafka_name: "prodanpae" }

@@ -38,6 +38,13 @@
             "--no-wait"
           ]
         },
+        "mean-time-between-failure" : {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
         "data-completeness-setup" : {
           "run_flags": [
             "--refresh-all",
@@ -100,6 +107,13 @@
             "--no-wait"
           ]
         },
+        "mean-time-between-failure" : {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
         "data-completeness-setup" : {
           "run_flags": [
             "--refresh-all",
@@ -156,6 +170,13 @@
           ]
         },
         "table-size-monitor-setup": {
+          "run_flags": [
+            "--refresh-all",
+            "--restart",
+            "--no-wait"
+          ]
+        },
+        "mean-time-between-failure" : {
           "run_flags": [
             "--refresh-all",
             "--restart",
