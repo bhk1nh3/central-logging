@@ -344,16 +344,38 @@ def process_mtbf(client,failure_history_table,daily_table,weekly_table,monthly_t
                                 logger.warning(
                                     f"Failed to fetch task output: {e}"
                                 )
+                        if result.value == "CANCELED":
 
+                            if (
+                                "cancelled by user" in detailed_failure_reason.lower()
+                                or
+                                "canceled by user" in detailed_failure_reason.lower()
+                                or
+                                "before the task was started" in detailed_failure_reason.lower()
+                            ):
+                                failure_reason = "Manually Cancelled"
+                                deployment_reason = "NO"
 
+                        if task.start_time and task.start_time > 0:
+                            failure_start_time = datetime.fromtimestamp(
+                                task.start_time / 1000
+                            )
+                        else:
+                            failure_start_time = datetime.fromtimestamp(
+                                task.end_time / 1000
+                            )
+
+                        failure_end_time = datetime.fromtimestamp(
+                            task.end_time / 1000
+                        )
 
                         records.append({
                             "pipeline_name":           job_name,
                             "run_id":                  run.run_id,
                             "task_name":               task.task_key,
                             "status":                  result.value,
-                            "failure_start_time":      datetime.fromtimestamp(task.start_time / 1000),
-                            "failure_end_time":        datetime.fromtimestamp(task.end_time   / 1000),
+                            "failure_start_time":      failure_start_time,
+                            "failure_end_time":        failure_end_time,
                             "failure_reason":          failure_reason,
                             "deployment_reason": deployment_reason,
                             "detailed_failure_reason": detailed_failure_reason,
