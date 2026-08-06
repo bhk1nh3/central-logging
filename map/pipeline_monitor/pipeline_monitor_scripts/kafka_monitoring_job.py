@@ -38,6 +38,7 @@ def get_kafka_metrics_schema() -> StructType:
         StructField("sent_records", DoubleType(), True),
         StructField("retained_bytes", DoubleType(), True),
         StructField("threshold_minutes", IntegerType(), True),
+        StructField("kafka_last_message_timestamp", TimestampType(), True),
         StructField("processed_at", TimestampType(), True),
         StructField("date", DateType(), True),
     ])
@@ -163,11 +164,36 @@ async def fetch_topic_metrics(session: aiohttp.ClientSession, topic: str, cluste
         "sent_records": None,
         "retained_bytes": None,
         "threshold_minutes": threshold_minutes,
+        "kafka_last_message_timestamp": None,
         "processed_at": current_time,
         "date": current_time.date(),
     }
 
     record.update({k: v for k, v in results})
+
+    try:
+        latest_ts_payload = {
+            "aggregations": [{"metric": "io.confluent.kafka.server/received_records", "agg": "SUM"}],
+            "granularity": "PT1M",
+            "intervals": [interval],
+            "group_by": ["metric.topic"],
+            "filter": base_filter
+        }
+
+        async with session.post(url, json=latest_ts_payload, headers=headers, auth=auth, timeout=15) as resp:
+            resp_json = await resp.json()
+            logger.info(f"RAW_TIMESTAMP_RESPONSE for topic '{topic}': status={resp.status}, body={resp_json}")  # ← ADD
+            data = resp_json.get("data", [])
+            active_buckets = [d for d in data if d.get("value", 0) > 0]
+
+            if active_buckets:
+                latest_ts_str = active_buckets[-1].get("timestamp")
+                if latest_ts_str:
+                    record["kafka_last_message_timestamp"] = datetime.fromisoformat(latest_ts_str.replace("Z", "+00:00")
+                    )
+    except Exception as e:
+        logger.warning(f"Could not fetch latest timestamp for topic '{topic}': {e}")
+
 
     return record
 
@@ -553,6 +579,7 @@ def process_kafka_metrics_monitoring(config: Dict[str, Any], output_table: str) 
                 "sent_records": plant_sent,
                 "retained_bytes": plant_retained,
                 "threshold_minutes": threshold_minutes,
+                "kafka_last_message_timestamp": shared_record.get("kafka_last_message_timestamp"),
                 "processed_at": shared_record["processed_at"],
                 "date": shared_record["processed_at"].date()
             })
